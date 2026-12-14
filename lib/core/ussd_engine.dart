@@ -33,6 +33,9 @@ abstract class UssdDriver {
 
   /// Presses Cancel (or OK) to close the pop-up.
   Future<void> dismiss();
+
+  /// The flow is over: stop watching USSD pop-ups.
+  Future<void> end();
 }
 
 sealed class EngineState {
@@ -164,6 +167,7 @@ class UssdEngine {
       return;
     }
     if (screen.text == _lastText) return; // same pop-up, redrawn
+    if (isProgressText(screen.text)) return;
     _lastText = screen.text;
 
     final step = script.steps[_next];
@@ -227,10 +231,11 @@ class UssdEngine {
       }
       return;
     }
-    // The same pop-up redrawn while the agent types: ignore it.
-    if (screen.text == _handoffText) return;
-    _finish(screen.text);
+    // The same pop-up redrawn while the agent types, or the phone's
+    // "USSD code running" spinner: ignore it.
+    if (screen.text == _handoffText || isProgressText(screen.text)) return;
     driver.dismiss();
+    _finish(screen.text);
   }
 
   void _arm(Duration d) {
@@ -263,6 +268,7 @@ class UssdEngine {
   void _complete(EngineState s) {
     _timer?.cancel();
     _sub?.cancel();
+    driver.end();
     _emit(s);
     _done.complete(s);
     _states.close();
@@ -272,6 +278,11 @@ class UssdEngine {
     _state = s;
     if (!_states.isClosed) _states.add(s);
   }
+
+  /// The phone's own "please wait" pop-ups, which are not menus.
+  static bool isProgressText(String text) =>
+      text.length < 40 &&
+      RegExp(r'ussd code running|running ussd|please wait|sending|loading', caseSensitive: false).hasMatch(text);
 
   static String _oneLine(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }

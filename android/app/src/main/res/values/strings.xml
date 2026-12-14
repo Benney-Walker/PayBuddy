@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_summary">Fills in *171# menus for you</string>
+    <string name="accessibility_description">PayBuddy reads the USSD pop-ups from the phone app and types the menu choices, customer number and amount for you. It only does this while a PayBuddy transaction is running. It never types or saves your PIN, and it does not read other apps or your messages.</string>
+</resources>

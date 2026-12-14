@@ -48,6 +48,7 @@ void main() {
     expect(end.customerName, 'AMA MENSAH');
     // Nothing typed after the pause step.
     expect(d.replies.length, 4);
+    expect(d.ended, isTrue);
   });
 
   test('redraws of the PIN pop-up while the agent types are ignored', () async {

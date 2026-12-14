@@ -45,4 +45,9 @@ class FakeDriver implements UssdDriver {
 
   @override
   Future<void> dismiss() async => dismissed++;
+
+  bool ended = false;
+
+  @override
+  Future<void> end() async => ended = true;
 }
