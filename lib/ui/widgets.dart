@@ -262,7 +262,7 @@ class RawMessage extends StatelessWidget {
         children: [
           SelectableText(
             text.isEmpty ? '(no final message received)' : text,
-            style: TextStyle(fontSize: 14, height: 1.45, color: context.c.muted),
+            style: TextStyle(fontSize: 13, height: 1.5, color: context.c.muted, fontFamily: 'monospace'),
           ),
         ],
       ),

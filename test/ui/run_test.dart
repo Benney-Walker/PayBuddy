@@ -64,6 +64,53 @@ void main() {
     expect(saved.status, TxnStatus.done);
     expect(saved.txnId, '7412369852');
     expect(saved.customerName, 'AMA MENSAH');
+    expect(find.text('Cash-in successful'), findsOneWidget);
+    expect(find.text('GH₵ 200.00'), findsOneWidget);
+    expect(find.text('Cash-in to Ama Mensah · 024 123 4567'), findsOneWidget);
+    expect(find.text('7412369852'), findsOneWidget);
+    expect(find.text('GH₵ 4,050.00'), findsOneWidget);
+    await tapOn(t, find.text('Done'));
+    expect(find.text('Good morning'), findsNothing); // clock-dependent greeting
+    expect(find.text('Float balance'), findsOneWidget); // back on Home
+  });
+
+  Future<void> finishWith(WidgetTester t, FakeUssd d, String last) async {
+    await show(t, d, '1. Transfer Money');
+    await show(t, d, '3. Cash In');
+    await show(t, d, 'Enter number');
+    await show(t, d, 'Enter amount');
+    await show(t, d, 'Cash in GHS 200.00 to AMA MENSAH. Enter PIN');
+    d.closed();
+    await t.runAsync(() async {
+      d.show(last, input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('failed result shows the network reason', (t) async {
+    final (phone, _) = await startCashIn(t);
+    await finishWith(t, phone.lastDriver!, 'Transaction failed. Invalid PIN. You have 2 attempts left.');
+    expect(find.text('Cash-in failed'), findsOneWidget);
+    expect(find.text('The network said: wrong PIN. No money moved.'), findsOneWidget);
+    await tapOn(t, find.text('Try again'));
+    expect(find.text('New transaction'), findsOneWidget);
+  });
+
+  testWidgets('unreadable result needs a check until the agent settles it', (t) async {
+    final (phone, app) = await startCashIn(t);
+    await finishWith(t, phone.lastDriver!, 'Your request is being processed.');
+    expect(find.text('Result not confirmed'), findsOneWidget);
+    expect(find.text('Needs check'), findsOneWidget);
+    await t.ensureVisible(find.text('It went through'));
+    await t.pumpAndSettle();
+    await t.runAsync(() async {
+      await t.tap(find.text('It went through'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Cash-in successful'), findsOneWidget);
+    expect((await t.runAsync(() => app.repo.list()))!.single.status, TxnStatus.done);
   });
 
   testWidgets('a wrong menu stops before the PIN with Back to form / Try again', (t) async {

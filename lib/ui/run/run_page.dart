@@ -61,7 +61,7 @@ class _RunPageState extends State<RunPage> {
       _left = true;
       await run.saved.future;
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ResultPage(run: run)));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ResultPage(record: run.record!)));
     } else if (s is EngineStopped && s.byAgent) {
       // The agent cancelled: nothing to show, go back where they were.
       _left = true;
