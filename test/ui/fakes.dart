@@ -85,7 +85,11 @@ Future<AppState> makeApp(FakePhone phone, {Map<String, Object> prefs = const {},
   final flows = FlowRepository(settings, bundle: _DiskBundle());
   await flows.load();
   sqfliteFfiInit();
-  final repo = await TxnRepository.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+  final repo = await TxnRepository.open(
+    path: inMemoryDatabasePath,
+    factory: databaseFactoryFfiNoIsolate,
+    singleInstance: false,
+  );
   final app = AppState(
     settings: settings,
     repo: repo,

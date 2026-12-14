@@ -27,13 +27,14 @@ class TxnRepository {
 
   static const _table = 'transactions';
 
-  static Future<TxnRepository> open({String? path, DatabaseFactory? factory}) async {
+  static Future<TxnRepository> open({String? path, DatabaseFactory? factory, bool singleInstance = true}) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), 'paybuddy.db');
     final db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
         version: 1,
+        singleInstance: singleInstance,
         onCreate: (db, _) async {
           await db.execute('''
             CREATE TABLE $_table (
