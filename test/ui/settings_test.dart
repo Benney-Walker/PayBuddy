@@ -49,7 +49,7 @@ void main() {
     }
     expect(find.textContaining('lock', findRichText: true), findsNothing);
     expect(find.text('30 s'), findsOneWidget);
-    expect(find.textContaining('not made by or affiliated with MTN'), findsOneWidget);
+    expect(find.textContaining('Powered by Bynex Labs'), findsOneWidget);
   });
 
   testWidgets('flow page shows the steps and edits save a new version', (t) async {

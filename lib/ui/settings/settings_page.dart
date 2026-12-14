@@ -103,7 +103,7 @@ class SettingsPage extends StatelessWidget {
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),
             const SizedBox(height: 4),
             Text(
-              'PayBuddy $kAppVersion · Independent tool, not made by or affiliated with MTN.',
+              'PayBuddy $kAppVersion · Powered by Bynex Labs',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, height: 1.4, color: c.muted),
             ),
