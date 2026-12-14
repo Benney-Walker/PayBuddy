@@ -1,5 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../core/models.dart';
 import '../core/ussd_engine.dart';
@@ -23,6 +30,15 @@ abstract class Phone {
 
   /// A USSD driver that dials on the SIM in [slot].
   UssdDriver driverFor(int? slot);
+
+  /// Lets the agent pick a text file (a flow script). Null if cancelled.
+  Future<String?> pickTextFile();
+
+  /// Saves a text file where the agent chooses. False if cancelled.
+  Future<bool> saveTextFile(String name, String text, String mimeType);
+
+  /// Opens the share sheet with a text file.
+  Future<void> shareTextFile(String name, String text, String mimeType);
 }
 
 class NativePhone implements Phone {
@@ -64,6 +80,31 @@ class NativePhone implements Phone {
 
   @override
   UssdDriver driverFor(int? slot) => _NativeDriver(_method, _screens, slot);
+
+  @override
+  Future<String?> pickTextFile() async {
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json', 'txt']);
+    if (files.isEmpty) return null;
+    return utf8.decode(await files.first.readAsBytes());
+  }
+
+  @override
+  Future<bool> saveTextFile(String name, String text, String mimeType) async =>
+      await FilePicker.saveFile(fileName: name, bytes: Uint8List.fromList(utf8.encode(text)), mimeType: mimeType) !=
+      null;
+
+  @override
+  Future<void> shareTextFile(String name, String text, String mimeType) async {
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path, name));
+    await file.writeAsString(text);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: mimeType)],
+        subject: name,
+      ),
+    );
+  }
 }
 
 class _NativeDriver implements UssdDriver {

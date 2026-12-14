@@ -42,6 +42,21 @@ class FakePhone implements Phone {
   Future<({String number, String? name})?> pickContact() async => contact;
   @override
   UssdDriver driverFor(int? slot) => lastDriver = FakeUssd(slot);
+
+  String? fileToPick;
+  final saved = <String, String>{};
+  final shared = <String, String>{};
+
+  @override
+  Future<String?> pickTextFile() async => fileToPick;
+  @override
+  Future<bool> saveTextFile(String name, String text, String mimeType) async {
+    saved[name] = text;
+    return true;
+  }
+
+  @override
+  Future<void> shareTextFile(String name, String text, String mimeType) async => shared[name] = text;
 }
 
 class FakeUssd implements UssdDriver {
