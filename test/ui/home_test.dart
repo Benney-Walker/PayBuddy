@@ -34,8 +34,7 @@ void main() {
     expect(find.text('Updated 10:42'), findsOneWidget);
     expect(find.text('₵200'), findsOneWidget); // cash-in today (failed one not counted)
     expect(find.text('₵500'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget); // total today
-    expect(find.text('1 failed'), findsOneWidget);
+    expect(find.text('Total today'), findsNothing); // removed: only cash-in and cash-out tiles
     expect(find.text('Ama Mensah'), findsOneWidget);
     expect(find.text('Cash-in · 024 *** 4567 · 10:42'), findsOneWidget);
     expect(find.text('Yesterday'), findsNothing); // only 3 recent

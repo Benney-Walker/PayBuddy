@@ -121,10 +121,8 @@ class HomePage extends StatelessWidget {
             Row(
               children: [
                 tile('Cash-in today', formatCedisShort(s.cashIn), _txns(s.cashInCount)),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 tile('Cash-out today', formatCedisShort(s.cashOut), _txns(s.cashOutCount)),
-                const SizedBox(width: 8),
-                tile('Total today', '${s.total}', '${s.failed} failed'),
               ],
             ),
             const SizedBox(height: 14),
