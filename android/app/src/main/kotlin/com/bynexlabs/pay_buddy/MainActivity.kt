@@ -29,6 +29,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private var pendingContact: MethodChannel.Result? = null
+    private var pendingPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -52,6 +53,8 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(null)
                 }
+                "hasCallPermission" -> result.success(hasCallPermission())
+                "requestCallPermission" -> requestCallPermission(result)
                 "listSims" -> result.success(listSims())
                 "dial" -> {
                     val code = call.argument<String>("code")!!
@@ -89,6 +92,30 @@ class MainActivity : FlutterActivity() {
 
     private fun hasPhonePermission(): Boolean =
         checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+
+    private fun hasCallPermission(): Boolean =
+        hasPhonePermission() &&
+            checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+
+    /** Shows the standard Android permission pop-up for phone calls. */
+    private fun requestCallPermission(result: MethodChannel.Result) {
+        if (hasCallPermission()) {
+            result.success(true)
+            return
+        }
+        pendingPermission?.success(false)
+        pendingPermission = result
+        val wanted = mutableListOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) wanted.add(Manifest.permission.READ_PHONE_NUMBERS)
+        requestPermissions(wanted.toTypedArray(), REQ_PERMISSION)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_PERMISSION) return
+        pendingPermission?.success(hasCallPermission())
+        pendingPermission = null
+    }
 
     @SuppressLint("MissingPermission", "HardwareIds")
     private fun listSims(): List<Map<String, Any?>> {
@@ -179,5 +206,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val REQ_CONTACT = 4711
+        private const val REQ_PERMISSION = 4712
     }
 }

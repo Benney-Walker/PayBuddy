@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/models.dart';
@@ -60,10 +59,10 @@ class NativePhone implements Phone {
   Future<void> openAppSettings() => _method.invokeMethod('openAppSettings');
 
   @override
-  Future<bool> hasCallPermission() => Permission.phone.isGranted;
+  Future<bool> hasCallPermission() async => (await _method.invokeMethod<bool>('hasCallPermission')) ?? false;
 
   @override
-  Future<bool> requestCallPermission() async => (await Permission.phone.request()).isGranted;
+  Future<bool> requestCallPermission() async => (await _method.invokeMethod<bool>('requestCallPermission')) ?? false;
 
   @override
   Future<List<SimCard>> listSims() async {
