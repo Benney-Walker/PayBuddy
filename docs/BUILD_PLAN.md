@@ -57,9 +57,9 @@ app is called PayBuddy).
 | 6 | Page 4 Running overlay | Step list, hand-off card with customer name, stopped/error card, Cancel, 30 s timeout |
 | 7 | Page 5 Result | Success / failed / not confirmed (Needs check) with It went through / It failed |
 | 8 | Page 6 History | Search, chips, day groups with totals, filter sheet, detail with raw message, Copy ID, Repeat |
-| 9 | Page 8 Settings | SIM, permissions, flow scripts (view / import / edit steps), wait time, MTN prefixes, CSV export, commission rates, delete history, theme. **No app lock** |
+| 9 | Page 8 Settings | SIM, permissions, flow scripts (view / import / edit steps), wait time, MTN prefixes, CSV export, delete history, theme. **No app lock** |
 | 10 | Real menu texts | Replace the placeholder flow scripts with the real `*171#` texts from Ben's screenshots |
-| M11 | Page 7 Reports | Period toggle, totals, daily chart, commission estimate (built while waiting for the *171# screenshots) |
+| M11 | Page 7 Reports | Period toggle, totals, daily chart (built while waiting for the *171# screenshots) |
 
 ## Agreed rules
 

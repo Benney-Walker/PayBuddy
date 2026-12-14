@@ -56,20 +56,4 @@ class SettingsStore {
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);
-
-  CommissionRate? commission(String typeId) {
-    final pct = _p.getDouble('rate_pct_$typeId');
-    if (pct == null) return null;
-    return CommissionRate(percent: pct, maxPerTxn: _p.getInt('rate_max_$typeId'));
-  }
-
-  void setCommission(String typeId, CommissionRate? r) {
-    if (r == null) {
-      _p.remove('rate_pct_$typeId');
-      _p.remove('rate_max_$typeId');
-      return;
-    }
-    _p.setDouble('rate_pct_$typeId', r.percent);
-    r.maxPerTxn == null ? _p.remove('rate_max_$typeId') : _p.setInt('rate_max_$typeId', r.maxPerTxn!);
-  }
 }

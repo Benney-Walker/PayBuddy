@@ -7,7 +7,6 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../onboarding/accessibility_page.dart';
 import '../onboarding/sim_page.dart';
-import 'commission_sheet.dart';
 import 'export_sheet.dart';
 import 'flow_pages.dart';
 
@@ -99,7 +98,6 @@ class SettingsPage extends StatelessWidget {
             ]),
             section('Data', [
               _Item('Export to CSV', '', onTap: () => sheet(const ExportSheet())),
-              _Item('Commission rates', '', onTap: () => sheet(const CommissionSheet())),
               _Item('Delete all history', '', danger: true, onTap: () => _confirmDelete(context, app)),
             ]),
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),

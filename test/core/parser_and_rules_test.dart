@@ -72,12 +72,6 @@ void main() {
       expect(cashInExceedsFloat(20000, 425000), isFalse);
       expect(cashInExceedsFloat(20000, null), isFalse);
     });
-
-    test('commission', () {
-      const r = CommissionRate(percent: 0.5, maxPerTxn: 500);
-      expect(r.commissionFor(20000), 100);
-      expect(r.commissionFor(500000), 500);
-    });
   });
 
   group('flow scripts', () {

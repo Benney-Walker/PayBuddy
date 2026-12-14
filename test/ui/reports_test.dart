@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
-import 'package:pay_buddy/core/rules.dart';
 import 'package:pay_buddy/state/app_state.dart';
 
 import 'fakes.dart';
@@ -45,7 +43,8 @@ void main() {
     expect(find.text('GH₵ 500.00'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('2 done · 1 failed'), findsOneWidget);
-    expect(find.text('Set your rates'), findsOneWidget);
+    expect(find.text('Est. commission'), findsNothing);
+    expect(find.text('Rates'), findsNothing);
     expect(find.text('Daily volume (GH₵)'), findsOneWidget);
     expect(find.text('Mon'), findsOneWidget);
     expect(find.text('Sun'), findsOneWidget);
@@ -61,18 +60,5 @@ void main() {
     await pick(t, 'Today');
     expect(find.text('14 Dec'), findsOneWidget);
     expect(find.text('Daily volume (GH₵)'), findsNothing);
-  });
-
-  testWidgets('rates sheet sets the commission estimate', (t) async {
-    final app = await seeded(t);
-    await tapOn(t, find.text('Rates'));
-    expect(find.text('Commission rates'), findsOneWidget);
-    await t.enterText(find.byType(TextField).at(0), '1');
-    await t.enterText(find.byType(TextField).at(2), '0.5');
-    await tapOn(t, find.text('Save rates'));
-    expect(app.commission(TxnType.cashIn)?.percent, 1);
-    // 1% of 200 + 0.5% of 500 = 2.00 + 2.50
-    expect(find.text(formatCedis(450)), findsOneWidget);
-    expect(find.text('From your rates'), findsOneWidget);
   });
 }

@@ -42,7 +42,6 @@ void main() {
       'Wait for network',
       'MTN prefixes',
       'Export to CSV',
-      'Commission rates',
       'Delete all history',
       'Theme',
     ]) {

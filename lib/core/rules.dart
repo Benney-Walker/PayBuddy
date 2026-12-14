@@ -90,17 +90,3 @@ int? parseNetworkAmount(String s) {
 /// (the agent's e-float pays for it). Cash-out adds to the float, so it is
 /// never blocked here. An unknown float blocks nothing.
 bool cashInExceedsFloat(int amount, int? float) => float != null && amount > float;
-
-/// Commission estimate for one transaction.
-class CommissionRate {
-  const CommissionRate({required this.percent, this.maxPerTxn});
-  final double percent;
-
-  /// Cap in pesewas, or null for no cap.
-  final int? maxPerTxn;
-
-  int commissionFor(int amount) {
-    final c = (amount * percent / 100).round();
-    return maxPerTxn != null && c > maxPerTxn! ? maxPerTxn! : c;
-  }
-}

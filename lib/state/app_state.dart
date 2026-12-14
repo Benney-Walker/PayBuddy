@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../core/flow_repository.dart';
 import '../core/models.dart';
 import '../core/result_parser.dart';
-import '../core/rules.dart';
 import '../core/settings_store.dart';
 import '../core/txn_repository.dart';
 import '../native/phone.dart';
@@ -198,12 +197,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> deleteHistory() async {
     await repo.deleteAll();
     await refresh();
-  }
-
-  CommissionRate? commission(TxnType t) => settings.commission(t.id);
-  void setCommission(TxnType t, CommissionRate? r) {
-    settings.setCommission(t.id, r);
-    notifyListeners();
   }
 
   void flowsChanged() => notifyListeners();

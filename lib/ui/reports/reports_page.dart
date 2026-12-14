@@ -10,11 +10,10 @@ import '../../core/rules.dart';
 import '../../core/txn_repository.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
-import '../settings/commission_sheet.dart';
 
-/// Page 7: Reports. Totals for today, this week or this month, a daily
-/// cash-in vs cash-out chart, and an estimated commission from the rates the
-/// agent enters.
+/// Page 7: Reports. Totals for today, this week or this month, and a daily
+/// cash-in vs cash-out chart. No commission estimate: MTN does not publish
+/// agent rates, so the app does not guess them.
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
 
@@ -55,13 +54,7 @@ class _ReportsPageState extends State<ReportsPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _load());
     }
     final now = app.now();
-    final report = Report.build(
-      _rows,
-      period: _period,
-      now: now,
-      cashInRate: app.commission(TxnType.cashIn),
-      cashOutRate: app.commission(TxnType.cashOut),
-    );
+    final report = Report.build(_rows, period: _period, now: now);
 
     String txns(int n) => n == 1 ? '1 transaction' : '$n transactions';
     final countSub = [
@@ -112,59 +105,11 @@ class _ReportsPageState extends State<ReportsPage> {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                _Tile('Transactions', '${report.total}', countSub),
-                const SizedBox(width: 8),
-                _Tile(
-                  'Est. commission',
-                  report.commission == null ? '—' : formatCedis(report.commission!),
-                  report.commission == null ? 'Set your rates' : 'From your rates',
-                ),
-              ],
-            ),
+            Row(children: [_Tile('Transactions', '${report.total}', countSub)]),
             if (_period != ReportPeriod.today) ...[
               const SizedBox(height: 12),
               _VolumeChart(days: report.days, period: _period, ready: _loaded),
             ],
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: c.line),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Commission is an estimate',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Worked out from the rates you set. Your network statement is final.',
-                          style: TextStyle(fontSize: 13, height: 1.4, color: c.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                    onPressed: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (_) => const CommissionSheet(),
-                    ),
-                    child: const Text('Rates'),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),

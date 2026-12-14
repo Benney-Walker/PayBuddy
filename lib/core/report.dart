@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart';
 
 import 'models.dart';
-import 'rules.dart';
 
 /// The periods on the Reports page.
 enum ReportPeriod {
@@ -61,7 +60,6 @@ class Report {
     required this.done,
     required this.failed,
     required this.needsCheck,
-    required this.commission,
     required this.days,
   });
 
@@ -76,26 +74,17 @@ class Report {
   final int failed;
   final int needsCheck;
 
-  /// Estimated commission, or null when the agent has set no rates.
-  final int? commission;
-
   /// One entry per day of the period, oldest first.
   final List<DayVolume> days;
 
-  factory Report.build(
-    Iterable<TxnRecord> records, {
-    required ReportPeriod period,
-    required DateTime now,
-    CommissionRate? cashInRate,
-    CommissionRate? cashOutRate,
-  }) {
+  factory Report.build(Iterable<TxnRecord> records, {required ReportPeriod period, required DateTime now}) {
     final r = period.range(now);
     final days = <DateTime, (int, int)>{};
     for (var d = r.from; d.isBefore(r.to); d = DateTime(d.year, d.month, d.day + 1)) {
       days[d] = (0, 0);
     }
     var cashIn = 0, cashInCount = 0, cashOut = 0, cashOutCount = 0;
-    var total = 0, done = 0, failed = 0, check = 0, commission = 0;
+    var total = 0, done = 0, failed = 0, check = 0;
     for (final t in records) {
       if (t.type == TxnType.balance) continue;
       if (t.createdAt.isBefore(r.from) || !t.createdAt.isBefore(r.to)) continue;
@@ -117,12 +106,10 @@ class Report {
         cashIn += amount;
         cashInCount++;
         days[key] = (i + amount, o);
-        commission += cashInRate?.commissionFor(amount) ?? 0;
       } else {
         cashOut += amount;
         cashOutCount++;
         days[key] = (i, o + amount);
-        commission += cashOutRate?.commissionFor(amount) ?? 0;
       }
     }
     return Report(
@@ -134,7 +121,6 @@ class Report {
       done: done,
       failed: failed,
       needsCheck: check,
-      commission: cashInRate == null && cashOutRate == null ? null : commission,
       days: [for (final e in days.entries) DayVolume(e.key, cashIn: e.value.$1, cashOut: e.value.$2)],
     );
   }

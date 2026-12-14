@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/core/report.dart';
-import 'package:pay_buddy/core/rules.dart';
 
 void main() {
   // Monday 14 December 2026.
@@ -38,7 +37,6 @@ void main() {
     expect(r.cashOut, 50000);
     expect(r.total, 4);
     expect((r.done, r.failed, r.needsCheck), (2, 1, 1));
-    expect(r.commission, isNull);
     expect(r.days.length, 1);
 
     final w = Report.build(rows, period: ReportPeriod.week, now: now);
@@ -46,20 +44,5 @@ void main() {
     expect(w.days[1].cashIn, 100000);
     expect(w.days[0].cashOut, 50000);
     expect(Report.build(rows, period: ReportPeriod.month, now: now).days.length, 31);
-  });
-
-  test('commission uses percent and cap per transaction', () {
-    final rows = [
-      rec(TxnType.cashIn, TxnStatus.done, 20000, DateTime(2026, 12, 14, 8)), // 0.5% = 100
-      rec(TxnType.cashIn, TxnStatus.done, 200000, DateTime(2026, 12, 14, 8)), // 1000 capped at 500
-      rec(TxnType.cashOut, TxnStatus.done, 40000, DateTime(2026, 12, 14, 8)), // no cash-out rate
-    ];
-    final r = Report.build(
-      rows,
-      period: ReportPeriod.today,
-      now: now,
-      cashInRate: const CommissionRate(percent: 0.5, maxPerTxn: 500),
-    );
-    expect(r.commission, 600);
   });
 }
