@@ -12,9 +12,10 @@ void main() {
 
     test('reads a successful cash-in', () {
       final r = p.parse(
-          'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
-          'Your new balance: GHS 4,050.00.',
-          type: TxnType.cashIn);
+        'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
+        'Your new balance: GHS 4,050.00.',
+        type: TxnType.cashIn,
+      );
       expect(r.status, TxnStatus.done);
       expect(r.txnId, '7412369852');
       expect(r.amount, 20000);
@@ -31,8 +32,10 @@ void main() {
 
     test('unclear messages need a check', () {
       expect(p.parse('', type: TxnType.cashIn).status, TxnStatus.needsCheck);
-      expect(p.parse('Your request is being processed. You will receive an SMS.', type: TxnType.cashIn).status,
-          TxnStatus.needsCheck);
+      expect(
+        p.parse('Your request is being processed. You will receive an SMS.', type: TxnType.cashIn).status,
+        TxnStatus.needsCheck,
+      );
     });
 
     test('reads a balance', () {
@@ -89,16 +92,17 @@ void main() {
 
     test('a script that types after the pause is refused', () {
       expect(
-          () => FlowScript.fromJson({
-                'id': 'x',
-                'name': 'x',
-                'dial': '*171#',
-                'steps': [
-                  {'expect': 'PIN', 'pause': true},
-                  {'expect': 'more', 'reply': '1'},
-                ],
-              }),
-          throwsFormatException);
+        () => FlowScript.fromJson({
+          'id': 'x',
+          'name': 'x',
+          'dial': '*171#',
+          'steps': [
+            {'expect': 'PIN', 'pause': true},
+            {'expect': 'more', 'reply': '1'},
+          ],
+        }),
+        throwsFormatException,
+      );
     });
 
     test('menu option lookup', () {

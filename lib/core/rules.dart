@@ -13,8 +13,7 @@ String formatCedis(int pesewas) => 'GH₵ ${_money.format(pesewas / 100)}';
 String formatCedisCompact(int pesewas) => '₵${_money.format(pesewas / 100)}';
 
 /// "₵3,200" (whole cedis, for tiles).
-String formatCedisShort(int pesewas) =>
-    '₵${_moneyShort.format((pesewas / 100).round())}';
+String formatCedisShort(int pesewas) => '₵${_moneyShort.format((pesewas / 100).round())}';
 
 /// Keeps digits only and turns +233 / 233 numbers into the local 0XXXXXXXXX
 /// form. Returns what it can; validity is checked by [checkNumber].

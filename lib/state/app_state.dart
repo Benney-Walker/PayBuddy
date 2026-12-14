@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/flow_repository.dart';
+import '../core/models.dart';
+import '../core/result_parser.dart';
+import '../core/rules.dart';
+import '../core/settings_store.dart';
+import '../core/txn_repository.dart';
+import '../native/phone.dart';
+import 'txn_run.dart';
+
+/// Totals for the Home tiles.
+class DayStats {
+  const DayStats({
+    this.cashIn = 0,
+    this.cashInCount = 0,
+    this.cashOut = 0,
+    this.cashOutCount = 0,
+    this.total = 0,
+    this.failed = 0,
+  });
+
+  final int cashIn;
+  final int cashInCount;
+  final int cashOut;
+  final int cashOutCount;
+
+  /// Cash-ins and cash-outs (balance checks don't count).
+  final int total;
+  final int failed;
+
+  factory DayStats.of(Iterable<TxnRecord> records) {
+    var s = const DayStats();
+    for (final r in records) {
+      if (r.type == TxnType.balance) continue;
+      final ok = r.status == TxnStatus.done;
+      s = DayStats(
+        cashIn: s.cashIn + (ok && r.type == TxnType.cashIn ? r.amount ?? 0 : 0),
+        cashInCount: s.cashInCount + (ok && r.type == TxnType.cashIn ? 1 : 0),
+        cashOut: s.cashOut + (ok && r.type == TxnType.cashOut ? r.amount ?? 0 : 0),
+        cashOutCount: s.cashOutCount + (ok && r.type == TxnType.cashOut ? 1 : 0),
+        total: s.total + 1,
+        failed: s.failed + (r.status == TxnStatus.failed ? 1 : 0),
+      );
+    }
+    return s;
+  }
+}
+
+/// App-wide state: setup status, SIM, float, today's numbers and the
+/// transaction runner.
+class AppState extends ChangeNotifier with WidgetsBindingObserver {
+  AppState({
+    required this.settings,
+    required this.repo,
+    required this.flows,
+    required this.phone,
+    DateTime Function()? clock,
+  }) : now = clock ?? DateTime.now;
+
+  final SettingsStore settings;
+  final TxnRepository repo;
+  final FlowRepository flows;
+  final Phone phone;
+  final DateTime Function() now;
+  final parser = const ResultParser();
+
+  bool accessibilityOn = false;
+  bool callPermission = false;
+  List<SimCard> sims = const [];
+  DayStats today = const DayStats();
+  List<TxnRecord> recent = const [];
+
+  /// Bumped whenever history changes, so pages can reload.
+  int historyVersion = 0;
+
+  bool get welcomeSeen => settings.welcomeSeen;
+  int? get simSlot => settings.simSlot;
+  String get simLabel => settings.simLabel ?? 'No SIM chosen';
+  bool get simChosen => settings.simSlot != null;
+  int? get float => settings.float;
+  DateTime? get floatUpdatedAt => settings.floatUpdatedAt;
+  List<String> get mtnPrefixes => settings.mtnPrefixes;
+  ThemeMode get themeMode => settings.themeMode;
+
+  int get setupDone => [accessibilityOn, callPermission, simChosen].where((b) => b).length;
+  bool get setupComplete => setupDone == 3;
+
+  /// Home is shown only after setup is complete and the agent pressed
+  /// Continue. If a permission is turned off later, setup shows again.
+  bool get showHome => setupComplete && settings.setupConfirmed;
+
+  void confirmSetup() {
+    settings.setupConfirmed = true;
+    notifyListeners();
+  }
+
+  Future<void> init() async {
+    WidgetsBinding.instance.addObserver(this);
+    await checkPhone();
+    await refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The agent may have just switched the service on in Settings, or
+    // turned a permission off: check again whenever the app comes back.
+    if (state == AppLifecycleState.resumed) checkPhone();
+  }
+
+  Future<void> checkPhone() async {
+    accessibilityOn = await phone.isAccessibilityOn();
+    callPermission = await phone.hasCallPermission();
+    sims = callPermission ? await phone.listSims() : const [];
+    // The chosen SIM was taken out: ask again.
+    if (settings.simSlot != null && callPermission && sims.isNotEmpty && !sims.any((s) => s.slot == settings.simSlot)) {
+      settings.simSlot = null;
+      settings.simLabel = null;
+    }
+    notifyListeners();
+  }
+
+  void markWelcomeSeen() {
+    settings.welcomeSeen = true;
+    notifyListeners();
+  }
+
+  Future<bool> requestCallPermission() async {
+    final ok = await phone.requestCallPermission();
+    await checkPhone();
+    return ok;
+  }
+
+  void chooseSim(SimCard sim) {
+    settings.simSlot = sim.slot;
+    settings.simLabel = sim.label;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode m) {
+    settings.themeMode = m;
+    notifyListeners();
+  }
+
+  void setStepTimeout(int seconds) {
+    settings.stepTimeoutSeconds = seconds;
+    notifyListeners();
+  }
+
+  void setMtnPrefixes(List<String> p) {
+    settings.mtnPrefixes = p;
+    notifyListeners();
+  }
+
+  /// Reloads today's totals and the recent list.
+  Future<void> refresh() async {
+    final t = now();
+    final start = DateTime(t.year, t.month, t.day);
+    final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
+    today = DayStats.of(rows);
+    recent = (await repo.list(const TxnQuery(limit: 3)));
+    historyVersion++;
+    notifyListeners();
+  }
+
+  /// Starts a transaction. The caller shows the running overlay for it.
+  TxnRun start(TxnType type, {String number = '', int? amount}) {
+    return TxnRun(app: this, type: type, script: flows.forType(type), number: number, amount: amount)..start();
+  }
+
+  /// Saves a finished run and updates the float.
+  Future<TxnRecord> record(TxnRecord r) async {
+    final saved = await repo.insert(r);
+    if (r.balanceAfter != null) settings.setFloat(r.balanceAfter!, r.createdAt);
+    await refresh();
+    return saved;
+  }
+
+  /// The agent settled a "Needs check" transaction.
+  Future<TxnRecord> settle(TxnRecord r, {required bool wentThrough}) async {
+    final updated = r.copyWith(
+      status: wentThrough ? TxnStatus.done : TxnStatus.failed,
+      note: wentThrough ? 'Marked as gone through by you.' : 'Marked as failed by you.',
+    );
+    await repo.update(updated);
+    await refresh();
+    return updated;
+  }
+
+  Future<void> deleteHistory() async {
+    await repo.deleteAll();
+    await refresh();
+  }
+
+  CommissionRate? commission(TxnType t) => settings.commission(t.id);
+  void setCommission(TxnType t, CommissionRate? r) {
+    settings.setCommission(t.id, r);
+    notifyListeners();
+  }
+
+  void flowsChanged() => notifyListeners();
+}

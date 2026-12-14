@@ -114,8 +114,7 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors copyWith() => this;
 
   @override
-  AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
-      t < 0.5 ? this : (other as AppColors? ?? this);
+  AppColors lerp(ThemeExtension<AppColors>? other, double t) => t < 0.5 ? this : (other as AppColors? ?? this);
 }
 
 extension AppColorsX on BuildContext {
@@ -159,8 +158,8 @@ ThemeData buildTheme(Brightness brightness) {
     extensions: [c],
   );
 
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-  const minSize = Size(64, 52);
+  const shape = StadiumBorder();
+  const minSize = Size(64, 56);
 
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: c.text, displayColor: c.text),
@@ -170,12 +169,7 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontFamily: 'Inter',
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: c.text,
-      ),
+      titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w700, color: c.text),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -185,8 +179,7 @@ ThemeData buildTheme(Brightness brightness) {
         disabledForegroundColor: c.disabledText,
         minimumSize: minSize,
         shape: shape,
-        textStyle: const TextStyle(
-            fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -195,16 +188,14 @@ ThemeData buildTheme(Brightness brightness) {
         minimumSize: minSize,
         shape: shape,
         side: BorderSide(color: c.outline),
-        textStyle: const TextStyle(
-            fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.accentText,
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(
-            fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -230,37 +221,25 @@ ThemeData buildTheme(Brightness brightness) {
       indicatorColor: c.tint,
       elevation: 0,
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: c.text),
+        TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: c.text),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.sheet,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.transparent,
       selectedColor: c.tint,
       side: BorderSide(color: c.outline),
-      labelStyle: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: c.text),
+      labelStyle: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: c.text),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? kOnYellow : c.outline),
-      trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? kYellow : c.line),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kOnYellow : c.outline),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kYellow : c.line),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );

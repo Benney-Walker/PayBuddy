@@ -15,8 +15,9 @@ class FlowScript {
     final pauses = steps.where((s) => s.pause).length;
     if (pauses != 1 || !steps.last.pause) {
       throw const FormatException(
-          'A flow needs exactly one pause step, and it must be the last step. '
-          'The app never types the PIN.');
+        'A flow needs exactly one pause step, and it must be the last step. '
+        'The app never types the PIN.',
+      );
     }
     if (!RegExp(r'^[*#0-9]+#$').hasMatch(dial)) {
       throw FormatException('"$dial" is not a USSD code like *171#');
@@ -39,8 +40,7 @@ class FlowScript {
   final bool placeholder;
 
   /// Labels for the running overlay: the dial step, then one per step.
-  List<String> get progressLabels =>
-      ['Dialling $dial', ...steps.map((s) => s.label)];
+  List<String> get progressLabels => ['Dialling $dial', ...steps.map((s) => s.label)];
 
   factory FlowScript.fromJson(Map<String, dynamic> j) {
     final steps = (j['steps'] as List?) ?? const [];
@@ -52,53 +52,41 @@ class FlowScript {
       version: (j['version'] as num?)?.toInt() ?? 1,
       updated: j['updated'] as String?,
       placeholder: j['placeholder'] == true,
-      steps: [
-        for (final s in steps) FlowStep.fromJson(Map<String, dynamic>.from(s as Map)),
-      ],
+      steps: [for (final s in steps) FlowStep.fromJson(Map<String, dynamic>.from(s as Map))],
     );
   }
 
-  factory FlowScript.parse(String source) =>
-      FlowScript.fromJson(jsonDecode(source) as Map<String, dynamic>);
+  factory FlowScript.parse(String source) => FlowScript.fromJson(jsonDecode(source) as Map<String, dynamic>);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'version': version,
-        if (updated != null) 'updated': updated,
-        if (placeholder) 'placeholder': true,
-        'dial': dial,
-        'steps': steps.map((s) => s.toJson()).toList(),
-      };
+    'id': id,
+    'name': name,
+    'version': version,
+    if (updated != null) 'updated': updated,
+    if (placeholder) 'placeholder': true,
+    'dial': dial,
+    'steps': steps.map((s) => s.toJson()).toList(),
+  };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  FlowScript copyWith({List<FlowStep>? steps, int? version, String? updated, bool? placeholder}) =>
-      FlowScript(
-        id: id,
-        name: name,
-        dial: dial,
-        steps: steps ?? this.steps,
-        version: version ?? this.version,
-        updated: updated ?? this.updated,
-        placeholder: placeholder ?? this.placeholder,
-      );
+  FlowScript copyWith({List<FlowStep>? steps, int? version, String? updated, bool? placeholder}) => FlowScript(
+    id: id,
+    name: name,
+    dial: dial,
+    steps: steps ?? this.steps,
+    version: version ?? this.version,
+    updated: updated ?? this.updated,
+    placeholder: placeholder ?? this.placeholder,
+  );
 }
 
 /// One USSD screen the flow expects, and what to do on it.
 class FlowStep {
-  FlowStep({
-    required this.label,
-    required this.expect,
-    this.reply,
-    this.choose,
-    this.pause = false,
-    this.namePattern,
-  }) {
+  FlowStep({required this.label, required this.expect, this.reply, this.choose, this.pause = false, this.namePattern}) {
     final actions = [reply != null, choose != null, pause].where((b) => b).length;
     if (actions != 1) {
-      throw FormatException(
-          'Step "$label" needs exactly one of reply, choose or pause');
+      throw FormatException('Step "$label" needs exactly one of reply, choose or pause');
     }
     if (expect.isEmpty) {
       throw FormatException('Step "$label" needs at least one expected text');
@@ -150,13 +138,13 @@ class FlowStep {
   }
 
   Map<String, dynamic> toJson() => {
-        'label': label,
-        'expect': expect,
-        if (reply != null) 'reply': reply,
-        if (choose != null) 'choose': choose,
-        if (pause) 'pause': true,
-        if (namePattern != null) 'name': namePattern,
-      };
+    'label': label,
+    'expect': expect,
+    if (reply != null) 'reply': reply,
+    if (choose != null) 'choose': choose,
+    if (pause) 'pause': true,
+    if (namePattern != null) 'name': namePattern,
+  };
 }
 
 String _str(Map<String, dynamic> j, String key) {
@@ -168,8 +156,7 @@ String _str(Map<String, dynamic> j, String key) {
 }
 
 /// Lower-case, single-spaced text for matching.
-String normalizeScreen(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+String normalizeScreen(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// True when every expected text is on the screen.
 bool screenMatches(String screen, List<String> expect) {
@@ -210,8 +197,7 @@ String? extractCustomerName(String screen, String? pattern) {
     final name = m.namedGroup('name')?.trim();
     if (name == null || name.length < 2) continue;
     // Skip words that are part of the menu, not a name.
-    if (RegExp(r'^(confirm|enter|the|your|pin|account|wallet)\b', caseSensitive: false)
-        .hasMatch(name)) {
+    if (RegExp(r'^(confirm|enter|the|your|pin|account|wallet)\b', caseSensitive: false).hasMatch(name)) {
       continue;
     }
     return name.replaceAll(RegExp(r'\s+'), ' ');

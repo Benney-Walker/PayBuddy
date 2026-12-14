@@ -62,8 +62,7 @@ class TxnRepository {
     return r.copyWith(id: id);
   }
 
-  Future<void> update(TxnRecord r) =>
-      _db.update(_table, r.toMap(), where: 'id = ?', whereArgs: [r.id]);
+  Future<void> update(TxnRecord r) => _db.update(_table, r.toMap(), where: 'id = ?', whereArgs: [r.id]);
 
   Future<TxnRecord?> byId(int id) async {
     final rows = await _db.query(_table, where: 'id = ?', whereArgs: [id]);

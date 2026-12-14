@@ -3,13 +3,7 @@ import 'rules.dart';
 
 /// What the app could read from the network's final message.
 class ParsedResult {
-  const ParsedResult({
-    required this.status,
-    this.txnId,
-    this.amount,
-    this.balance,
-    this.reason,
-  });
+  const ParsedResult({required this.status, this.txnId, this.amount, this.balance, this.reason});
 
   final TxnStatus status;
   final String? txnId;
@@ -31,37 +25,39 @@ class ResultParser {
   const ResultParser();
 
   static final _successWords = RegExp(
-      r'\b(successful(ly)?|success|completed|approved|you have (sent|received|cashed)|has been (sent|received|credited|debited))\b',
-      caseSensitive: false);
+    r'\b(successful(ly)?|success|completed|approved|you have (sent|received|cashed)|has been (sent|received|credited|debited))\b',
+    caseSensitive: false,
+  );
 
   static final _failureReasons = <RegExp, String>{
     RegExp(r'(wrong|invalid|incorrect)\s+(pin|mm pin|password)', caseSensitive: false): 'wrong PIN',
     RegExp(r'insufficient\s+(funds|balance)|not enough', caseSensitive: false): 'not enough balance',
     RegExp(r'(invalid|wrong|unknown)\s+(number|msisdn|account|subscriber|recipient)', caseSensitive: false):
         'invalid customer number',
-    RegExp(r'(limit|maximum).{0,20}(exceeded|reached)|exceeds?.{0,20}limit', caseSensitive: false):
-        'limit reached',
+    RegExp(r'(limit|maximum).{0,20}(exceeded|reached)|exceeds?.{0,20}limit', caseSensitive: false): 'limit reached',
     RegExp(r'(not registered|unregistered|no (mobile money|momo) account)', caseSensitive: false):
         'customer is not registered for Mobile Money',
     RegExp(r'(connection problem|invalid mmi|ussd code (is )?invalid|network (error|busy))', caseSensitive: false):
         'connection problem',
     RegExp(r'(timed? ?out|session (has )?expired|session ended)', caseSensitive: false): 'the session timed out',
     RegExp(r'\b(cancel+ed|declined|rejected)\b', caseSensitive: false): 'it was cancelled',
-    RegExp(r'\b(failed|failure|unsuccessful|not successful|could not be (completed|processed)|error)\b',
-        caseSensitive: false): 'the transaction failed',
+    RegExp(
+      r'\b(failed|failure|unsuccessful|not successful|could not be (completed|processed)|error)\b',
+      caseSensitive: false,
+    ): 'the transaction failed',
   };
 
   static final _txnId = RegExp(
-      r'(?:financial\s+)?(?:transaction|trans\.?|txn|ref(?:erence)?)\s*(?:id|no\.?|number|#)?\s*[:#.\-]?\s*([A-Za-z0-9]{6,})',
-      caseSensitive: false);
+    r'(?:financial\s+)?(?:transaction|trans\.?|txn|ref(?:erence)?)\s*(?:id|no\.?|number|#)?\s*[:#.\-]?\s*([A-Za-z0-9]{6,})',
+    caseSensitive: false,
+  );
 
   static final _balance = RegExp(
-      r'(?:new|current|available|your)?\s*(?:e-?float\s+)?balance\s*(?:is|:|of)?\s*(?:GHS|GH₵|GHC|₵|cedis?)?\s*(\d[\d,]*(?:\.\d{1,2})?)',
-      caseSensitive: false);
+    r'(?:new|current|available|your)?\s*(?:e-?float\s+)?balance\s*(?:is|:|of)?\s*(?:GHS|GH₵|GHC|₵|cedis?)?\s*(\d[\d,]*(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  );
 
-  static final _amount = RegExp(
-      r'(?:GHS|GH₵|GHC|₵)\s*(\d[\d,]*(?:\.\d{1,2})?)',
-      caseSensitive: false);
+  static final _amount = RegExp(r'(?:GHS|GH₵|GHC|₵)\s*(\d[\d,]*(?:\.\d{1,2})?)', caseSensitive: false);
 
   ParsedResult parse(String message, {required TxnType type}) {
     final text = message.trim();

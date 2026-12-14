@@ -9,22 +9,34 @@ void main() {
   test('insert, filter, search and update', () async {
     final repo = await TxnRepository.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
     final day = DateTime(2026, 12, 14, 10);
-    await repo.insert(TxnRecord(
+    await repo.insert(
+      TxnRecord(
         type: TxnType.cashIn,
         status: TxnStatus.done,
         createdAt: day,
         number: '0241234567',
         customerName: 'Ama Mensah',
         amount: 20000,
-        txnId: '7412369852'));
-    final out = await repo.insert(TxnRecord(
+        txnId: '7412369852',
+      ),
+    );
+    final out = await repo.insert(
+      TxnRecord(
         type: TxnType.cashOut,
         status: TxnStatus.needsCheck,
         createdAt: day.add(const Duration(minutes: 5)),
         number: '0550000042',
-        amount: 100000));
-    await repo.insert(TxnRecord(
-        type: TxnType.cashIn, status: TxnStatus.done, createdAt: day.subtract(const Duration(days: 1)), amount: 5000));
+        amount: 100000,
+      ),
+    );
+    await repo.insert(
+      TxnRecord(
+        type: TxnType.cashIn,
+        status: TxnStatus.done,
+        createdAt: day.subtract(const Duration(days: 1)),
+        amount: 5000,
+      ),
+    );
 
     expect((await repo.list()).length, 3);
     expect((await repo.list()).first.id, out.id); // newest first

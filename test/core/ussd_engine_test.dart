@@ -9,14 +9,14 @@ import 'fake_driver.dart';
 
 FlowScript load(String id) => FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
 
-const mainMenu = UssdScreen(
-    text: 'MTN MoMo\n1. Transfer Money\n2. MoMoPay\n3. Airtime\n6. My Wallet', hasInput: true);
+const mainMenu = UssdScreen(text: 'MTN MoMo\n1. Transfer Money\n2. MoMoPay\n3. Airtime\n6. My Wallet', hasInput: true);
 const transferMenu = UssdScreen(
-    text: 'Transfer Money\n1. MoMo User\n2. Other Networks\n3. Cash In\n4. Cash Out', hasInput: true);
+  text: 'Transfer Money\n1. MoMo User\n2. Other Networks\n3. Cash In\n4. Cash Out',
+  hasInput: true,
+);
 const askNumber = UssdScreen(text: 'Enter mobile number of the customer', hasInput: true);
 const askAmount = UssdScreen(text: 'Enter amount', hasInput: true);
-const askPin = UssdScreen(
-    text: 'Cash in GHS 200.00 to AMA MENSAH\n0241234567.\nEnter PIN to confirm:', hasInput: true);
+const askPin = UssdScreen(text: 'Cash in GHS 200.00 to AMA MENSAH\n0241234567.\nEnter PIN to confirm:', hasInput: true);
 
 void main() {
   final values = {'number': '0241234567', 'amount': '200'};
@@ -40,9 +40,13 @@ void main() {
     await pumpEventQueue();
     expect(e.state, isA<EngineAwaitingResult>());
 
-    d.show(const UssdScreen(
-        text: 'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
-            'Your new balance: GHS 4,050.00.'));
+    d.show(
+      const UssdScreen(
+        text:
+            'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
+            'Your new balance: GHS 4,050.00.',
+      ),
+    );
     final end = await run as EngineFinished;
     expect(end.message, contains('7412369852'));
     expect(end.customerName, 'AMA MENSAH');

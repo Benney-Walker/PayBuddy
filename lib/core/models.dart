@@ -10,8 +10,7 @@ enum TxnType {
   final String id;
   final String label;
 
-  static TxnType fromId(String id) =>
-      values.firstWhere((t) => t.id == id, orElse: () => TxnType.cashIn);
+  static TxnType fromId(String id) => values.firstWhere((t) => t.id == id, orElse: () => TxnType.cashIn);
 }
 
 /// Final state of a transaction record.
@@ -27,8 +26,7 @@ enum TxnStatus {
   final String id;
   final String label;
 
-  static TxnStatus fromId(String id) =>
-      values.firstWhere((t) => t.id == id, orElse: () => TxnStatus.needsCheck);
+  static TxnStatus fromId(String id) => values.firstWhere((t) => t.id == id, orElse: () => TxnStatus.needsCheck);
 }
 
 /// One row of the local history.
@@ -74,60 +72,54 @@ class TxnRecord {
   final String? note;
 
   TxnRecord copyWith({TxnStatus? status, String? note, int? id}) => TxnRecord(
-        id: id ?? this.id,
-        type: type,
-        status: status ?? this.status,
-        createdAt: createdAt,
-        number: number,
-        customerName: customerName,
-        amount: amount,
-        txnId: txnId,
-        balanceAfter: balanceAfter,
-        simLabel: simLabel,
-        rawMessage: rawMessage,
-        note: note ?? this.note,
-      );
+    id: id ?? this.id,
+    type: type,
+    status: status ?? this.status,
+    createdAt: createdAt,
+    number: number,
+    customerName: customerName,
+    amount: amount,
+    txnId: txnId,
+    balanceAfter: balanceAfter,
+    simLabel: simLabel,
+    rawMessage: rawMessage,
+    note: note ?? this.note,
+  );
 
   Map<String, Object?> toMap() => {
-        if (id != null) 'id': id,
-        'type': type.id,
-        'status': status.id,
-        'created_at': createdAt.millisecondsSinceEpoch,
-        'number': number,
-        'customer_name': customerName,
-        'amount': amount,
-        'txn_id': txnId,
-        'balance_after': balanceAfter,
-        'sim_label': simLabel,
-        'raw_message': rawMessage,
-        'note': note,
-      };
+    if (id != null) 'id': id,
+    'type': type.id,
+    'status': status.id,
+    'created_at': createdAt.millisecondsSinceEpoch,
+    'number': number,
+    'customer_name': customerName,
+    'amount': amount,
+    'txn_id': txnId,
+    'balance_after': balanceAfter,
+    'sim_label': simLabel,
+    'raw_message': rawMessage,
+    'note': note,
+  };
 
   factory TxnRecord.fromMap(Map<String, Object?> m) => TxnRecord(
-        id: m['id'] as int?,
-        type: TxnType.fromId(m['type'] as String),
-        status: TxnStatus.fromId(m['status'] as String),
-        createdAt:
-            DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
-        number: (m['number'] as String?) ?? '',
-        customerName: m['customer_name'] as String?,
-        amount: m['amount'] as int?,
-        txnId: m['txn_id'] as String?,
-        balanceAfter: m['balance_after'] as int?,
-        simLabel: (m['sim_label'] as String?) ?? '',
-        rawMessage: (m['raw_message'] as String?) ?? '',
-        note: m['note'] as String?,
-      );
+    id: m['id'] as int?,
+    type: TxnType.fromId(m['type'] as String),
+    status: TxnStatus.fromId(m['status'] as String),
+    createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+    number: (m['number'] as String?) ?? '',
+    customerName: m['customer_name'] as String?,
+    amount: m['amount'] as int?,
+    txnId: m['txn_id'] as String?,
+    balanceAfter: m['balance_after'] as int?,
+    simLabel: (m['sim_label'] as String?) ?? '',
+    rawMessage: (m['raw_message'] as String?) ?? '',
+    note: m['note'] as String?,
+  );
 }
 
 /// A SIM card the phone can dial from.
 class SimCard {
-  const SimCard({
-    required this.slot,
-    required this.carrier,
-    this.number,
-    this.subscriptionId,
-  });
+  const SimCard({required this.slot, required this.carrier, this.number, this.subscriptionId});
 
   /// 0-based slot index. "SIM 1" is slot 0.
   final int slot;
@@ -140,13 +132,9 @@ class SimCard {
   bool get looksLikeMtn => carrier.toUpperCase().contains('MTN');
 
   factory SimCard.fromMap(Map<Object?, Object?> m) => SimCard(
-        slot: (m['slot'] as int?) ?? 0,
-        carrier: (m['carrier'] as String?)?.trim().isNotEmpty == true
-            ? (m['carrier'] as String).trim()
-            : 'Unknown',
-        number: (m['number'] as String?)?.trim().isNotEmpty == true
-            ? m['number'] as String
-            : null,
-        subscriptionId: m['subscriptionId'] as int?,
-      );
+    slot: (m['slot'] as int?) ?? 0,
+    carrier: (m['carrier'] as String?)?.trim().isNotEmpty == true ? (m['carrier'] as String).trim() : 'Unknown',
+    number: (m['number'] as String?)?.trim().isNotEmpty == true ? m['number'] as String : null,
+    subscriptionId: m['subscriptionId'] as int?,
+  );
 }

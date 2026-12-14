@@ -29,17 +29,13 @@ class NativePhone implements Phone {
   static const _method = MethodChannel('paybuddy/native');
   static const _events = EventChannel('paybuddy/ussd');
 
-  late final Stream<UssdScreen> _screens = _events
-      .receiveBroadcastStream()
-      .map((e) {
-        final m = Map<Object?, Object?>.from(e as Map);
-        return UssdScreen(text: (m['text'] as String?) ?? '', hasInput: m['hasInput'] == true);
-      })
-      .asBroadcastStream();
+  late final Stream<UssdScreen> _screens = _events.receiveBroadcastStream().map((e) {
+    final m = Map<Object?, Object?>.from(e as Map);
+    return UssdScreen(text: (m['text'] as String?) ?? '', hasInput: m['hasInput'] == true);
+  }).asBroadcastStream();
 
   @override
-  Future<bool> isAccessibilityOn() async =>
-      (await _method.invokeMethod<bool>('isAccessibilityOn')) ?? false;
+  Future<bool> isAccessibilityOn() async => (await _method.invokeMethod<bool>('isAccessibilityOn')) ?? false;
 
   @override
   Future<void> openAccessibilitySettings() => _method.invokeMethod('openAccessibilitySettings');
@@ -83,8 +79,7 @@ class _NativeDriver implements UssdDriver {
   Future<void> dial(String code) => _method.invokeMethod('dial', {'code': code, 'slot': _slot});
 
   @override
-  Future<bool> reply(String text) async =>
-      (await _method.invokeMethod<bool>('reply', {'text': text})) ?? false;
+  Future<bool> reply(String text) async => (await _method.invokeMethod<bool>('reply', {'text': text})) ?? false;
 
   @override
   Future<void> dismiss() => _method.invokeMethod('dismiss');

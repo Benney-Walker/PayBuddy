@@ -9,11 +9,14 @@ class SettingsStore {
 
   final SharedPreferences _p;
 
-  static Future<SettingsStore> open() async =>
-      SettingsStore(await SharedPreferences.getInstance());
+  static Future<SettingsStore> open() async => SettingsStore(await SharedPreferences.getInstance());
 
   bool get welcomeSeen => _p.getBool('welcome_seen') ?? false;
   set welcomeSeen(bool v) => _p.setBool('welcome_seen', v);
+
+  /// The agent pressed Continue on the setup checklist once.
+  bool get setupConfirmed => _p.getBool('setup_confirmed') ?? false;
+  set setupConfirmed(bool v) => _p.setBool('setup_confirmed', v);
 
   /// Slot of the agent SIM (0 = SIM 1), or null before onboarding.
   int? get simSlot => _p.getInt('sim_slot');
@@ -28,9 +31,8 @@ class SettingsStore {
   List<String> get mtnPrefixes => _p.getStringList('mtn_prefixes') ?? kDefaultMtnPrefixes;
   set mtnPrefixes(List<String> v) => _p.setStringList('mtn_prefixes', v);
 
-  ThemeMode get themeMode => ThemeMode.values.firstWhere(
-      (m) => m.name == _p.getString('theme'),
-      orElse: () => ThemeMode.system);
+  ThemeMode get themeMode =>
+      ThemeMode.values.firstWhere((m) => m.name == _p.getString('theme'), orElse: () => ThemeMode.system);
   set themeMode(ThemeMode m) => _p.setString('theme', m.name);
 
   /// Last float the network reported, in pesewas.

@@ -1,0 +1,102 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/flow_script.dart';
+import '../core/models.dart';
+import '../core/result_parser.dart';
+import '../core/rules.dart';
+import '../core/ussd_engine.dart';
+import 'app_state.dart';
+
+/// One transaction from dialling to the saved record. The running overlay
+/// and result page listen to it.
+class TxnRun extends ChangeNotifier {
+  TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount});
+
+  final AppState app;
+  final TxnType type;
+  final FlowScript script;
+  final String number;
+  final int? amount;
+
+  late final UssdEngine _engine;
+  EngineState state = const EngineRunning(0);
+
+  /// Set when the run is over and saved (null for a stop before the PIN).
+  TxnRecord? record;
+  ParsedResult? parsed;
+  bool get isOver => state is EngineStopped || state is EngineFinished;
+
+  /// The record is saved. Pages wait for this before showing the result.
+  final saved = Completer<void>();
+
+  List<String> get labels => script.progressLabels;
+
+  void start() {
+    _engine = UssdEngine(
+      script: script,
+      driver: app.phone.driverFor(app.simSlot),
+      values: {'number': number, if (amount != null) 'amount': amountForUssd(amount!)},
+      stepTimeout: Duration(seconds: app.settings.stepTimeoutSeconds),
+    );
+    _engine.states.listen((s) {
+      state = s;
+      notifyListeners();
+    });
+    _engine.run().then(_onEnd);
+  }
+
+  Future<void> cancel() => _engine.cancel();
+
+  Future<void> _onEnd(EngineState end) async {
+    state = end;
+    final at = app.now();
+    if (end is EngineStopped) {
+      app.settings.setFlowLastRun(script.id, 'Stopped at step ${end.step + 1}');
+      if (!end.byAgent) {
+        record = await app.record(
+          TxnRecord(
+            type: type,
+            status: TxnStatus.failed,
+            createdAt: at,
+            number: number,
+            amount: amount,
+            simLabel: app.simLabel,
+            rawMessage: end.screenText,
+            note: 'Stopped at step ${end.step + 1} before the PIN, so no money moved. ${end.reason}',
+          ),
+        );
+      }
+    } else if (end is EngineFinished) {
+      app.settings.setFlowLastRun(script.id, 'Last run OK');
+      final p = app.parser.parse(end.message, type: type);
+      parsed = p;
+      record = await app.record(
+        TxnRecord(
+          type: type,
+          status: p.status,
+          createdAt: at,
+          number: number,
+          customerName: end.customerName,
+          amount: type == TxnType.balance ? p.balance : amount,
+          txnId: p.txnId,
+          balanceAfter: p.balance,
+          simLabel: app.simLabel,
+          rawMessage: end.message,
+          note: p.status == TxnStatus.failed ? 'The network said: ${p.reason}.' : null,
+        ),
+      );
+    }
+    notifyListeners();
+    if (!saved.isCompleted) saved.complete();
+  }
+
+  /// Short name for the step being run, from the overlay's step list.
+  int get currentStep => switch (state) {
+    EngineRunning(:final step) => step,
+    EngineHandoff(:final step) => step,
+    EngineStopped(:final step) => step,
+    _ => labels.length - 1,
+  };
+}

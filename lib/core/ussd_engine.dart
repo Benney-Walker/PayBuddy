@@ -10,9 +10,7 @@ class UssdScreen {
 
   /// The pop-up went away without a new one (the agent pressed Send or
   /// Cancel, or the network ended the session).
-  const UssdScreen.closed()
-      : text = '',
-        hasInput = false;
+  const UssdScreen.closed() : text = '', hasInput = false;
 
   final String text;
   final bool hasInput;
@@ -150,8 +148,8 @@ class UssdEngine {
     _stop('You cancelled.', byAgent: true);
   }
 
-  String _fill(String template) => template.replaceAllMapped(
-      RegExp(r'\{(\w+)\}'), (m) => values[m.group(1)!] ?? m.group(0)!);
+  String _fill(String template) =>
+      template.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => values[m.group(1)!] ?? m.group(0)!);
 
   Future<void> _onScreen(UssdScreen screen) async {
     if (_done.isCompleted) return;
@@ -197,8 +195,10 @@ class UssdEngine {
       answer = findMenuOption(screen.text, step.choose!);
       if (answer == null) {
         await driver.dismiss();
-        _stop('Could not find "${step.choose}" in the menu, so the app stopped instead of guessing.',
-            screenText: screen.text);
+        _stop(
+          'Could not find "${step.choose}" in the menu, so the app stopped instead of guessing.',
+          screenText: screen.text,
+        );
         return;
       }
     } else {
