@@ -1,0 +1,13 @@
+{
+  "id": "balance",
+  "name": "Balance check",
+  "version": 1,
+  "updated": "2026-12-14",
+  "placeholder": true,
+  "dial": "*171#",
+  "steps": [
+    { "label": "Choosing My Wallet", "expect": ["My Wallet"], "choose": "My Wallet" },
+    { "label": "Choosing Check Balance", "expect": ["Check Balance"], "choose": "Check Balance" },
+    { "label": "Your turn: enter your PIN", "expect": ["PIN"], "pause": true }
+  ]
+}

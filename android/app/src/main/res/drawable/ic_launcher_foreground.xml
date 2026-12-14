@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PayBuddy launcher foreground: keypad phone with a green check (108dp adaptive grid). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#1C1B17" android:pathData="M42,28 H60 A6,6 0 0 1 66,34 V72 A6,6 0 0 1 60,78 H42 A6,6 0 0 1 36,72 V34 A6,6 0 0 1 42,28 Z" />
+    <path android:fillColor="#FFCB05" android:pathData="M42,33 H60 A2,2 0 0 1 62,35 V41 A2,2 0 0 1 60,43 H42 A2,2 0 0 1 40,41 V35 A2,2 0 0 1 42,33 Z" />
+    <path android:fillColor="#1C1B17" android:pathData="M43.85,36.2 H51.15 A0.85,0.85 0 0 1 52,37.050000000000004 V37.050000000000004 A0.85,0.85 0 0 1 51.15,37.900000000000006 H43.85 A0.85,0.85 0 0 1 43,37.050000000000004 V37.050000000000004 A0.85,0.85 0 0 1 43.85,36.2 Z" />
+    <path android:fillColor="#1C1B17" android:fillAlpha="0.45" android:pathData="M43.85,39.2 H56.15 A0.85,0.85 0 0 1 57,40.050000000000004 V40.050000000000004 A0.85,0.85 0 0 1 56.15,40.900000000000006 H43.85 A0.85,0.85 0 0 1 43,40.050000000000004 V40.050000000000004 A0.85,0.85 0 0 1 43.85,39.2 Z" />
+    <path android:fillColor="#FFCB05" android:pathData="M41.6,50 A2.4,2.4 0 1 0 46.4,50 A2.4,2.4 0 1 0 41.6,50 Z M48.6,50 A2.4,2.4 0 1 0 53.4,50 A2.4,2.4 0 1 0 48.6,50 Z M55.6,50 A2.4,2.4 0 1 0 60.4,50 A2.4,2.4 0 1 0 55.6,50 Z M41.6,57 A2.4,2.4 0 1 0 46.4,57 A2.4,2.4 0 1 0 41.6,57 Z M48.6,57 A2.4,2.4 0 1 0 53.4,57 A2.4,2.4 0 1 0 48.6,57 Z M55.6,57 A2.4,2.4 0 1 0 60.4,57 A2.4,2.4 0 1 0 55.6,57 Z M41.6,64 A2.4,2.4 0 1 0 46.4,64 A2.4,2.4 0 1 0 41.6,64 Z M48.6,64 A2.4,2.4 0 1 0 53.4,64 A2.4,2.4 0 1 0 48.6,64 Z M55.6,64 A2.4,2.4 0 1 0 60.4,64 A2.4,2.4 0 1 0 55.6,64 Z M41.6,71 A2.4,2.4 0 1 0 46.4,71 A2.4,2.4 0 1 0 41.6,71 Z M48.6,71 A2.4,2.4 0 1 0 53.4,71 A2.4,2.4 0 1 0 48.6,71 Z" />
+    <path android:fillColor="#FFCB05" android:pathData="M54,70 A13,13 0 1 0 80,70 A13,13 0 1 0 54,70 Z" />
+    <path android:fillColor="#1E7F45" android:pathData="M57,70 A10,10 0 1 0 77,70 A10,10 0 1 0 57,70 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M61.8,70.3 L65.6,74 L72.4,66.8" />
+</vector>

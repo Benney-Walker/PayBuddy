@@ -1,0 +1,15 @@
+{
+  "id": "cash_out",
+  "name": "Cash-out",
+  "version": 1,
+  "updated": "2026-12-14",
+  "placeholder": true,
+  "dial": "*171#",
+  "steps": [
+    { "label": "Choosing Transfer Money", "expect": ["Transfer Money"], "choose": "Transfer Money" },
+    { "label": "Choosing Cash-out", "expect": ["Cash Out"], "choose": "Cash Out" },
+    { "label": "Entering customer number", "expect": ["number"], "reply": "{number}" },
+    { "label": "Entering amount", "expect": ["amount"], "reply": "{amount}" },
+    { "label": "Your turn: name check and PIN", "expect": ["PIN"], "pause": true }
+  ]
+}

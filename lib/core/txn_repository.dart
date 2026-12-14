@@ -1,0 +1,111 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import 'models.dart';
+
+/// Filters for the History page.
+class TxnQuery {
+  const TxnQuery({this.from, this.to, this.types, this.statuses, this.search, this.limit});
+
+  /// Inclusive start, exclusive end.
+  final DateTime? from;
+  final DateTime? to;
+  final Set<TxnType>? types;
+  final Set<TxnStatus>? statuses;
+
+  /// Matches number, name or transaction ID.
+  final String? search;
+  final int? limit;
+}
+
+/// Local transaction history (sqflite). Nothing leaves the phone unless the
+/// agent exports it.
+class TxnRepository {
+  TxnRepository(this._db);
+
+  final Database _db;
+
+  static const _table = 'transactions';
+
+  static Future<TxnRepository> open({String? path, DatabaseFactory? factory}) async {
+    final f = factory ?? databaseFactory;
+    final dbPath = path ?? p.join(await f.getDatabasesPath(), 'paybuddy.db');
+    final db = await f.openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE $_table (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              type TEXT NOT NULL,
+              status TEXT NOT NULL,
+              created_at INTEGER NOT NULL,
+              number TEXT NOT NULL DEFAULT '',
+              customer_name TEXT,
+              amount INTEGER,
+              txn_id TEXT,
+              balance_after INTEGER,
+              sim_label TEXT NOT NULL DEFAULT '',
+              raw_message TEXT NOT NULL DEFAULT '',
+              note TEXT
+            )''');
+          await db.execute('CREATE INDEX idx_created ON $_table(created_at)');
+        },
+      ),
+    );
+    return TxnRepository(db);
+  }
+
+  Future<TxnRecord> insert(TxnRecord r) async {
+    final id = await _db.insert(_table, r.toMap());
+    return r.copyWith(id: id);
+  }
+
+  Future<void> update(TxnRecord r) =>
+      _db.update(_table, r.toMap(), where: 'id = ?', whereArgs: [r.id]);
+
+  Future<TxnRecord?> byId(int id) async {
+    final rows = await _db.query(_table, where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : TxnRecord.fromMap(rows.first);
+  }
+
+  Future<List<TxnRecord>> list([TxnQuery q = const TxnQuery()]) async {
+    final where = <String>[];
+    final args = <Object?>[];
+    if (q.from != null) {
+      where.add('created_at >= ?');
+      args.add(q.from!.millisecondsSinceEpoch);
+    }
+    if (q.to != null) {
+      where.add('created_at < ?');
+      args.add(q.to!.millisecondsSinceEpoch);
+    }
+    if (q.types != null && q.types!.isNotEmpty) {
+      where.add('type IN (${List.filled(q.types!.length, '?').join(',')})');
+      args.addAll(q.types!.map((t) => t.id));
+    }
+    if (q.statuses != null && q.statuses!.isNotEmpty) {
+      where.add('status IN (${List.filled(q.statuses!.length, '?').join(',')})');
+      args.addAll(q.statuses!.map((t) => t.id));
+    }
+    final s = q.search?.trim();
+    if (s != null && s.isNotEmpty) {
+      final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
+      where.add('(customer_name LIKE ? OR txn_id LIKE ?${digits.isNotEmpty ? ' OR number LIKE ?' : ''})');
+      args.addAll(['%$s%', '%$s%', if (digits.isNotEmpty) '%$digits%']);
+    }
+    final rows = await _db.query(
+      _table,
+      where: where.isEmpty ? null : where.join(' AND '),
+      whereArgs: args,
+      orderBy: 'created_at DESC',
+      limit: q.limit,
+    );
+    return rows.map(TxnRecord.fromMap).toList();
+  }
+
+  Future<void> deleteAll() => _db.delete(_table);
+
+  Future<void> close() => _db.close();
+}

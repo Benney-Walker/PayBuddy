@@ -1,0 +1,267 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Brand yellow. Always used as a fill with dark text on it.
+const Color kYellow = Color(0xFFFFCB05);
+const Color kOnYellow = Color(0xFF1A1A1A);
+
+/// Colours from the approved mockups that Material's [ColorScheme] has no slot
+/// for (status colours, transaction-type tints and so on).
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  const AppColors({
+    required this.surface,
+    required this.sheet,
+    required this.text,
+    required this.muted,
+    required this.tint,
+    required this.accentText,
+    required this.outline,
+    required this.line,
+    required this.ok,
+    required this.okBg,
+    required this.err,
+    required this.errBg,
+    required this.warn,
+    required this.warnBg,
+    required this.inBg,
+    required this.inFg,
+    required this.outBg,
+    required this.outFg,
+    required this.balBg,
+    required this.balFg,
+    required this.selBorder,
+    required this.disabledBg,
+    required this.disabledText,
+  });
+
+  final Color surface;
+  final Color sheet;
+  final Color text;
+  final Color muted;
+  final Color tint;
+  final Color accentText;
+  final Color outline;
+  final Color line;
+  final Color ok;
+  final Color okBg;
+  final Color err;
+  final Color errBg;
+  final Color warn;
+  final Color warnBg;
+  final Color inBg;
+  final Color inFg;
+  final Color outBg;
+  final Color outFg;
+  final Color balBg;
+  final Color balFg;
+  final Color selBorder;
+  final Color disabledBg;
+  final Color disabledText;
+
+  static const light = AppColors(
+    surface: Color(0xFFF5F5F2),
+    sheet: Color(0xFFFFFFFF),
+    text: Color(0xFF1A1A1A),
+    muted: Color(0xFF5C5C5C),
+    tint: Color(0xFFFFF3C2),
+    accentText: Color(0xFF7A5C00),
+    outline: Color(0xFF8C8C8C),
+    line: Color(0xFFE6E6E1),
+    ok: Color(0xFF1B7A3A),
+    okBg: Color(0xFFDDF3E3),
+    err: Color(0xFFB3261E),
+    errBg: Color(0xFFFCE8E6),
+    warn: Color(0xFF7A3E00),
+    warnBg: Color(0xFFFFF0DC),
+    inBg: Color(0xFFDDF3E3),
+    inFg: Color(0xFF1B7A3A),
+    outBg: Color(0xFFFFE9D1),
+    outFg: Color(0xFFA04E00),
+    balBg: Color(0xFFECECE8),
+    balFg: Color(0xFF444444),
+    selBorder: Color(0xFFC99A00),
+    disabledBg: Color(0xFFE6E6E1),
+    disabledText: Color(0xFF6E6E6E),
+  );
+
+  static const dark = AppColors(
+    surface: Color(0xFF1E1E1E),
+    sheet: Color(0xFF242424),
+    text: Color(0xFFF2F2F2),
+    muted: Color(0xFFB5B5B5),
+    tint: Color(0xFF3A3000),
+    accentText: Color(0xFFFFCB05),
+    outline: Color(0xFF5A5A5A),
+    line: Color(0xFF2E2E2E),
+    ok: Color(0xFF6FD08C),
+    okBg: Color(0xFF173A22),
+    err: Color(0xFFFF9A8A),
+    errBg: Color(0xFF3D1C18),
+    warn: Color(0xFFFFC58A),
+    warnBg: Color(0xFF3A2A12),
+    inBg: Color(0xFF173A22),
+    inFg: Color(0xFF6FD08C),
+    outBg: Color(0xFF3A2A12),
+    outFg: Color(0xFFFFB45C),
+    balBg: Color(0xFF2E2E2E),
+    balFg: Color(0xFFD0D0D0),
+    selBorder: Color(0xFFFFCB05),
+    disabledBg: Color(0xFF2A2A2A),
+    disabledText: Color(0xFF8A8A8A),
+  );
+
+  @override
+  AppColors copyWith() => this;
+
+  @override
+  AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
+      t < 0.5 ? this : (other as AppColors? ?? this);
+}
+
+extension AppColorsX on BuildContext {
+  AppColors get c => Theme.of(this).extension<AppColors>()!;
+}
+
+ThemeData buildTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final c = dark ? AppColors.dark : AppColors.light;
+  final bg = dark ? const Color(0xFF121212) : Colors.white;
+  final scheme = ColorScheme(
+    brightness: brightness,
+    primary: kYellow,
+    onPrimary: kOnYellow,
+    primaryContainer: c.tint,
+    onPrimaryContainer: c.text,
+    secondary: c.accentText,
+    onSecondary: dark ? kOnYellow : Colors.white,
+    error: c.err,
+    onError: dark ? kOnYellow : Colors.white,
+    errorContainer: c.errBg,
+    onErrorContainer: c.err,
+    surface: bg,
+    onSurface: c.text,
+    onSurfaceVariant: c.muted,
+    surfaceContainerLowest: bg,
+    surfaceContainerLow: c.surface,
+    surfaceContainer: c.surface,
+    surfaceContainerHigh: c.sheet,
+    surfaceContainerHighest: c.surface,
+    outline: c.outline,
+    outlineVariant: c.line,
+  );
+
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: bg,
+    fontFamily: 'Inter',
+    extensions: [c],
+  );
+
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  const minSize = Size(64, 52);
+
+  return base.copyWith(
+    textTheme: base.textTheme.apply(bodyColor: c.text, displayColor: c.text),
+    appBarTheme: AppBarTheme(
+      backgroundColor: bg,
+      foregroundColor: c.text,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: c.text,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: kYellow,
+        foregroundColor: kOnYellow,
+        disabledBackgroundColor: c.disabledBg,
+        disabledForegroundColor: c.disabledText,
+        minimumSize: minSize,
+        shape: shape,
+        textStyle: const TextStyle(
+            fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.text,
+        minimumSize: minSize,
+        shape: shape,
+        side: BorderSide(color: c.outline),
+        textStyle: const TextStyle(
+            fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: c.accentText,
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(
+            fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: c.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: c.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: c.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: dark ? kYellow : c.selBorder, width: 2),
+      ),
+      labelStyle: TextStyle(color: c.muted),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: bg,
+      indicatorColor: c.tint,
+      elevation: 0,
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: c.text),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.sheet,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.transparent,
+      selectedColor: c.tint,
+      side: BorderSide(color: c.outline),
+      labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: c.text),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? kOnYellow : c.outline),
+      trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? kYellow : c.line),
+    ),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  );
+}

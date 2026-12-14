@@ -1,0 +1,277 @@
+import 'dart:async';
+
+import 'flow_script.dart';
+
+/// One USSD pop-up as the Accessibility Service saw it. [text] is the
+/// pop-up's message only: the service never reads what is typed in the
+/// input box, so a PIN never reaches the app.
+class UssdScreen {
+  const UssdScreen({required this.text, this.hasInput = false});
+
+  /// The pop-up went away without a new one (the agent pressed Send or
+  /// Cancel, or the network ended the session).
+  const UssdScreen.closed()
+      : text = '',
+        hasInput = false;
+
+  final String text;
+  final bool hasInput;
+  bool get isClosed => text.isEmpty;
+}
+
+/// What the engine needs from the phone. The real one talks to the Kotlin
+/// side; tests use a fake.
+abstract class UssdDriver {
+  /// Every USSD pop-up shown from now on.
+  Stream<UssdScreen> get screens;
+
+  /// Dials [code] on the agent SIM.
+  Future<void> dial(String code);
+
+  /// Types [text] in the pop-up's box and presses Send.
+  Future<bool> reply(String text);
+
+  /// Presses Cancel (or OK) to close the pop-up.
+  Future<void> dismiss();
+}
+
+sealed class EngineState {
+  const EngineState();
+}
+
+/// Going through the menus. [step] 0 is dialling; step i > 0 is
+/// `script.steps[i - 1]`.
+class EngineRunning extends EngineState {
+  const EngineRunning(this.step);
+  final int step;
+}
+
+/// The engine stopped typing. The agent checks [customerName] and types the
+/// PIN in the phone's own pop-up.
+class EngineHandoff extends EngineState {
+  const EngineHandoff({required this.customerName, required this.screenText, required this.step});
+  final String? customerName;
+  final String screenText;
+  final int step;
+}
+
+/// The agent pressed Send; waiting for the network's last message.
+class EngineAwaitingResult extends EngineState {
+  const EngineAwaitingResult({this.customerName});
+  final String? customerName;
+}
+
+/// Stopped before the PIN step, so no money moved.
+class EngineStopped extends EngineState {
+  const EngineStopped({required this.step, required this.reason, this.screenText = '', this.byAgent = false});
+
+  /// The step that was running, as in [EngineRunning.step].
+  final int step;
+  final String reason;
+  final String screenText;
+  final bool byAgent;
+}
+
+/// The flow ended after the hand-off. [message] is the network's final
+/// message, or empty when none came: then the result must be checked.
+class EngineFinished extends EngineState {
+  const EngineFinished({required this.message, this.customerName});
+  final String message;
+  final String? customerName;
+}
+
+/// Runs one [FlowScript]: dials, checks each screen against the script and
+/// answers, stops for the agent at the pause step, then waits for the final
+/// message.
+///
+/// Safety rules:
+/// * A screen that doesn't match the current step stops the flow. It never
+///   guesses.
+/// * No answer from the network within [stepTimeout] stops the flow.
+/// * Nothing is typed after the pause step.
+class UssdEngine {
+  UssdEngine({
+    required this.script,
+    required this.driver,
+    required this.values,
+    this.stepTimeout = const Duration(seconds: 30),
+    this.handoffTimeout = const Duration(minutes: 3),
+  });
+
+  final FlowScript script;
+  final UssdDriver driver;
+  final Duration stepTimeout;
+
+  /// How long to wait for the agent's PIN and the network's final message
+  /// before giving up and marking the transaction for checking.
+  final Duration handoffTimeout;
+
+  /// Values for {placeholders} in replies, e.g. number and amount.
+  final Map<String, String> values;
+
+  final _states = StreamController<EngineState>.broadcast();
+  EngineState _state = const EngineRunning(0);
+  StreamSubscription<UssdScreen>? _sub;
+  Timer? _timer;
+  int _next = 0; // index into script.steps of the step we wait for
+  String _lastText = '';
+  String? _name;
+  String _handoffText = '';
+  final _done = Completer<EngineState>();
+
+  EngineState get state => _state;
+  Stream<EngineState> get states => _states.stream;
+
+  /// Starts the flow. Completes with [EngineStopped] or [EngineFinished].
+  Future<EngineState> run() async {
+    _emit(const EngineRunning(0));
+    _sub = driver.screens.listen(_onScreen);
+    _arm(stepTimeout);
+    try {
+      await driver.dial(script.dial);
+    } catch (e) {
+      _stop('The phone could not dial ${script.dial}: $e');
+    }
+    return _done.future;
+  }
+
+  /// The agent tapped Cancel.
+  Future<void> cancel() async {
+    if (_done.isCompleted) return;
+    if (_state is EngineAwaitingResult) {
+      // The PIN may already be sent: we can't call it off any more.
+      _finish('');
+      return;
+    }
+    await driver.dismiss();
+    _stop('You cancelled.', byAgent: true);
+  }
+
+  String _fill(String template) => template.replaceAllMapped(
+      RegExp(r'\{(\w+)\}'), (m) => values[m.group(1)!] ?? m.group(0)!);
+
+  Future<void> _onScreen(UssdScreen screen) async {
+    if (_done.isCompleted) return;
+
+    final current = _state;
+    if (current is EngineHandoff || current is EngineAwaitingResult) {
+      _afterHandoff(screen);
+      return;
+    }
+
+    if (screen.isClosed) {
+      // The pop-up closes between our reply and the next menu: ignore that.
+      return;
+    }
+    if (screen.text == _lastText) return; // same pop-up, redrawn
+    _lastText = screen.text;
+
+    final step = script.steps[_next];
+    final stepNo = _next + 1;
+    if (!screenMatches(screen.text, step.expect)) {
+      await driver.dismiss();
+      _stop(
+        screen.hasInput
+            ? 'The menu was not the one expected at this step, so the app stopped instead of guessing.'
+            : 'The network said: ${_oneLine(screen.text)}',
+        screenText: screen.text,
+      );
+      return;
+    }
+
+    if (step.pause) {
+      _timer?.cancel();
+      _name = extractCustomerName(screen.text, step.namePattern);
+      _handoffText = screen.text;
+      _emit(EngineHandoff(customerName: _name, screenText: screen.text, step: stepNo));
+      _arm(handoffTimeout);
+      return;
+    }
+
+    String? answer;
+    if (step.choose != null) {
+      answer = findMenuOption(screen.text, step.choose!);
+      if (answer == null) {
+        await driver.dismiss();
+        _stop('Could not find "${step.choose}" in the menu, so the app stopped instead of guessing.',
+            screenText: screen.text);
+        return;
+      }
+    } else {
+      answer = _fill(step.reply!);
+      if (answer.contains('{')) {
+        await driver.dismiss();
+        _stop('The flow script asks for $answer, which the app does not have.');
+        return;
+      }
+    }
+
+    _emit(EngineRunning(stepNo));
+    _arm(stepTimeout);
+    // Move on before awaiting: the next menu can arrive before reply()
+    // returns.
+    _next++;
+    final sent = await driver.reply(answer);
+    if (!sent && !_done.isCompleted) {
+      await driver.dismiss();
+      _stop('The app could not type in the USSD box.', screenText: screen.text);
+    }
+  }
+
+  void _afterHandoff(UssdScreen screen) {
+    if (screen.isClosed) {
+      if (_state is EngineHandoff) {
+        // Agent pressed Send (or Cancel). Wait for the network's answer.
+        _emit(EngineAwaitingResult(customerName: _name));
+        _arm(handoffTimeout);
+      }
+      return;
+    }
+    // The same pop-up redrawn while the agent types: ignore it.
+    if (screen.text == _handoffText) return;
+    _finish(screen.text);
+    driver.dismiss();
+  }
+
+  void _arm(Duration d) {
+    _timer?.cancel();
+    _timer = Timer(d, _onTimeout);
+  }
+
+  void _onTimeout() {
+    if (_done.isCompleted) return;
+    if (_state is EngineHandoff || _state is EngineAwaitingResult) {
+      _finish('');
+      return;
+    }
+    driver.dismiss();
+    _stop('The network did not answer within ${stepTimeout.inSeconds} seconds.');
+  }
+
+  void _stop(String reason, {String screenText = '', bool byAgent = false}) {
+    if (_done.isCompleted) return;
+    final s = _state;
+    final step = s is EngineRunning ? s.step : _next;
+    _complete(EngineStopped(step: step, reason: reason, screenText: screenText, byAgent: byAgent));
+  }
+
+  void _finish(String message) {
+    if (_done.isCompleted) return;
+    _complete(EngineFinished(message: message, customerName: _name));
+  }
+
+  void _complete(EngineState s) {
+    _timer?.cancel();
+    _sub?.cancel();
+    _emit(s);
+    _done.complete(s);
+    _states.close();
+  }
+
+  void _emit(EngineState s) {
+    _state = s;
+    if (!_states.isClosed) _states.add(s);
+  }
+
+  static String _oneLine(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
