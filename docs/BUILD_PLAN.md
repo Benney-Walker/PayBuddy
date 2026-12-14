@@ -22,7 +22,7 @@ app is called PayBuddy).
  TransactionRunner ── UssdEngine ── FlowScript          isAccessibilityOn / openSettings
    │                     │  ▲                           replyUssd(text) / cancelUssd()
    │                     ▼  │                           pickContact()
-   │                 NativeBridge  ◄─── EventChannel  paybuddy/ussd  (screen text)
+   │                 NativePhone   ◄─── EventChannel  paybuddy/ussd  (screen text)
    │                                                 UssdAccessibilityService
  ResultParser                                          reads the phone app's USSD
  TransactionRepository (sqflite)                       dialog, types replies,
@@ -50,7 +50,7 @@ app is called PayBuddy).
 |---|-----------|-----------|
 | 0 | Plan, project setup, CI, theme, name, icon | This file; `PayBuddy` name; launcher icon (phone + check on yellow); Material 3 light/dark theme with `#FFCB05`; GitHub Actions builds a debug APK |
 | 1 | Core logic (pure Dart) | Models, flow script loader, USSD engine, result parser, number/amount rules, records repository, settings store; unit tests |
-| 2 | Native bridge (Kotlin) | Accessibility Service, dial on chosen SIM, SIM list, permission checks, contact picker; Dart `NativeBridge` + fake for tests |
+| 2 | Native bridge (Kotlin) | Accessibility Service, dial on chosen SIM, SIM list, permission checks and pop-up, contact picker; Dart `Phone` interface + fake for tests |
 | 3 | Page 1 Onboarding | Welcome, setup checklist, accessibility step, SIM step (optional balance test). App returns here if a permission is turned off |
 | 4 | Page 2 Home | SIM chip, float card + refresh, today tiles, Cash-in / Cash-out / Balance check, Recent 3, bottom nav |
 | 5 | Page 3 Transaction form | Type toggle, number + contacts, amount + chips, MTN prefix tick / warning, block cash-in over float, confirm sheet |
