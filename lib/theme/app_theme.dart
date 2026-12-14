@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Brand yellow. Always used as a fill with dark text on it.
 const Color kYellow = Color(0xFFFFCB05);

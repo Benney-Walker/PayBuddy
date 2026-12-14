@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/ui/result/result_page.dart';
 import 'package:pay_buddy/ui/run/run_page.dart';

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Page 6: History. Built in M8.
 class HistoryPage extends StatelessWidget {

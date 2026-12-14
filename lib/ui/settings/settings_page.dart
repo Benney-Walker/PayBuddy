@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Page 8: Settings. Built in M9.
 class SettingsPage extends StatelessWidget {
