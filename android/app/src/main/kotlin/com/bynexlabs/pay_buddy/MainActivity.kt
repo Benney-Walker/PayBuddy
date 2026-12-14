@@ -74,6 +74,10 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "pickContact" -> pickContact(result)
+                // versionName comes from `version:` in pubspec.yaml (flutter.versionName).
+                "appVersion" -> result.success(
+                    packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+                )
                 else -> result.notImplemented()
             }
         } catch (e: SecurityException) {

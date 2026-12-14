@@ -19,6 +19,10 @@ abstract class Phone {
 
   Future<bool> hasCallPermission();
 
+  /// The app's version name, taken from `version:` in pubspec.yaml at build
+  /// time (e.g. "1.0.0").
+  Future<String> appVersion();
+
   /// Shows the standard Android permission pop-up. Returns true if allowed.
   Future<bool> requestCallPermission();
 
@@ -60,6 +64,9 @@ class NativePhone implements Phone {
 
   @override
   Future<bool> hasCallPermission() async => (await _method.invokeMethod<bool>('hasCallPermission')) ?? false;
+
+  @override
+  Future<String> appVersion() async => (await _method.invokeMethod<String>('appVersion')) ?? '';
 
   @override
   Future<bool> requestCallPermission() async => (await _method.invokeMethod<bool>('requestCallPermission')) ?? false;

@@ -72,6 +72,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   DayStats today = const DayStats();
   List<TxnRecord> recent = const [];
 
+  /// Version name from pubspec.yaml, read from the installed app.
+  String version = '';
+
   /// Bumped whenever history changes, so pages can reload.
   int historyVersion = 0;
 
@@ -116,6 +119,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> checkPhone() async {
+    if (version.isEmpty) {
+      try {
+        version = await phone.appVersion();
+      } catch (_) {
+        // Leave it blank; Settings then shows no number.
+      }
+    }
     accessibilityOn = await phone.isAccessibilityOn();
     callPermission = await phone.hasCallPermission();
     sims = callPermission ? await phone.listSims() : const [];

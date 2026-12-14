@@ -10,8 +10,6 @@ import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
 import 'flow_pages.dart';
 
-const kAppVersion = '1.0';
-
 /// Page 8: Settings. No app lock, as agreed.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -103,7 +101,9 @@ class SettingsPage extends StatelessWidget {
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),
             const SizedBox(height: 4),
             Text(
-              'PayBuddy $kAppVersion · Powered by Bynex Labs',
+              app.version.isEmpty
+                  ? 'PayBuddy · Powered by Bynex Labs'
+                  : 'PayBuddy ${app.version} · Powered by Bynex Labs',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, height: 1.4, color: c.muted),
             ),

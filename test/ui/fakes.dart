@@ -35,6 +35,8 @@ class FakePhone implements Phone {
   @override
   Future<bool> hasCallPermission() async => calls;
   @override
+  Future<String> appVersion() async => '1.2.3';
+  @override
   Future<bool> requestCallPermission() async => calls = grantOnRequest;
   @override
   Future<List<SimCard>> listSims() async => sims;
