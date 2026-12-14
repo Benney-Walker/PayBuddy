@@ -59,7 +59,7 @@ app is called PayBuddy).
 | 8 | Page 6 History | Search, chips, day groups with totals, filter sheet, detail with raw message, Copy ID, Repeat |
 | 9 | Page 8 Settings | SIM, permissions, flow scripts (view / import / edit steps), wait time, MTN prefixes, CSV export, commission rates, delete history, theme. **No app lock** |
 | 10 | Real menu texts | Replace the placeholder flow scripts with the real `*171#` texts from Ben's screenshots |
-| later | Page 7 Reports | Separate phase, as agreed |
+| M11 | Page 7 Reports | Period toggle, totals, daily chart, commission estimate (built while waiting for the *171# screenshots) |
 
 ## Agreed rules
 

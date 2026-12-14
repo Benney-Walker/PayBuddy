@@ -32,6 +32,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.selBorder,
     required this.disabledBg,
     required this.disabledText,
+    required this.chartIn,
+    required this.chartOut,
   });
 
   final Color surface;
@@ -58,6 +60,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color disabledBg;
   final Color disabledText;
 
+  /// Report chart bars (checked for contrast against the surface).
+  final Color chartIn;
+  final Color chartOut;
+
   static const light = AppColors(
     surface: Color(0xFFF5F5F2),
     sheet: Color(0xFFFFFFFF),
@@ -82,6 +88,8 @@ class AppColors extends ThemeExtension<AppColors> {
     selBorder: Color(0xFFC99A00),
     disabledBg: Color(0xFFE6E6E1),
     disabledText: Color(0xFF6E6E6E),
+    chartIn: Color(0xFF1E7F45),
+    chartOut: Color(0xFFE8932A),
   );
 
   static const dark = AppColors(
@@ -108,6 +116,8 @@ class AppColors extends ThemeExtension<AppColors> {
     selBorder: Color(0xFFFFCB05),
     disabledBg: Color(0xFF2A2A2A),
     disabledText: Color(0xFF8A8A8A),
+    chartIn: Color(0xFF3FA865),
+    chartOut: Color(0xFFC2620C),
   );
 
   @override

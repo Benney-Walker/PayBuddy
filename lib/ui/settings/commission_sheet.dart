@@ -7,7 +7,7 @@ import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 
-/// Commission rates the agent enters (used by Reports in a later phase).
+/// Commission rates the agent enters, used for the estimate on Reports.
 class CommissionSheet extends StatefulWidget {
   const CommissionSheet({super.key});
 
@@ -82,7 +82,7 @@ class _CommissionSheetState extends State<CommissionSheet> {
               const Text('Commission rates', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(
-                'Enter the rates from your agent agreement. They are only used to estimate your commission.',
+                'Enter the rates from your agent agreement. They are only used for the commission estimate on Reports.',
                 style: TextStyle(fontSize: 14, height: 1.45, color: c.muted),
               ),
               for (final e in _fields.entries) ...[
@@ -116,7 +116,7 @@ class _CommissionSheetState extends State<CommissionSheet> {
                 Text(_error!, style: TextStyle(color: c.err, fontSize: 14)),
               ],
               const SizedBox(height: 20),
-              FilledButton(onPressed: _save, child: const Text('Save')),
+              FilledButton(onPressed: _save, child: const Text('Save rates')),
             ],
           ),
         ),
