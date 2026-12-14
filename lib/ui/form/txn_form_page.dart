@@ -1,14 +1,346 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
+import '../../core/rules.dart';
+import '../../state/app_state.dart';
+import '../../theme/app_theme.dart';
+import '../run/run_page.dart';
+import '../widgets.dart';
 
-/// Page 3: transaction form. Built in M5.
-class TxnFormPage extends StatelessWidget {
+/// Page 3: cash-in / cash-out form with the confirm sheet.
+class TxnFormPage extends StatefulWidget {
   const TxnFormPage({super.key, required this.initialType, this.number, this.amount});
   final TxnType initialType;
+
+  /// Pre-filled by Repeat / Try again.
   final String? number;
   final int? amount;
 
   @override
-  Widget build(BuildContext context) => const Scaffold();
+  State<TxnFormPage> createState() => _TxnFormPageState();
+}
+
+class _TxnFormPageState extends State<TxnFormPage> {
+  late TxnType _type = widget.initialType == TxnType.balance ? TxnType.cashIn : widget.initialType;
+  late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
+  late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
+
+  @override
+  void initState() {
+    super.initState();
+    _number.addListener(() => setState(() {}));
+    _amount.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _number.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickContact() async {
+    final c = await context.read<AppState>().phone.pickContact();
+    if (c != null) _number.text = formatNumber(normalizeNumber(c.number));
+  }
+
+  Future<void> _confirm(String number, int amount) async {
+    final app = context.read<AppState>();
+    final start = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ConfirmSheet(type: _type, number: number, amount: amount, sim: app.simLabel),
+    );
+    if (start == true && mounted) {
+      await runTransaction(context, _type, number: number, amount: amount, replaceRoute: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final c = context.c;
+
+    final number = normalizeNumber(_number.text);
+    final numCheck = checkNumber(number, app.mtnPrefixes);
+    final amount = parseAmount(_amount.text);
+    final float = app.float;
+    final overFloat = _type == TxnType.cashIn && amount != null && cashInExceedsFloat(amount, float);
+    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat;
+
+    Widget? numberNote;
+    if (number.length >= 3 && numCheck == NumberCheck.otherPrefix) {
+      numberNote = _Note(
+        icon: Icons.warning_amber_rounded,
+        text:
+            '${number.substring(0, 3)} is not an MTN prefix. If the customer moved their number to MTN, you can still continue.',
+        bg: c.warnBg,
+        fg: c.warn,
+      );
+    } else if (numCheck == NumberCheck.mtn) {
+      numberNote = Row(
+        children: [
+          Icon(Icons.check_circle, size: 16, color: c.ok),
+          const SizedBox(width: 6),
+          Text('MTN number', style: TextStyle(fontSize: 13, color: c.ok)),
+        ],
+      );
+    } else if (number.length > 10) {
+      numberNote = Text('A mobile number has 10 digits.', style: TextStyle(fontSize: 13, color: c.err));
+    }
+
+    Widget? amountNote;
+    if (overFloat) {
+      amountNote = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, size: 16, color: c.err),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'More than your float of ${formatCedis(float!)}. Top up your float first.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: c.err),
+            ),
+          ),
+        ],
+      );
+    } else if (amount != null && float != null) {
+      final after = _type == TxnType.cashIn ? float - amount : float + amount;
+      amountNote = Text('Float after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
+    }
+
+    final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
+    final amtBorder = overFloat ? c.err : null;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('New transaction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<TxnType>(
+                segments: const [
+                  ButtonSegment(value: TxnType.cashIn, label: Text('Cash-in')),
+                  ButtonSegment(value: TxnType.cashOut, label: Text('Cash-out')),
+                ],
+                selected: {_type},
+                onSelectionChanged: (s) => setState(() => _type = s.first),
+                style: SegmentedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  selectedBackgroundColor: c.tint,
+                  selectedForegroundColor: c.text,
+                  foregroundColor: c.text,
+                  side: BorderSide(color: c.outline),
+                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 22),
+              const Text('Customer number', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextField(
+                key: const Key('number'),
+                controller: _number,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
+                decoration: _fieldDecoration(c, numBorder).copyWith(
+                  hintText: '024 123 4567',
+                  suffixIcon: IconButton(
+                    tooltip: 'Pick from contacts',
+                    onPressed: _pickContact,
+                    icon: const Icon(Icons.contacts_outlined),
+                  ),
+                ),
+              ),
+              if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
+              const SizedBox(height: 22),
+              const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextField(
+                key: const Key('amount'),
+                controller: _amount,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                decoration: _fieldDecoration(c, amtBorder).copyWith(
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 8),
+                    child: Text(
+                      'GH₵',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.muted),
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                  hintText: '0.00',
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final chip in const [50, 100, 200, 500]) ...[
+                    if (chip != 50) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _amount.text = '$chip',
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text('$chip'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
+              const SizedBox(height: 32),
+              BigButton('Continue', onPressed: canContinue ? () => _confirm(number, amount) : null),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(AppColors c, Color? border) {
+    final b = border ?? c.outline;
+    return InputDecoration(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: b, width: border == null ? 1 : 2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: border ?? c.selBorder, width: 2),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text, required this.bg, required this.fg});
+  final IconData icon;
+  final String text;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: fg),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: TextStyle(fontSize: 13, height: 1.45, color: fg)),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ConfirmSheet extends StatelessWidget {
+  const _ConfirmSheet({required this.type, required this.number, required this.amount, required this.sim});
+  final TxnType type;
+  final String number;
+  final int amount;
+  final String sim;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget row(String k, Widget v, {bool last = false}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: Row(
+        children: [
+          Text(k, style: TextStyle(fontSize: 14, color: c.muted)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: v),
+          ),
+        ],
+      ),
+    );
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Confirm ${type.label.toLowerCase()}',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                children: [
+                  row(
+                    'Customer',
+                    Text(formatNumber(number), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                  row(
+                    'Amount',
+                    Text(formatCedis(amount), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  ),
+                  row(
+                    'Dial from',
+                    Text(sim, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    last: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(12)),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 18),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'The app dials *171# and fills the menus. It stops at the customer name so you can check it and type your PIN.',
+                      style: TextStyle(fontSize: 14, height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Edit')),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
