@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/models.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
+import '../../state/txn_run.dart';
 import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
 import '../run/run_page.dart';
@@ -74,11 +75,14 @@ class _ResultPageState extends State<ResultPage> {
         noteBg = c.errBg;
         noteFg = c.err;
       case TxnStatus.needsCheck:
-        title = 'Result not confirmed';
-        icon = Icons.priority_high;
+        final waiting = r.note == kWaitingNote;
+        title = waiting ? 'Waiting for the customer' : 'Result not confirmed';
+        icon = waiting ? Icons.hourglass_top : Icons.priority_high;
         iconBg = c.warnBg;
         iconFg = c.warn;
-        note = balance
+        note = waiting
+            ? r.note
+            : balance
             ? 'The app could not read the balance from the network message.'
             : 'The app could not read the final message. Check your SMS from the network before you try again, so the customer is not served twice.';
         noteBg = c.warnBg;

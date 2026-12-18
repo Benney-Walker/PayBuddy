@@ -139,4 +139,34 @@ void main() {
     expect(d.replies, ['7', '1', '1']);
     expect((e.state as EngineHandoff).customerName, isNull);
   });
+
+  test('cash-out follows the real MTN screens and stops at the PIN', () async {
+    const outMenu = UssdScreen(
+      text: 'Cash Out\n1) Mobile Money User\n2) From Token\n3) Expired Token\n0) Back',
+      hasInput: true,
+    );
+    const pin = UssdScreen(
+      text:
+          'Cash out GHS 1 for BENJAMIN BENNEY with reference Cash out to 233595667189. '
+          'Subscriber Fee is GHS 0.00. Enter MM Pin or 2 to cancel',
+      hasInput: true,
+    );
+    final d = FakeDriver(mainMenu, [
+      outMenu,
+      const UssdScreen(text: 'Enter Mobile Number', hasInput: true),
+      const UssdScreen(text: 'Repeat Mobile Number', hasInput: true),
+      const UssdScreen(text: 'Enter Amount', hasInput: true),
+      pin,
+    ]);
+    final e = UssdEngine(script: load('cash_out'), driver: d, values: values);
+    final run = e.run();
+    await pumpEventQueue();
+    expect(d.replies, ['2', '1', '0595667189', '0595667189', '1']);
+    expect((e.state as EngineHandoff).customerName, 'BENJAMIN BENNEY');
+    d.show(const UssdScreen.closed());
+    await pumpEventQueue();
+    d.show(const UssdScreen(text: 'Waiting for Authorization'));
+    final end = await run as EngineFinished;
+    expect(load('cash_out').isPending(end.message), isTrue);
+  });
 }

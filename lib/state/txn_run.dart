@@ -11,6 +11,11 @@ import 'app_state.dart';
 
 /// One transaction from dialling to the saved record. The running overlay
 /// and result page listen to it.
+/// Note on a cash-out that MTN answered with "Waiting for Authorization":
+/// the customer still has to approve it on their own phone.
+const kWaitingNote =
+    'Waiting for the customer to approve on their phone. Check for the network SMS before you pay out, then mark it.';
+
 class TxnRun extends ChangeNotifier {
   TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount});
 
@@ -84,7 +89,11 @@ class TxnRun extends ChangeNotifier {
           balanceAfter: p.balance,
           simLabel: app.simLabel,
           rawMessage: end.message,
-          note: p.status == TxnStatus.failed ? 'The network said: ${p.reason}.' : null,
+          note: switch (p.status) {
+            TxnStatus.failed => 'The network said: ${p.reason}.',
+            TxnStatus.needsCheck when script.isPending(end.message) => kWaitingNote,
+            _ => null,
+          },
         ),
       );
     }

@@ -43,6 +43,7 @@ agent SIM:
 | `pause` | Stop sending. The app shows the customer name and the agent types the PIN. This must be the **last** step, there must be exactly one, and it needs `expect`. |
 | `name` | A regular expression with a `(?<name>...)` group that finds the customer name on the pause screen. |
 | `success` | Words in the final message that mean the transaction went through. MTN's cash-in message says `Receive Cash In made from <agent> for GHS 1.00 to 233…`, which has no "successful" in it. |
+| `pending` | Words in the final message that mean the network is still waiting. MTN answers a cash-out with `Waiting for Authorization` while the customer approves on their own phone. The app saves it as **Needs check** with a note to check for the SMS before paying out. |
 | `placeholder` | `true` while a flow hasn't been checked against real screenshots. It shows as "Example" in Settings. |
 
 Each step has exactly one of `reply` or `pause`. If the network doesn't answer
@@ -52,6 +53,7 @@ After the pause, the next pop-up is the network's final message. The app reads
 the amount, transaction ID and new balance from it if they're there. If it can't
 tell whether the transaction went through, it saves it as **Needs check**.
 
-Status: cash-in is checked on a real phone. Cash-out and balance check are
-placeholders, with the menu numbers MTN agents commonly report. Airtime is not
-built yet.
+Status: cash-in and cash-out are checked against real `*171#` screenshots
+(cash-out: `2` > `1` > number > number again > amount > PIN; the amount
+screen's exact wording wasn't in the screenshots, so its check is just
+"amount"). Balance check is still a placeholder. Airtime isn't built yet.

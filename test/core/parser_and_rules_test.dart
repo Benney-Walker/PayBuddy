@@ -116,6 +116,17 @@ void main() {
       expect(s.success, ['Receive Cash In made from']);
     });
 
+    test('cash-out is the real MTN sequence; Waiting for Authorization is pending', () {
+      final s = FlowScript.parse(File('assets/flows/cash_out.json').readAsStringSync());
+      expect(s.placeholder, isFalse);
+      expect(s.steps.map((x) => x.reply), ['2', '1', '{number}', '{number}', '{amount}', null]);
+      expect(s.isPending('Waiting for Authorization'), isTrue);
+      expect(
+        const ResultParser().parse('Waiting for Authorization', type: TxnType.cashOut).status,
+        TxnStatus.needsCheck,
+      );
+    });
+
     test('a step needs a reply or the pause, not a pick by words', () {
       expect(() => FlowStep.fromJson({'label': 'x', 'expect': 'Cash In', 'choose': 'Cash In'}), throwsFormatException);
     });

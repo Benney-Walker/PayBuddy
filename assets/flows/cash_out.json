@@ -1,16 +1,21 @@
 {
   "id": "cash_out",
   "name": "Cash-out",
-  "version": 2,
+  "version": 3,
   "updated": "2026-12-18",
-  "placeholder": true,
   "dial": "*171#",
   "steps": [
     { "label": "Choosing Cash Out", "expect": ["MainMenuAgent", "2) Cash Out"], "reply": "2" },
-    { "label": "Choosing the customer type", "expect": ["Cash Out"], "reply": "1" },
-    { "label": "Entering customer number", "expect": ["mobile number"], "reply": "{number}" },
-    { "label": "Repeating customer number", "expect": ["mobile number"], "reply": "{number}" },
+    { "label": "Choosing Mobile Money User", "expect": ["Cash Out", "1) Mobile Money User"], "reply": "1" },
+    { "label": "Entering customer number", "expect": ["Enter Mobile Number"], "reply": "{number}" },
+    { "label": "Repeating customer number", "expect": ["Repeat Mobile Number"], "reply": "{number}" },
     { "label": "Entering amount", "expect": ["amount"], "reply": "{amount}" },
-    { "label": "Your turn: name check and PIN", "expect": ["PIN"], "pause": true }
-  ]
+    {
+      "label": "Your turn: name check and PIN",
+      "expect": ["Cash out", "Enter MM Pin"],
+      "name": "for (?<name>.+?) with reference",
+      "pause": true
+    }
+  ],
+  "pending": ["Waiting for Authorization"]
 }

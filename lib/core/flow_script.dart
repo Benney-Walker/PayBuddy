@@ -15,6 +15,7 @@ class FlowScript {
     this.updated,
     this.placeholder = false,
     this.success = const [],
+    this.pending = const [],
   }) {
     final pauses = steps.where((s) => s.pause).length;
     if (pauses != 1 || !steps.last.pause) {
@@ -47,6 +48,14 @@ class FlowScript {
   /// through, e.g. "Receive Cash In made from".
   final List<String> success;
 
+  /// Words in the final message that mean the network is still waiting, e.g.
+  /// MTN's "Waiting for Authorization" while the customer approves a
+  /// cash-out on their own phone. Saved as Needs check with that note.
+  final List<String> pending;
+
+  /// True when [message] holds one of the [pending] phrases.
+  bool isPending(String message) => pending.any((w) => normalizeScreen(message).contains(normalizeScreen(w)));
+
   /// Labels for the running overlay: the dial step, then one per step.
   List<String> get progressLabels => ['Dialling $dial', ...steps.map((s) => s.label)];
 
@@ -61,6 +70,7 @@ class FlowScript {
       updated: j['updated'] as String?,
       placeholder: j['placeholder'] == true,
       success: [for (final x in (j['success'] as List? ?? const [])) x.toString()],
+      pending: [for (final x in (j['pending'] as List? ?? const [])) x.toString()],
       steps: [for (final s in steps) FlowStep.fromJson(Map<String, dynamic>.from(s as Map))],
     );
   }
@@ -76,6 +86,7 @@ class FlowScript {
     'dial': dial,
     'steps': steps.map((s) => s.toJson()).toList(),
     if (success.isNotEmpty) 'success': success,
+    if (pending.isNotEmpty) 'pending': pending,
   };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
