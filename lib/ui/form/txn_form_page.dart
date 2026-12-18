@@ -27,10 +27,17 @@ class _TxnFormPageState extends State<TxnFormPage> {
   late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
   late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
 
+  /// Numbers used before that match what was typed.
+  List<KnownNumber> _known = const [];
+  int _lookup = 0;
+
   @override
   void initState() {
     super.initState();
-    _number.addListener(() => setState(() {}));
+    _number.addListener(() {
+      setState(() {});
+      _findKnown();
+    });
     _amount.addListener(() => setState(() {}));
   }
 
@@ -39,6 +46,26 @@ class _TxnFormPageState extends State<TxnFormPage> {
     _number.dispose();
     _amount.dispose();
     super.dispose();
+  }
+
+  /// From 5 typed digits on, look up numbers used before so the agent can
+  /// tap one instead of typing it all.
+  Future<void> _findKnown() async {
+    final digits = _number.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final ticket = ++_lookup;
+    var found = const <KnownNumber>[];
+    if (digits.length >= 5) {
+      found = await context.read<AppState>().knownNumbers(digits);
+      // Already typed in full: nothing left to pick.
+      if (found.length == 1 && found.first.number == digits) found = const [];
+    }
+    if (!mounted || ticket != _lookup) return;
+    setState(() => _known = found);
+  }
+
+  void _useKnown(KnownNumber k) {
+    _number.text = formatNumber(k.number);
+    _number.selection = TextSelection.collapsed(offset: _number.text.length);
   }
 
   Future<void> _pickContact() async {
@@ -165,6 +192,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                   ),
                 ),
               ),
+              if (_known.isNotEmpty) ...[const SizedBox(height: 8), _KnownList(known: _known, onTap: _useKnown)],
               if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
               const SizedBox(height: 22),
               const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
@@ -347,6 +375,66 @@ class _ConfirmSheet extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Numbers used before that match what was typed; tap one to use it.
+class _KnownList extends StatelessWidget {
+  const _KnownList({required this.known, required this.onTap});
+  final List<KnownNumber> known;
+  final ValueChanged<KnownNumber> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      key: const Key('known-numbers'),
+      decoration: BoxDecoration(
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final k in known) ...[
+            if (k != known.first) Divider(height: 1, color: c.line),
+            InkWell(
+              onTap: () => onTap(k),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Row(
+                    children: [
+                      Icon(Icons.history, size: 20, color: c.muted),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              formatNumber(k.number),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            if (k.name != null)
+                              Text(
+                                k.name!,
+                                style: TextStyle(fontSize: 13, color: c.muted),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.north_west, size: 18, color: c.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

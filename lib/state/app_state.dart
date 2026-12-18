@@ -193,22 +193,48 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Saves a finished run and updates the float.
   Future<TxnRecord> record(TxnRecord r) async {
+    if (r.balanceAfter == null && r.status == TxnStatus.done) {
+      final after = floatAfter(r);
+      if (after != null) r = r.copyWith(balanceAfter: after);
+    }
     final saved = await repo.insert(r);
     if (r.balanceAfter != null) settings.setFloat(r.balanceAfter!, r.createdAt);
     await refresh();
     return saved;
   }
 
-  /// The agent settled a "Needs check" transaction.
+  /// The float once [r] went through: cash-in and airtime are paid from
+  /// the float, cash-out adds to it. Null when the float isn't known yet
+  /// (no balance check so far) or [r] doesn't move it.
+  int? floatAfter(TxnRecord r) {
+    final f = float;
+    final amount = r.amount;
+    if (f == null || amount == null) return null;
+    return switch (r.type) {
+      TxnType.cashIn || TxnType.airtime => f - amount,
+      TxnType.cashOut => f + amount,
+      TxnType.balance => null,
+    };
+  }
+
+  /// The agent settled a "Needs check" transaction. Only one that went
+  /// through moves the float, and only once.
   Future<TxnRecord> settle(TxnRecord r, {required bool wentThrough}) async {
-    final updated = r.copyWith(
+    final wasOpen = r.status == TxnStatus.needsCheck;
+    var updated = r.copyWith(
       status: wentThrough ? TxnStatus.done : TxnStatus.failed,
       note: wentThrough ? 'Marked as gone through by you.' : 'Marked as failed by you.',
     );
+    final after = wasOpen && wentThrough && r.balanceAfter == null ? floatAfter(r) : null;
+    if (after != null) updated = updated.copyWith(balanceAfter: after);
     await repo.update(updated);
+    if (after != null) settings.setFloat(after, now());
     await refresh();
     return updated;
   }
+
+  /// Numbers used before that start with what the agent typed.
+  Future<List<KnownNumber>> knownNumbers(String digits) => repo.numbersStartingWith(digits);
 
   Future<void> deleteHistory() async {
     await repo.deleteAll();

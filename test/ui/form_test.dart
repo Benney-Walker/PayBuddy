@@ -64,4 +64,43 @@ void main() {
     expect(find.text('055 000 0042'), findsOneWidget);
     expect(TxnType.cashOut.label, 'Cash-out');
   });
+
+  testWidgets('from 5 digits, numbers used before show up and a tap fills the number', (t) async {
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
+    await t.runAsync(
+      () => app!.repo.insert(
+        TxnRecord(
+          type: TxnType.cashIn,
+          status: TxnStatus.done,
+          createdAt: DateTime(2026, 12, 17),
+          number: '0241234567',
+          customerName: 'AMA MENSAH',
+        ),
+      ),
+    );
+    await pumpApp(t, app!);
+    await tapOn(t, find.byKey(const Key('home-airtime')));
+
+    Future<void> type(String text) async {
+      await t.runAsync(() async {
+        await t.enterText(find.byKey(const Key('number')), text);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pump();
+    }
+
+    await type('0241');
+    expect(find.byKey(const Key('known-numbers')), findsNothing);
+    await type('02412');
+    expect(find.byKey(const Key('known-numbers')), findsOneWidget);
+    expect(find.text('AMA MENSAH'), findsOneWidget);
+
+    await t.runAsync(() async {
+      await t.tap(find.descendant(of: find.byKey(const Key('known-numbers')), matching: find.text('024 123 4567')));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pump();
+    expect(find.byKey(const Key('known-numbers')), findsNothing);
+    expect(find.text('MTN number'), findsOneWidget);
+  });
 }

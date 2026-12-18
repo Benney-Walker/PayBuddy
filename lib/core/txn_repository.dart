@@ -105,6 +105,26 @@ class TxnRepository {
     return rows.map(TxnRecord.fromMap).toList();
   }
 
+  /// Numbers used before that start with [digits], most recently used
+  /// first, each with the last customer name the network showed for it.
+  Future<List<KnownNumber>> numbersStartingWith(String digits, {int limit = 4}) async {
+    if (digits.isEmpty) return const [];
+    final rows = await _db.rawQuery(
+      '''
+      SELECT t.number AS number, MAX(t.created_at) AS last,
+        (SELECT n.customer_name FROM $_table n
+          WHERE n.number = t.number AND n.customer_name IS NOT NULL AND n.customer_name != ''
+          ORDER BY n.created_at DESC LIMIT 1) AS name
+      FROM $_table t
+      WHERE t.number LIKE ? AND t.number != ''
+      GROUP BY t.number
+      ORDER BY last DESC
+      LIMIT ?''',
+      ['$digits%', limit],
+    );
+    return [for (final r in rows) KnownNumber(r['number'] as String, name: r['name'] as String?)];
+  }
+
   Future<void> deleteAll() => _db.delete(_table);
 
   Future<void> close() => _db.close();

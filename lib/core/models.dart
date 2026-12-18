@@ -62,7 +62,8 @@ class TxnRecord {
   final int? amount;
   final String? txnId;
 
-  /// Float after the transaction, in pesewas, as the network reported it.
+  /// Float after the transaction, in pesewas: read from the network's
+  /// message (balance check), or worked out from the float before it.
   final int? balanceAfter;
   final String simLabel;
 
@@ -72,7 +73,7 @@ class TxnRecord {
   /// Why it failed or stopped, in the app's words.
   final String? note;
 
-  TxnRecord copyWith({TxnStatus? status, String? note, int? id}) => TxnRecord(
+  TxnRecord copyWith({TxnStatus? status, String? note, int? id, int? balanceAfter}) => TxnRecord(
     id: id ?? this.id,
     type: type,
     status: status ?? this.status,
@@ -81,7 +82,7 @@ class TxnRecord {
     customerName: customerName,
     amount: amount,
     txnId: txnId,
-    balanceAfter: balanceAfter,
+    balanceAfter: balanceAfter ?? this.balanceAfter,
     simLabel: simLabel,
     rawMessage: rawMessage,
     note: note ?? this.note,
@@ -138,4 +139,15 @@ class SimCard {
     number: (m['number'] as String?)?.trim().isNotEmpty == true ? m['number'] as String : null,
     subscriptionId: m['subscriptionId'] as int?,
   );
+}
+
+/// A customer number used before, for the form's suggestions.
+class KnownNumber {
+  const KnownNumber(this.number, {this.name});
+
+  /// 10 local digits, e.g. 0241234567.
+  final String number;
+
+  /// Last customer name the network showed for it, if any.
+  final String? name;
 }
