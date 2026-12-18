@@ -11,7 +11,7 @@ void main() {
     final phone = readyPhone();
     final app = await t.runAsync(() => makeApp(phone, prefs: readyPrefs));
     await pumpApp(t, app!);
-    await tapOn(t, find.text('Cash-in').first);
+    await tapOn(t, find.byKey(const Key('home-cashin')));
     await t.enterText(find.byKey(const Key('number')), '0241234567');
     await t.enterText(find.byKey(const Key('amount')), '200');
     await t.pump();
@@ -163,7 +163,7 @@ void main() {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
     await pumpApp(t, app);
-    await tapOn(t, find.text('Balance check'));
+    await tapOn(t, find.byKey(const Key('home-balance')));
     final d = phone.lastDriver!;
     await show(t, d, 'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n7) My Wallet');
     await show(t, d, 'My Wallet\n1) Check Balance\n2) Commissions\n# for next');
@@ -183,7 +183,7 @@ void main() {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
     await pumpApp(t, app);
-    await tapOn(t, find.text('Airtime'));
+    await tapOn(t, find.byKey(const Key('home-airtime')));
     await t.enterText(find.byKey(const Key('number')), '0248704080');
     await t.enterText(find.byKey(const Key('amount')), '5.50');
     await t.pump();

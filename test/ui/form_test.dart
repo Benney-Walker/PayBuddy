@@ -9,7 +9,7 @@ void main() {
   Future<void> openForm(WidgetTester t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
-    await tapOn(t, find.text('Cash-in').first);
+    await tapOn(t, find.byKey(const Key('home-cashin')));
     expect(find.byType(TxnFormPage), findsOneWidget);
   }
 
@@ -55,7 +55,7 @@ void main() {
     await pumpApp(t, app!);
     await t.pumpWidget(const SizedBox());
     await pumpApp(t, app);
-    await tapOn(t, find.text('Cash-out').first);
+    await tapOn(t, find.byKey(const Key('home-cashout')));
     await t.runAsync(() async {
       await t.tap(find.byTooltip('Pick from contacts'));
       await Future<void>.delayed(const Duration(milliseconds: 20));

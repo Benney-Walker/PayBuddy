@@ -122,7 +122,7 @@ class PageTitle extends StatelessWidget {
   return switch (t) {
     TxnType.cashIn => (icon: Icons.south, sym: '↓', bg: c.inBg, fg: c.inFg),
     TxnType.cashOut => (icon: Icons.north, sym: '↑', bg: c.outBg, fg: c.outFg),
-    TxnType.airtime => (icon: Icons.phone_android, sym: 'A', bg: c.tint, fg: c.accentText),
+    TxnType.airtime => (icon: Icons.phone_android, sym: 'A', bg: c.airBg, fg: c.airFg),
     TxnType.balance => (icon: Icons.account_balance_wallet_outlined, sym: '₵', bg: c.balBg, fg: c.balFg),
   };
 }

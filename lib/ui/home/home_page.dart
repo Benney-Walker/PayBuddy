@@ -55,25 +55,29 @@ class HomePage extends StatelessWidget {
       ),
     );
 
-    Widget bigAction(String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
+    Widget action(Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          key: key,
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 96),
-            padding: const EdgeInsets.all(16),
+            constraints: const BoxConstraints(minHeight: 92),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: fg, size: 26),
-                const SizedBox(height: 12),
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.text),
+                Icon(icon, color: fg, size: 28),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
+                  ),
                 ),
               ],
             ),
@@ -116,48 +120,46 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _FloatCard(app: app, onRefresh: balance),
+            _FloatCard(app: app, onCheck: balance),
             const SizedBox(height: 14),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                tile('Cash-in today', formatCedisShort(s.cashIn), _txns(s.cashInCount)),
-                const SizedBox(width: 10),
-                tile('Cash-out today', formatCedisShort(s.cashOut), _txns(s.cashOutCount)),
+                tile('Cash-in', formatCedisShort(s.cashIn), _today(s.cashInCount)),
+                const SizedBox(width: 8),
+                tile('Cash-out', formatCedisShort(s.cashOut), _today(s.cashOutCount)),
+                const SizedBox(width: 8),
+                tile('Airtime', formatCedisShort(s.airtime), _today(s.airtimeCount)),
               ],
             ),
             const SizedBox(height: 14),
             Row(
               children: [
-                bigAction('Cash-in', Icons.south, c.inBg, c.inFg, () => openForm(TxnType.cashIn)),
-                const SizedBox(width: 10),
-                bigAction('Cash-out', Icons.north, c.outBg, c.outFg, () => openForm(TxnType.cashOut)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => openForm(TxnType.airtime),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      minimumSize: const Size(0, 52),
-                    ),
-                    icon: const Icon(Icons.phone_android),
-                    label: const Text('Airtime'),
-                  ),
+                action(
+                  const Key('home-cashin'),
+                  'Cash-in',
+                  Icons.south,
+                  c.inBg,
+                  c.inFg,
+                  () => openForm(TxnType.cashIn),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: balance,
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      minimumSize: const Size(0, 52),
-                    ),
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
-                    label: const Text('Balance check'),
-                  ),
+                const SizedBox(width: 8),
+                action(
+                  const Key('home-cashout'),
+                  'Cash-out',
+                  Icons.north,
+                  c.outBg,
+                  c.outFg,
+                  () => openForm(TxnType.cashOut),
+                ),
+                const SizedBox(width: 8),
+                action(
+                  const Key('home-airtime'),
+                  'Airtime',
+                  Icons.phone_android,
+                  c.airBg,
+                  c.airFg,
+                  () => openForm(TxnType.airtime),
                 ),
               ],
             ),
@@ -174,7 +176,7 @@ class HomePage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
-                  'No transactions yet. Tap Cash-in or Cash-out to start.',
+                  'No transactions yet. Tap Cash-in, Cash-out or Airtime to start.',
                   style: TextStyle(fontSize: 14, color: c.muted),
                 ),
               ),
@@ -192,13 +194,13 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  static String _txns(int n) => n == 1 ? '1 txn' : '$n txns';
+  static String _today(int n) => '$n today';
 }
 
 class _FloatCard extends StatelessWidget {
-  const _FloatCard({required this.app, required this.onRefresh});
+  const _FloatCard({required this.app, required this.onCheck});
   final AppState app;
-  final VoidCallback onRefresh;
+  final VoidCallback onCheck;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +208,7 @@ class _FloatCard extends StatelessWidget {
     final at = app.floatUpdatedAt;
     String updated;
     if (at == null) {
-      updated = 'Tap refresh to check';
+      updated = 'Tap Check to see it';
     } else {
       final n = app.now();
       final sameDay = at.year == n.year && at.month == n.month && at.day == n.day;
@@ -239,11 +241,20 @@ class _FloatCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Refresh balance',
-            onPressed: onRefresh,
-            style: IconButton.styleFrom(backgroundColor: const Color(0x14000000), fixedSize: const Size(48, 48)),
-            icon: const Icon(Icons.refresh, color: kOnYellow),
+          const SizedBox(width: 10),
+          FilledButton.icon(
+            key: const Key('home-balance'),
+            onPressed: onCheck,
+            style: FilledButton.styleFrom(
+              backgroundColor: kOnYellow,
+              foregroundColor: kYellow,
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Check'),
           ),
         ],
       ),

@@ -1,10 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
 
 import 'fakes.dart';
 
 void main() {
-  testWidgets('home shows float, today tiles and recent', (t) async {
+  testWidgets('home shows float with Check, three today tiles, three actions and 4 recent', (t) async {
     final now = DateTime(2026, 12, 14, 10, 50);
     final app = await t.runAsync(() async {
       final a = await makeApp(readyPhone(), prefs: readyPrefs, now: now);
@@ -21,6 +22,7 @@ void main() {
       await add(TxnType.cashIn, TxnStatus.done, 20000, 'AMA MENSAH', 8);
       await add(TxnType.cashOut, TxnStatus.done, 50000, 'Kwame Boateng', 35);
       await add(TxnType.cashIn, TxnStatus.failed, 15000, 'Unknown', 52);
+      await add(TxnType.airtime, TxnStatus.done, 1000, 'Airtime', 55);
       await add(TxnType.cashIn, TxnStatus.done, 99900, 'Yesterday', 60 * 24);
       a.settings.setFloat(425000, now.subtract(const Duration(minutes: 8)));
       await a.refresh();
@@ -34,9 +36,16 @@ void main() {
     expect(find.text('Updated 10:42'), findsOneWidget);
     expect(find.text('₵200'), findsOneWidget); // cash-in today (failed one not counted)
     expect(find.text('₵500'), findsOneWidget);
-    expect(find.text('Total today'), findsNothing); // removed: only cash-in and cash-out tiles
+    expect(find.text('₵10'), findsOneWidget); // airtime today
+    expect(find.text('1 today'), findsNWidgets(3));
+    expect(find.text('Total today'), findsNothing);
+    expect(find.byKey(const Key('home-balance')), findsOneWidget); // Check button in the float card
+    expect(find.text('Balance check'), findsNothing);
+    for (final k in ['home-cashin', 'home-cashout', 'home-airtime']) {
+      expect(find.byKey(Key(k)), findsOneWidget);
+    }
     expect(find.text('Ama Mensah'), findsOneWidget);
     expect(find.text('Cash-in · 024 *** 4567 · 10:42'), findsOneWidget);
-    expect(find.text('Yesterday'), findsNothing); // only 3 recent
+    expect(find.text('Yesterday'), findsNothing); // only 4 recent
   });
 }

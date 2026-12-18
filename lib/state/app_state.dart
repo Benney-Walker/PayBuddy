@@ -17,6 +17,8 @@ class DayStats {
     this.cashInCount = 0,
     this.cashOut = 0,
     this.cashOutCount = 0,
+    this.airtime = 0,
+    this.airtimeCount = 0,
     this.total = 0,
     this.failed = 0,
   });
@@ -25,8 +27,10 @@ class DayStats {
   final int cashInCount;
   final int cashOut;
   final int cashOutCount;
+  final int airtime;
+  final int airtimeCount;
 
-  /// Cash-ins and cash-outs (balance checks don't count).
+  /// Cash-ins, cash-outs and airtime (balance checks don't count).
   final int total;
   final int failed;
 
@@ -40,6 +44,8 @@ class DayStats {
         cashInCount: s.cashInCount + (ok && r.type == TxnType.cashIn ? 1 : 0),
         cashOut: s.cashOut + (ok && r.type == TxnType.cashOut ? r.amount ?? 0 : 0),
         cashOutCount: s.cashOutCount + (ok && r.type == TxnType.cashOut ? 1 : 0),
+        airtime: s.airtime + (ok && r.type == TxnType.airtime ? r.amount ?? 0 : 0),
+        airtimeCount: s.airtimeCount + (ok && r.type == TxnType.airtime ? 1 : 0),
         total: s.total + 1,
         failed: s.failed + (r.status == TxnStatus.failed ? 1 : 0),
       );
@@ -175,7 +181,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final start = DateTime(t.year, t.month, t.day);
     final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
     today = DayStats.of(rows);
-    recent = (await repo.list(const TxnQuery(limit: 3)));
+    recent = (await repo.list(const TxnQuery(limit: 4)));
     historyVersion++;
     notifyListeners();
   }
