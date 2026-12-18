@@ -70,7 +70,7 @@ class TxnRun extends ChangeNotifier {
       }
     } else if (end is EngineFinished) {
       app.settings.setFlowLastRun(script.id, 'Last run OK');
-      final p = app.parser.parse(end.message, type: type);
+      final p = app.parser.parse(end.message, type: type, success: script.success);
       parsed = p;
       record = await app.record(
         TxnRecord(

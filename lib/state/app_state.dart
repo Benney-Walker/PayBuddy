@@ -208,6 +208,4 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await repo.deleteAll();
     await refresh();
   }
-
-  void flowsChanged() => notifyListeners();
 }

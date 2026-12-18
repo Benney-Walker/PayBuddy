@@ -1,7 +1,10 @@
 import 'dart:convert';
 
-/// A preconfigured USSD flow, loaded from JSON (assets/flows/*.json or an
-/// imported file). See docs/FLOW_SCRIPTS.md for the format.
+/// A fixed USSD flow built into the app (assets/flows/*.json). Every step
+/// sends a fixed reply ("3", "1") or one of the agent's values ({number},
+/// {amount}); the app never looks for a menu option by its words. Agents
+/// can't change flows: they change with app updates when MTN changes a menu.
+/// See docs/FLOW_SCRIPTS.md for the format.
 class FlowScript {
   FlowScript({
     required this.id,
@@ -11,6 +14,7 @@ class FlowScript {
     this.version = 1,
     this.updated,
     this.placeholder = false,
+    this.success = const [],
   }) {
     final pauses = steps.where((s) => s.pause).length;
     if (pauses != 1 || !steps.last.pause) {
@@ -39,6 +43,10 @@ class FlowScript {
   /// real *171# session.
   final bool placeholder;
 
+  /// Words in the network's final message that mean the transaction went
+  /// through, e.g. "Receive Cash In made from".
+  final List<String> success;
+
   /// Labels for the running overlay: the dial step, then one per step.
   List<String> get progressLabels => ['Dialling $dial', ...steps.map((s) => s.label)];
 
@@ -52,6 +60,7 @@ class FlowScript {
       version: (j['version'] as num?)?.toInt() ?? 1,
       updated: j['updated'] as String?,
       placeholder: j['placeholder'] == true,
+      success: [for (final x in (j['success'] as List? ?? const [])) x.toString()],
       steps: [for (final s in steps) FlowStep.fromJson(Map<String, dynamic>.from(s as Map))],
     );
   }
@@ -66,30 +75,20 @@ class FlowScript {
     if (placeholder) 'placeholder': true,
     'dial': dial,
     'steps': steps.map((s) => s.toJson()).toList(),
+    if (success.isNotEmpty) 'success': success,
   };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
-
-  FlowScript copyWith({List<FlowStep>? steps, int? version, String? updated, bool? placeholder}) => FlowScript(
-    id: id,
-    name: name,
-    dial: dial,
-    steps: steps ?? this.steps,
-    version: version ?? this.version,
-    updated: updated ?? this.updated,
-    placeholder: placeholder ?? this.placeholder,
-  );
 }
 
 /// One USSD screen the flow expects, and what to do on it.
 class FlowStep {
-  FlowStep({required this.label, required this.expect, this.reply, this.choose, this.pause = false, this.namePattern}) {
-    final actions = [reply != null, choose != null, pause].where((b) => b).length;
-    if (actions != 1) {
-      throw FormatException('Step "$label" needs exactly one of reply, choose or pause');
+  FlowStep({required this.label, required this.expect, this.reply, this.pause = false, this.namePattern}) {
+    if ((reply != null) == pause) {
+      throw FormatException('Step "$label" needs exactly one of reply or pause');
     }
-    if (expect.isEmpty) {
-      throw FormatException('Step "$label" needs at least one expected text');
+    if (pause && expect.isEmpty) {
+      throw FormatException('The pause step "$label" needs the text of the PIN screen');
     }
     if (namePattern != null) RegExp(namePattern!); // throws if invalid
   }
@@ -97,16 +96,13 @@ class FlowStep {
   /// Shown in the running overlay, e.g. "Entering amount".
   final String label;
 
-  /// Every one of these texts must appear on the screen (case and spacing
-  /// ignored). If they don't, the flow stops instead of guessing.
+  /// Safety check: every one of these texts must appear on the screen (case
+  /// and spacing ignored), so a number is never typed into the wrong menu.
+  /// If they don't, the flow stops. Empty means no check.
   final List<String> expect;
 
-  /// Text to type: may hold {number} and {amount}.
+  /// Text to send: a fixed menu number like "3", or {number} / {amount}.
   final String? reply;
-
-  /// Menu option to pick by its words, e.g. "Cash In". The app finds the
-  /// option's number on the screen ("3. Cash In") and replies with it.
-  final String? choose;
 
   /// Stop here: the agent checks the name and types the PIN.
   final bool pause;
@@ -116,13 +112,16 @@ class FlowStep {
   final String? namePattern;
 
   /// Words shown in Settings for the "when" column.
-  String get whenText => 'Screen shows "${expect.join('" + "')}"';
+  String get whenText => expect.isEmpty ? 'Next screen' : 'Screen shows "${expect.join('" + "')}"';
 
   /// Words shown in Settings for the "action" column.
   String get actionText {
     if (pause) return 'Stop. Agent checks name and types PIN';
-    if (choose != null) return 'Pick "$choose"';
-    return 'Type $reply';
+    return switch (reply) {
+      '{number}' => 'Send the customer number',
+      '{amount}' => 'Send the amount',
+      _ => 'Send $reply',
+    };
   }
 
   factory FlowStep.fromJson(Map<String, dynamic> j) {
@@ -131,7 +130,6 @@ class FlowStep {
       label: (j['label'] as String?) ?? 'Step',
       expect: e is String ? [e] : [for (final x in (e as List? ?? const [])) x.toString()],
       reply: j['reply'] as String?,
-      choose: j['choose'] as String?,
       pause: j['pause'] == true,
       namePattern: j['name'] as String?,
     );
@@ -141,7 +139,6 @@ class FlowStep {
     'label': label,
     'expect': expect,
     if (reply != null) 'reply': reply,
-    if (choose != null) 'choose': choose,
     if (pause) 'pause': true,
     if (namePattern != null) 'name': namePattern,
   };
@@ -162,20 +159,6 @@ String normalizeScreen(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '
 bool screenMatches(String screen, List<String> expect) {
   final n = normalizeScreen(screen);
   return expect.every((e) => n.contains(normalizeScreen(e)));
-}
-
-/// Finds the number of the menu option whose words contain [option], in
-/// menus written like "1. Transfer Money", "2) Cash In" or "3 Cash Out".
-/// Returns null when no line matches.
-String? findMenuOption(String screen, String option) {
-  final want = normalizeScreen(option);
-  for (final line in screen.split(RegExp(r'[\r\n]+'))) {
-    final m = RegExp(r'^\s*(\d{1,2})\s*[.):\-]?\s+(.+)$').firstMatch(line);
-    if (m != null && normalizeScreen(m.group(2)!).contains(want)) {
-      return m.group(1);
-    }
-  }
-  return null;
 }
 
 /// Finds the customer's name on the pause screen. Tries the step's own

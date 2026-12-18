@@ -10,6 +10,14 @@ void main() {
   group('ResultParser', () {
     const p = ResultParser();
 
+    test("reads MTN's cash-in message with the flow's own success words", () {
+      const msg = 'Receive Cash In made from BENNYFAUST ENTERPRISE for GHS 1.00 to 233595667189.';
+      final r = p.parse(msg, type: TxnType.cashIn, success: const ['Receive Cash In made from']);
+      expect(r.status, TxnStatus.done);
+      expect(r.amount, 100);
+      expect(p.parse(msg, type: TxnType.cashIn).status, TxnStatus.needsCheck);
+    });
+
     test('reads a successful cash-in', () {
       final r = p.parse(
         'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
@@ -99,17 +107,28 @@ void main() {
       );
     });
 
-    test('menu option lookup', () {
-      const menu = 'Transfer Money\n1. MoMo User\n2) Other Networks\n3 Cash In\n4. Cash Out';
-      expect(findMenuOption(menu, 'cash in'), '3');
-      expect(findMenuOption(menu, 'Other Networks'), '2');
-      expect(findMenuOption(menu, 'Bank'), isNull);
+    test('cash-in is the real MTN sequence of fixed replies', () {
+      final s = FlowScript.parse(File('assets/flows/cash_in.json').readAsStringSync());
+      expect(s.placeholder, isFalse);
+      expect(s.steps.map((x) => x.reply), ['3', '1', '{number}', '{number}', '{amount}', null]);
+      expect(s.steps[0].actionText, 'Send 3');
+      expect(s.steps[2].actionText, 'Send the customer number');
+      expect(s.success, ['Receive Cash In made from']);
+    });
+
+    test('a step needs a reply or the pause, not a pick by words', () {
+      expect(() => FlowStep.fromJson({'label': 'x', 'expect': 'Cash In', 'choose': 'Cash In'}), throwsFormatException);
     });
 
     test('customer name', () {
       expect(extractCustomerName('Cash in GHS 200.00 to AMA MENSAH\n0241234567.\nEnter PIN', null), 'AMA MENSAH');
       expect(extractCustomerName('Name: KWAME BOATENG\nEnter PIN', null), 'KWAME BOATENG');
       expect(extractCustomerName('Enter PIN to confirm', null), isNull);
+      const mtn =
+          'Cashin to BENJAMIN BENNEY 233595667189 for 1 with Reference Cashin To 233595667189. '
+          'Fee is GHS 0.00. Enter MM PIN or 2 to cancel.';
+      final pattern = FlowScript.parse(File('assets/flows/cash_in.json').readAsStringSync()).steps.last.namePattern;
+      expect(extractCustomerName(mtn, pattern), 'BENJAMIN BENNEY');
     });
   });
 }

@@ -45,12 +45,9 @@ class FakePhone implements Phone {
   @override
   UssdDriver driverFor(int? slot) => lastDriver = FakeUssd(slot);
 
-  String? fileToPick;
   final saved = <String, String>{};
   final shared = <String, String>{};
 
-  @override
-  Future<String?> pickTextFile() async => fileToPick;
   @override
   Future<bool> saveTextFile(String name, String text, String mimeType) async {
     saved[name] = text;
@@ -99,7 +96,7 @@ class _DiskBundle extends CachingAssetBundle {
 Future<AppState> makeApp(FakePhone phone, {Map<String, Object> prefs = const {}, DateTime? now}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final settings = SettingsStore(await SharedPreferences.getInstance());
-  final flows = FlowRepository(settings, bundle: _DiskBundle());
+  final flows = FlowRepository(bundle: _DiskBundle());
   await flows.load();
   sqfliteFfiInit();
   final repo = await TxnRepository.open(

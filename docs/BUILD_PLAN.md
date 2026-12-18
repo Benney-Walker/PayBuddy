@@ -29,9 +29,10 @@ app is called PayBuddy).
  SettingsStore (shared_preferences)                    presses Send / Cancel
 ```
 
-* **Flow scripts** (`assets/flows/*.json`): one per transaction type. Each step
-  says what text the USSD screen must contain and what to reply (`{number}`,
-  `{amount}` are filled in), or `pause` to hand over to the agent.
+* **Flow scripts** (`assets/flows/*.json`): one fixed script per transaction
+  type, built into the app. Each step sends a fixed reply (`3`, `1`) or a value
+  (`{number}`, `{amount}`), in a fixed order, or is `pause` to hand over to the
+  agent. A short `expect` text is only a safety check. Agents can't edit flows.
 * **USSD engine**: a pure-Dart state machine. It gets each screen's text, checks
   it against the current step, answers or stops. It stops on a mismatch (never
   guesses) and when the network does not answer within 30 s.
@@ -57,8 +58,8 @@ app is called PayBuddy).
 | 6 | Page 4 Running overlay | Step list, hand-off card with customer name, stopped/error card, Cancel, 30 s timeout |
 | 7 | Page 5 Result | Success / failed / not confirmed (Needs check) with It went through / It failed |
 | 8 | Page 6 History | Search, chips, day groups with totals, filter sheet, detail with raw message, Copy ID, Repeat |
-| 9 | Page 8 Settings | SIM, permissions, flow scripts (view / import / edit steps), wait time, MTN prefixes, CSV export, delete history, theme. **No app lock** |
-| 10 | Real menu texts | Replace the placeholder flow scripts with the real `*171#` texts from Ben's screenshots |
+| 9 | Page 8 Settings | SIM, permissions, flow scripts (view only; fixed in the app), wait time, MTN prefixes, CSV export, delete history, theme. **No app lock** |
+| 10 | Real menu texts | Fixed reply sequences from Ben's screenshots: cash-in done (2026-12-18); cash-out, balance and airtime to come |
 | M11 | Page 7 Reports | Period toggle, totals, daily chart (built while waiting for the *171# screenshots) |
 
 ## Agreed rules

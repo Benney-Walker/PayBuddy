@@ -1,15 +1,21 @@
 {
   "id": "cash_in",
   "name": "Cash-in",
-  "version": 1,
-  "updated": "2026-12-14",
-  "placeholder": true,
+  "version": 2,
+  "updated": "2026-12-18",
   "dial": "*171#",
   "steps": [
-    { "label": "Choosing Transfer Money", "expect": ["Transfer Money"], "choose": "Transfer Money" },
-    { "label": "Choosing Cash-in", "expect": ["Cash In"], "choose": "Cash In" },
-    { "label": "Entering customer number", "expect": ["number"], "reply": "{number}" },
-    { "label": "Entering amount", "expect": ["amount"], "reply": "{amount}" },
-    { "label": "Your turn: name check and PIN", "expect": ["PIN"], "pause": true }
-  ]
+    { "label": "Choosing Cash In", "expect": ["MainMenuAgent", "3) Cash In"], "reply": "3" },
+    { "label": "Choosing Mobile Money User", "expect": ["Cash In", "1) Mobile Money User"], "reply": "1" },
+    { "label": "Entering customer number", "expect": ["Enter mobile number"], "reply": "{number}" },
+    { "label": "Repeating customer number", "expect": ["Repeat mobile number"], "reply": "{number}" },
+    { "label": "Entering amount", "expect": ["Enter amount"], "reply": "{amount}" },
+    {
+      "label": "Your turn: name check and PIN",
+      "expect": ["Cashin to", "Enter MM PIN"],
+      "name": "Cashin to (?<name>.+?)\\s+233\\d{9}",
+      "pause": true
+    }
+  ],
+  "success": ["Receive Cash In made from"]
 }

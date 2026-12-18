@@ -81,8 +81,8 @@ class EngineFinished extends EngineState {
   final String? customerName;
 }
 
-/// Runs one [FlowScript]: dials, checks each screen against the script and
-/// answers, stops for the agent at the pause step, then waits for the final
+/// Runs one [FlowScript]: dials, checks each screen is the expected one and
+/// sends the step's fixed reply, stops for the agent at the pause step, then waits for the final
 /// message.
 ///
 /// Safety rules:
@@ -190,24 +190,11 @@ class UssdEngine {
       return;
     }
 
-    String? answer;
-    if (step.choose != null) {
-      answer = findMenuOption(screen.text, step.choose!);
-      if (answer == null) {
-        await driver.dismiss();
-        _stop(
-          'Could not find "${step.choose}" in the menu, so the app stopped instead of guessing.',
-          screenText: screen.text,
-        );
-        return;
-      }
-    } else {
-      answer = _fill(step.reply!);
-      if (answer.contains('{')) {
-        await driver.dismiss();
-        _stop('The flow script asks for $answer, which the app does not have.');
-        return;
-      }
+    final answer = _fill(step.reply!);
+    if (answer.contains('{')) {
+      await driver.dismiss();
+      _stop('The flow script asks for $answer, which the app does not have.');
+      return;
     }
 
     _emit(EngineRunning(stepNo));

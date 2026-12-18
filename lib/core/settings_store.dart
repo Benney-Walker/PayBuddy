@@ -47,12 +47,6 @@ class SettingsStore {
     _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
-  /// A flow script the agent imported or edited, as JSON. Null = use the
-  /// built-in one.
-  String? flowOverride(String id) => _p.getString('flow_$id');
-  Future<void> setFlowOverride(String id, String? json) async =>
-      json == null ? _p.remove('flow_$id') : _p.setString('flow_$id', json);
-
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);

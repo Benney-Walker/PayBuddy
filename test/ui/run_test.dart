@@ -32,16 +32,21 @@ void main() {
     expect(d.dialled, '*171#');
     expect(d.slot, 0);
     expect(find.byType(RunPage), findsOneWidget);
-    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Step 1 of 7'), findsOneWidget);
     expect(find.text("Please don't tap the screen"), findsOneWidget);
 
-    await show(t, d, 'MTN MoMo\n1. Transfer Money\n2. MoMoPay');
-    await show(t, d, 'Transfer Money\n1. MoMo User\n3. Cash In');
-    await show(t, d, 'Enter mobile number of the customer');
-    expect(find.text('Step 4 of 6'), findsOneWidget);
+    await show(t, d, 'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In');
+    await show(t, d, 'Cash In\n1) Mobile Money User\n2) Money Transfer\n0) Back');
+    await show(t, d, 'Enter mobile number');
+    expect(find.text('Step 4 of 7'), findsOneWidget);
+    await show(t, d, 'Repeat mobile number');
     await show(t, d, 'Enter amount');
-    await show(t, d, 'Cash in GHS 200.00 to AMA MENSAH\n0241234567.\nEnter PIN to confirm:');
-    expect(d.replies, ['1', '3', '0241234567', '200']);
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin To 233241234567. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
+    expect(d.replies, ['3', '1', '0241234567', '0241234567', '200']);
     expect(find.text('Your turn: check the name, then enter your PIN'), findsOneWidget);
     expect(find.text('AMA MENSAH'), findsOneWidget);
     expect(find.text('024 123 4567 · GH₵ 200.00'), findsOneWidget);
@@ -70,16 +75,20 @@ void main() {
     expect(find.text('7412369852'), findsOneWidget);
     expect(find.text('GH₵ 4,050.00'), findsOneWidget);
     await tapOn(t, find.text('Done'));
-    expect(find.text('Good morning'), findsNothing); // clock-dependent greeting
     expect(find.text('Float balance'), findsOneWidget); // back on Home
   });
 
   Future<void> finishWith(WidgetTester t, FakeUssd d, String last) async {
-    await show(t, d, '1. Transfer Money');
-    await show(t, d, '3. Cash In');
-    await show(t, d, 'Enter number');
+    await show(t, d, 'MainMenuAgent\n3) Cash In');
+    await show(t, d, 'Cash In\n1) Mobile Money User');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
     await show(t, d, 'Enter amount');
-    await show(t, d, 'Cash in GHS 200.00 to AMA MENSAH. Enter PIN');
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin To 233241234567. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
     d.closed();
     await t.runAsync(() async {
       d.show(last, input: false);
@@ -131,11 +140,16 @@ void main() {
   testWidgets('cancel at the name check goes back to the form, nothing saved', (t) async {
     final (phone, app) = await startCashIn(t);
     final d = phone.lastDriver!;
-    await show(t, d, '1. Transfer Money');
-    await show(t, d, '3. Cash In');
-    await show(t, d, 'Enter number');
+    await show(t, d, 'MainMenuAgent\n3) Cash In');
+    await show(t, d, 'Cash In\n1) Mobile Money User');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
     await show(t, d, 'Enter amount');
-    await show(t, d, 'Cash in GHS 200.00 to AMA MENSAH. Enter PIN');
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin To 233241234567. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
     await t.runAsync(() async {
       await t.tap(find.text('Cancel'));
       await Future<void>.delayed(const Duration(milliseconds: 100));

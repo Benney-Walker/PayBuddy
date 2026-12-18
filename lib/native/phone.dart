@@ -34,9 +34,6 @@ abstract class Phone {
   /// A USSD driver that dials on the SIM in [slot].
   UssdDriver driverFor(int? slot);
 
-  /// Lets the agent pick a text file (a flow script). Null if cancelled.
-  Future<String?> pickTextFile();
-
   /// Saves a text file where the agent chooses. False if cancelled.
   Future<bool> saveTextFile(String name, String text, String mimeType);
 
@@ -86,13 +83,6 @@ class NativePhone implements Phone {
 
   @override
   UssdDriver driverFor(int? slot) => _NativeDriver(_method, _screens, slot);
-
-  @override
-  Future<String?> pickTextFile() async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json', 'txt']);
-    if (files.isEmpty) return null;
-    return utf8.decode(await files.first.readAsBytes());
-  }
 
   @override
   Future<bool> saveTextFile(String name, String text, String mimeType) async =>

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/state/app_state.dart';
@@ -52,29 +51,18 @@ void main() {
     expect(find.text('PayBuddy 1.2.3 · Powered by Bynex Labs'), findsOneWidget);
   });
 
-  testWidgets('flow page shows the steps and edits save a new version', (t) async {
-    final (app, _) = await openSettings(t);
+  testWidgets('flow page shows the fixed steps and cannot be edited', (t) async {
+    await openSettings(t);
     await tapOn(t, find.text('Flow scripts'));
+    expect(find.text('Version 2 · Checked on *171#'), findsOneWidget); // cash-in
     await tapOn(t, find.text('Cash-in flow'));
     expect(find.text('Dial *171# on SIM 1'), findsOneWidget);
-    expect(find.text('Pick "Cash In"'), findsOneWidget);
+    expect(find.text('Send 3'), findsOneWidget);
+    expect(find.text('Send the customer number'), findsNWidgets(2));
+    expect(find.text('Send the amount'), findsOneWidget);
     expect(find.text('Stop. Agent checks name and types PIN'), findsOneWidget);
-
-    await tapOn(t, find.text('Edit steps'));
-    await t.enterText(
-      find.byWidgetPredicate((w) => w is TextField && w.controller?.text == 'Cash In').first,
-      'Cash-In',
-    );
-    await t.runAsync(() async {
-      await t.ensureVisible(find.text('Save'));
-      await t.tap(find.text('Save'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await t.pumpAndSettle();
-    final s = app.flows.forType(TxnType.cashIn);
-    expect(s.version, 2);
-    expect(app.flows.isCustom(TxnType.cashIn), isTrue);
-    expect(s.steps[1].expect, ['Cash-In']);
+    expect(find.text('Edit steps'), findsNothing);
+    expect(find.text('Import file'), findsNothing);
   });
 
   testWidgets('CSV export shares a file', (t) async {

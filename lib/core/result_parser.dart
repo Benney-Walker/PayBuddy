@@ -1,3 +1,4 @@
+import 'flow_script.dart';
 import 'models.dart';
 import 'rules.dart';
 
@@ -59,7 +60,9 @@ class ResultParser {
 
   static final _amount = RegExp(r'(?:GHS|GH₵|GHC|₵)\s*(\d[\d,]*(?:\.\d{1,2})?)', caseSensitive: false);
 
-  ParsedResult parse(String message, {required TxnType type}) {
+  /// [success] holds the flow's own words for "it went through", e.g. MTN's
+  /// "Receive Cash In made from".
+  ParsedResult parse(String message, {required TxnType type, List<String> success = const []}) {
     final text = message.trim();
     if (text.isEmpty) return const ParsedResult(status: TxnStatus.needsCheck);
 
@@ -81,7 +84,8 @@ class ResultParser {
           : const ParsedResult(status: TxnStatus.needsCheck);
     }
 
-    if (_successWords.hasMatch(text)) {
+    final n = normalizeScreen(text);
+    if (_successWords.hasMatch(text) || success.any((w) => n.contains(normalizeScreen(w)))) {
       return ParsedResult(status: TxnStatus.done, txnId: txnId, amount: amount, balance: balance);
     }
     // A transaction ID together with a new balance is as good as a success

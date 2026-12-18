@@ -9,20 +9,29 @@ import 'fake_driver.dart';
 
 FlowScript load(String id) => FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
 
-const mainMenu = UssdScreen(text: 'MTN MoMo\n1. Transfer Money\n2. MoMoPay\n3. Airtime\n6. My Wallet', hasInput: true);
-const transferMenu = UssdScreen(
-  text: 'Transfer Money\n1. MoMo User\n2. Other Networks\n3. Cash In\n4. Cash Out',
+// The real MTN agent screens, from screenshots of a *171# cash-in.
+const mainMenu = UssdScreen(
+  text:
+      'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n4) Pay Bill\n5) Airtime&Bundles\n6) Financial Services\n7) My Wallet',
   hasInput: true,
 );
-const askNumber = UssdScreen(text: 'Enter mobile number of the customer', hasInput: true);
+const cashInMenu = UssdScreen(text: 'Cash In\n1) Mobile Money User\n2) Money Transfer\n0) Back', hasInput: true);
+const askNumber = UssdScreen(text: 'Enter mobile number', hasInput: true);
+const repeatNumber = UssdScreen(text: 'Repeat mobile number', hasInput: true);
 const askAmount = UssdScreen(text: 'Enter amount', hasInput: true);
-const askPin = UssdScreen(text: 'Cash in GHS 200.00 to AMA MENSAH\n0241234567.\nEnter PIN to confirm:', hasInput: true);
+const askPin = UssdScreen(
+  text:
+      'Cashin to BENJAMIN BENNEY 233595667189 for 1 with Reference Cashin To 233595667189. '
+      'Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+  hasInput: true,
+);
+const cashInScreens = [cashInMenu, askNumber, repeatNumber, askAmount, askPin];
 
 void main() {
-  final values = {'number': '0241234567', 'amount': '200'};
+  final values = {'number': '0595667189', 'amount': '1'};
 
   test('cash-in goes through the menus and stops at the PIN', () async {
-    final d = FakeDriver(mainMenu, [transferMenu, askNumber, askAmount, askPin]);
+    final d = FakeDriver(mainMenu, cashInScreens);
     final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
     final states = <EngineState>[];
     e.states.listen(states.add);
@@ -30,33 +39,27 @@ void main() {
 
     await pumpEventQueue();
     expect(d.dialled, '*171#');
-    expect(d.replies, ['1', '3', '0241234567', '200']);
+    expect(d.replies, ['3', '1', '0595667189', '0595667189', '1']);
     final h = e.state as EngineHandoff;
-    expect(h.customerName, 'AMA MENSAH');
-    expect(states.whereType<EngineRunning>().map((s) => s.step), [0, 1, 2, 3, 4]);
+    expect(h.customerName, 'BENJAMIN BENNEY');
+    expect(states.whereType<EngineRunning>().map((s) => s.step), [0, 1, 2, 3, 4, 5]);
 
     // The agent types the PIN (the app never sees it) and presses Send.
     d.show(const UssdScreen.closed());
     await pumpEventQueue();
     expect(e.state, isA<EngineAwaitingResult>());
 
-    d.show(
-      const UssdScreen(
-        text:
-            'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
-            'Your new balance: GHS 4,050.00.',
-      ),
-    );
+    d.show(const UssdScreen(text: 'Receive Cash In made from BENNYFAUST ENTERPRISE for GHS 1.00 to 233595667189.'));
     final end = await run as EngineFinished;
-    expect(end.message, contains('7412369852'));
-    expect(end.customerName, 'AMA MENSAH');
+    expect(end.message, contains('Receive Cash In made from'));
+    expect(end.customerName, 'BENJAMIN BENNEY');
     // Nothing typed after the pause step.
-    expect(d.replies.length, 4);
+    expect(d.replies.length, 5);
     expect(d.ended, isTrue);
   });
 
   test('redraws of the PIN pop-up while the agent types are ignored', () async {
-    final d = FakeDriver(mainMenu, [transferMenu, askNumber, askAmount, askPin]);
+    final d = FakeDriver(mainMenu, cashInScreens);
     final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
     final run = e.run();
     await pumpEventQueue();
@@ -88,7 +91,7 @@ void main() {
 
   test('stops when the network does not answer in time', () {
     fakeAsync((async) {
-      final d = FakeDriver(mainMenu, [transferMenu]); // no screen after "3"
+      final d = FakeDriver(mainMenu, [cashInMenu]); // no screen after "1"
       final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
       EngineState? end;
       e.run().then((s) => end = s);
@@ -103,7 +106,7 @@ void main() {
 
   test('no final message after the PIN means the result must be checked', () {
     fakeAsync((async) {
-      final d = FakeDriver(mainMenu, [transferMenu, askNumber, askAmount, askPin]);
+      final d = FakeDriver(mainMenu, cashInScreens);
       final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
       EngineState? end;
       e.run().then((s) => end = s);
@@ -115,7 +118,7 @@ void main() {
   });
 
   test('the agent can cancel at the name check', () async {
-    final d = FakeDriver(mainMenu, [transferMenu, askNumber, askAmount, askPin]);
+    final d = FakeDriver(mainMenu, cashInScreens);
     final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
     final run = e.run();
     await pumpEventQueue();
@@ -126,13 +129,14 @@ void main() {
   });
 
   test('balance check flow pauses at the PIN with no name', () async {
-    const wallet = UssdScreen(text: 'My Wallet\n1. Check Balance\n2. Statement', hasInput: true);
+    const wallet = UssdScreen(text: 'My Wallet\n1) Check Balance\n2) Statement', hasInput: true);
+    const which = UssdScreen(text: 'Check Balance\n1) Main wallet', hasInput: true);
     const pin = UssdScreen(text: 'Enter MM PIN', hasInput: true);
-    final d = FakeDriver(mainMenu, [wallet, pin]);
+    final d = FakeDriver(mainMenu, [wallet, which, pin]);
     final e = UssdEngine(script: load('balance'), driver: d, values: const {});
     e.run();
     await pumpEventQueue();
-    expect(d.replies, ['6', '1']);
+    expect(d.replies, ['7', '1', '1']);
     expect((e.state as EngineHandoff).customerName, isNull);
   });
 }

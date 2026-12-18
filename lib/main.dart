@@ -10,7 +10,7 @@ import 'state/app_state.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = await SettingsStore.open();
-  final flows = FlowRepository(settings);
+  final flows = FlowRepository();
   await flows.load();
   final app = AppState(settings: settings, repo: await TxnRepository.open(), flows: flows, phone: NativePhone());
   await app.init();
