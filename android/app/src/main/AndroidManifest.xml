@@ -11,7 +11,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="true" />
 
     <application
-        android:label="PayBuddy"
+        android:label="Pay Buddy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -39,7 +39,7 @@
         <service
             android:name=".UssdAccessibilityService"
             android:exported="false"
-            android:label="PayBuddy"
+            android:label="Pay Buddy"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
