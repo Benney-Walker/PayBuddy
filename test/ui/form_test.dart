@@ -103,4 +103,50 @@ void main() {
     expect(find.byKey(const Key('known-numbers')), findsNothing);
     expect(find.text('MTN number'), findsOneWidget);
   });
+
+  bool focused(WidgetTester t, String key) => t
+      .widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)))
+      .focusNode
+      .hasFocus;
+
+  testWidgets('number stops at 10 digits and moves on to Amount; the tick key continues', (t) async {
+    await openForm(t);
+    await t.tap(find.byKey(const Key('number')));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('number')), '024123456');
+    await t.pump();
+    expect(focused(t, 'number'), isTrue);
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.pump();
+    expect(focused(t, 'amount'), isTrue);
+
+    // An 11th digit is refused.
+    await t.enterText(find.byKey(const Key('number')), '02412345678');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const Key('number'))).controller!.text, '0241234567');
+
+    await t.enterText(find.byKey(const Key('amount')), '200');
+    await t.pump();
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(find.text('Confirm cash-in'), findsOneWidget);
+  });
+
+  testWidgets('Continue stays above the open keyboard; all four type tiles fit', (t) async {
+    await openForm(t);
+    t.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await t.pumpAndSettle();
+    expect(find.text('Continue').hitTestable(), findsOneWidget);
+    for (final label in ['Cash-in', 'Cash-out', 'Airtime', 'To agent']) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key('type-${TxnType.values.firstWhere((x) => x.label == label).id}')),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
+    await tapOn(t, find.byKey(Key('type-${TxnType.toAgent.id}')));
+    expect(find.text('Agent number'), findsOneWidget);
+  });
 }
