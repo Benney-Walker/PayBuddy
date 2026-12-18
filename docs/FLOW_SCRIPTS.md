@@ -57,5 +57,5 @@ Status: cash-in, cash-out and balance check all come from real `*171#`
 screenshots. Cash-out is `2` > `1` > number > number again > "Amount" > PIN.
 Balance check is `7` (My Wallet) > `1` (Check Balance) > "Fee is GHS 0.00. Enter
 MM PIN". The result reads "Current Balance: GHS 4,776.03, Available Balance: GHS
-4,776.03", and the **available** balance becomes the float on Home. Airtime
+4,776.03", and the **current** balance becomes the float on Home. Airtime
 isn't built yet.

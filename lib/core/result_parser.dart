@@ -59,9 +59,9 @@ class ResultParser {
   );
 
   /// MTN: "Current Balance: GHS 4,776.03, Available Balance: GHS 4,776.03".
-  /// The available balance is what the agent can actually use as float.
-  static final _available = RegExp(
-    r'available\s+balance\s*(?:is|:|of)?\s*(?:GHS|GH₵|GHC|₵|cedis?)?\s*(\d[\d,]*(?:\.\d{1,2})?)',
+  /// The float shown on Home is the current balance (Ben, 2026-12-18).
+  static final _current = RegExp(
+    r'current\s+balance\s*(?:is|:|of)?\s*(?:GHS|GH₵|GHC|₵|cedis?)?\s*(\d[\d,]*(?:\.\d{1,2})?)',
     caseSensitive: false,
   );
 
@@ -73,7 +73,7 @@ class ResultParser {
     final text = message.trim();
     if (text.isEmpty) return const ParsedResult(status: TxnStatus.needsCheck);
 
-    final balance = _matchAmount(_available, text) ?? _matchAmount(_balance, text);
+    final balance = _matchAmount(_current, text) ?? _matchAmount(_balance, text);
     final txnId = _findTxnId(text);
     final amounts = _amount.allMatches(text).map((m) => parseNetworkAmount(m.group(1)!)).whereType<int>().toList();
     final amount = amounts.isEmpty ? null : amounts.first;
