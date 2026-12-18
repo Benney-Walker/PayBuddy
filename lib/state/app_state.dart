@@ -203,15 +203,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return saved;
   }
 
-  /// The float once [r] went through: cash-in and airtime are paid from
-  /// the float, cash-out adds to it. Null when the float isn't known yet
+  /// The float once [r] went through: cash-in, airtime and agent-to-agent
+  /// are paid from the float, cash-out adds to it. Null when the float isn't known yet
   /// (no balance check so far) or [r] doesn't move it.
   int? floatAfter(TxnRecord r) {
     final f = float;
     final amount = r.amount;
     if (f == null || amount == null) return null;
     return switch (r.type) {
-      TxnType.cashIn || TxnType.airtime => f - amount,
+      TxnType.cashIn || TxnType.airtime || TxnType.toAgent => f - amount,
       TxnType.cashOut => f + amount,
       TxnType.balance => null,
     };

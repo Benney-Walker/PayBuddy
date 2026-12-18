@@ -1,0 +1,17 @@
+{
+  "id": "to_agent",
+  "name": "Agent to agent",
+  "version": 1,
+  "updated": "2026-12-18",
+  "dial": "*171#",
+  "steps": [
+    { "label": "Choosing Pay To", "expect": ["MainMenuAgent", "1) Pay To"], "reply": "1" },
+    { "label": "Choosing Agent", "expect": ["Pay To", "1) Agent"], "reply": "1" },
+    { "label": "Entering agent number", "expect": ["Enter mobile number"], "reply": "{number}" },
+    { "label": "Repeating agent number", "expect": ["Repeat mobile number"], "reply": "{number}" },
+    { "label": "Entering amount", "expect": ["Enter amount"], "reply": "{amount}" },
+    { "label": "Entering reference", "expect": ["Enter Reference"], "reply": "00" },
+    { "label": "Your turn: check the number and PIN", "expect": ["Confirm payment to", "Enter MM PIN"], "pause": true }
+  ],
+  "success": ["Payment made for"]
+}

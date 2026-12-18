@@ -161,6 +161,15 @@ class HomePage extends StatelessWidget {
                   c.airFg,
                   () => openForm(TxnType.airtime),
                 ),
+                const SizedBox(width: 8),
+                action(
+                  const Key('home-toagent'),
+                  'To agent',
+                  Icons.storefront_outlined,
+                  c.agBg,
+                  c.agFg,
+                  () => openForm(TxnType.toAgent),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -176,7 +185,7 @@ class HomePage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
-                  'No transactions yet. Tap Cash-in, Cash-out or Airtime to start.',
+                  'No transactions yet. Tap Cash-in, Cash-out, Airtime or To agent to start.',
                   style: TextStyle(fontSize: 14, color: c.muted),
                 ),
               ),

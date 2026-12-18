@@ -94,8 +94,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
-    // Cash-in and airtime are paid from the float.
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime;
+    // Cash-in, airtime and agent-to-agent are paid from the float.
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || _type == TxnType.toAgent;
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
@@ -162,6 +162,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                   ButtonSegment(value: TxnType.cashIn, label: Text('Cash-in')),
                   ButtonSegment(value: TxnType.cashOut, label: Text('Cash-out')),
                   ButtonSegment(value: TxnType.airtime, label: Text('Airtime')),
+                  ButtonSegment(value: TxnType.toAgent, label: Text('To agent')),
                 ],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() => _type = s.first),
@@ -175,7 +176,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text('Customer number', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(
+                _type == TxnType.toAgent ? 'Agent number' : 'Customer number',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 6),
               TextField(
                 key: const Key('number'),

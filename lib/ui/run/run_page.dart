@@ -251,7 +251,9 @@ class _HandoffCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balance = run.type == TxnType.balance;
-    final airtime = run.type == TxnType.airtime;
+    // MTN shows no name for airtime or a payment to another agent: the
+    // agent checks the number instead.
+    final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent;
     final title = waiting
         ? "Waiting for the network's answer…"
         : balance
@@ -294,7 +296,11 @@ class _HandoffCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        airtime ? 'Airtime to' : 'Customer name from the network',
+                        run.type == TxnType.toAgent
+                            ? 'Paying agent'
+                            : airtime
+                            ? 'Airtime to'
+                            : 'Customer name from the network',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4A3B00)),
                       ),
                       const SizedBox(height: 2),

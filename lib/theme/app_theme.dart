@@ -29,6 +29,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.outFg,
     required this.airBg,
     required this.airFg,
+    required this.agBg,
+    required this.agFg,
     required this.balBg,
     required this.balFg,
     required this.selBorder,
@@ -58,6 +60,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color outFg;
   final Color airBg;
   final Color airFg;
+  final Color agBg;
+  final Color agFg;
   final Color balBg;
   final Color balFg;
   final Color selBorder;
@@ -89,6 +93,8 @@ class AppColors extends ThemeExtension<AppColors> {
     outFg: Color(0xFFA04E00),
     airBg: Color(0xFFE2E8FF),
     airFg: Color(0xFF2849C7),
+    agBg: Color(0xFFDDF3EF),
+    agFg: Color(0xFF0F7466),
     balBg: Color(0xFFECECE8),
     balFg: Color(0xFF444444),
     selBorder: Color(0xFFC99A00),
@@ -119,6 +125,8 @@ class AppColors extends ThemeExtension<AppColors> {
     outFg: Color(0xFFFFB45C),
     airBg: Color(0xFF1C2647),
     airFg: Color(0xFF9DB2FF),
+    agBg: Color(0xFF133430),
+    agFg: Color(0xFF7FD6C8),
     balBg: Color(0xFF2E2E2E),
     balFg: Color(0xFFD0D0D0),
     selBorder: Color(0xFFFFCB05),

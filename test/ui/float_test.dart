@@ -19,6 +19,8 @@ void main() {
     expect(app.float, 404500);
     await app.record(txn(TxnType.cashOut, TxnStatus.done, 10000));
     expect(app.float, 414500);
+    await app.record(txn(TxnType.toAgent, TxnStatus.done, 4500));
+    expect(app.float, 410000);
   });
 
   test('failed and not-yet-confirmed ones leave the float alone', () async {

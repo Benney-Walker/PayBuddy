@@ -13,7 +13,7 @@ agent SIM:
 
 ```json
 {
-  "id": "cash_in",            // cash_in, cash_out, airtime or balance
+  "id": "cash_in",            // cash_in, cash_out, airtime, to_agent or balance
   "name": "Cash-in",
   "version": 2,
   "updated": "2026-12-18",
@@ -66,3 +66,10 @@ step is the PIN hand-off at "Send GHS 5 Airtime to 233… Enter MM PIN". The
 result reads "Airtime payment made for GHS 1.00 to 233… TransactionID: 96359700231".
 A USSD code can't contain a decimal point, so the form only allows whole cedis
 for airtime.
+
+Agent to agent (`to_agent`): `*171#` > 1 (Pay To) > 1 (Agent) > number > repeat
+number > amount > "Enter Reference", where the app always sends `00` > hand-off at
+"Confirm payment to - 233…. for GHS 100 with reference: 00. … Enter MM PIN". MTN
+shows no agent or business name here, so the agent checks the number. The result
+reads "Payment made for GHS 100.00 to 233… Current Balance: GHS 4,376.03, …
+Transaction ID: 96376401624", and the current balance becomes the float.

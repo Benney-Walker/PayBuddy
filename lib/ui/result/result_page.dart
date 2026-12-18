@@ -118,6 +118,8 @@ class _ResultPageState extends State<ResultPage> {
         ? r.simLabel
         : r.type == TxnType.airtime
         ? 'Airtime to ${formatNumber(r.number)}'
+        : r.type == TxnType.toAgent
+        ? 'Paid to agent ${formatNumber(r.number)}'
         : '${r.type.label} ${r.type == TxnType.cashIn ? 'to' : 'from'} ${displayName(r.customerName)} · ${formatNumber(r.number)}';
     final amount = balance ? r.balanceAfter ?? r.amount : r.amount;
 

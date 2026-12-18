@@ -3,6 +3,7 @@ enum TxnType {
   cashIn('cash_in', 'Cash-in'),
   cashOut('cash_out', 'Cash-out'),
   airtime('airtime', 'Airtime'),
+  toAgent('to_agent', 'To agent'),
   balance('balance', 'Balance check');
 
   const TxnType(this.id, this.label);
