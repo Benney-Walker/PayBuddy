@@ -9,7 +9,7 @@
     { "label": "Choosing Mobile Money User", "expect": ["Cash Out", "1) Mobile Money User"], "reply": "1" },
     { "label": "Entering customer number", "expect": ["Enter Mobile Number"], "reply": "{number}" },
     { "label": "Repeating customer number", "expect": ["Repeat Mobile Number"], "reply": "{number}" },
-    { "label": "Entering amount", "expect": ["amount"], "reply": "{amount}" },
+    { "label": "Entering amount", "expect": ["Amount"], "reply": "{amount}" },
     {
       "label": "Your turn: name check and PIN",
       "expect": ["Cash out", "Enter MM Pin"],

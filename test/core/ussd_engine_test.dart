@@ -155,7 +155,7 @@ void main() {
       outMenu,
       const UssdScreen(text: 'Enter Mobile Number', hasInput: true),
       const UssdScreen(text: 'Repeat Mobile Number', hasInput: true),
-      const UssdScreen(text: 'Enter Amount', hasInput: true),
+      const UssdScreen(text: 'Amount', hasInput: true),
       pin,
     ]);
     final e = UssdEngine(script: load('cash_out'), driver: d, values: values);

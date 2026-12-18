@@ -54,6 +54,4 @@ the amount, transaction ID and new balance from it if they're there. If it can't
 tell whether the transaction went through, it saves it as **Needs check**.
 
 Status: cash-in and cash-out are checked against real `*171#` screenshots
-(cash-out: `2` > `1` > number > number again > amount > PIN; the amount
-screen's exact wording wasn't in the screenshots, so its check is just
-"amount"). Balance check is still a placeholder. Airtime isn't built yet.
+(cash-out: `2` > `1` > number > number again > "Amount" > PIN). Balance check is still a placeholder. Airtime isn't built yet.
