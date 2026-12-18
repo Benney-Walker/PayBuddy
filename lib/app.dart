@@ -16,7 +16,7 @@ class PayBuddyApp extends StatelessWidget {
     value: state,
     child: Consumer<AppState>(
       builder: (context, app, _) => MaterialApp(
-        title: 'PayBuddy',
+        title: 'Pay Buddy',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
