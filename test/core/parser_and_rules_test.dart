@@ -18,6 +18,16 @@ void main() {
       expect(p.parse(msg, type: TxnType.cashIn).status, TxnStatus.needsCheck);
     });
 
+    test("reads MTN's balance message, using the available balance", () {
+      final r = p.parse('Current Balance: GHS 4,776.03, Available Balance: GHS 4,770.00', type: TxnType.balance);
+      expect(r.status, TxnStatus.done);
+      expect(r.balance, 477000);
+      expect(
+        p.parse('Current Balance: GHS 4,776.03, Available Balance: GHS 4,776.03', type: TxnType.balance).balance,
+        477603,
+      );
+    });
+
     test('reads a successful cash-in', () {
       final r = p.parse(
         'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '

@@ -158,4 +158,24 @@ void main() {
     expect(find.text('New transaction'), findsOneWidget);
     expect((await t.runAsync(() => app.repo.list()))!, isEmpty);
   });
+
+  testWidgets('balance check: real MTN screens, PIN hand-off, float updated', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.text('Balance check'));
+    final d = phone.lastDriver!;
+    await show(t, d, 'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n7) My Wallet');
+    await show(t, d, 'My Wallet\n1) Check Balance\n2) Commissions\n# for next');
+    await show(t, d, 'Fee is GHS 0.00. Enter MM PIN');
+    expect(d.replies, ['7', '1']);
+    d.closed();
+    await t.runAsync(() async {
+      d.show('Current Balance: GHS 4,776.03, Available Balance: GHS 4,776.03', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(app.float, 477603);
+    expect(find.text('GH₵ 4,776.03'), findsWidgets);
+  });
 }

@@ -53,5 +53,9 @@ After the pause, the next pop-up is the network's final message. The app reads
 the amount, transaction ID and new balance from it if they're there. If it can't
 tell whether the transaction went through, it saves it as **Needs check**.
 
-Status: cash-in and cash-out are checked against real `*171#` screenshots
-(cash-out: `2` > `1` > number > number again > "Amount" > PIN). Balance check is still a placeholder. Airtime isn't built yet.
+Status: cash-in, cash-out and balance check all come from real `*171#`
+screenshots. Cash-out is `2` > `1` > number > number again > "Amount" > PIN.
+Balance check is `7` (My Wallet) > `1` (Check Balance) > "Fee is GHS 0.00. Enter
+MM PIN". The result reads "Current Balance: GHS 4,776.03, Available Balance: GHS
+4,776.03", and the **available** balance becomes the float on Home. Airtime
+isn't built yet.

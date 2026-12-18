@@ -129,14 +129,16 @@ void main() {
   });
 
   test('balance check flow pauses at the PIN with no name', () async {
-    const wallet = UssdScreen(text: 'My Wallet\n1) Check Balance\n2) Statement', hasInput: true);
-    const which = UssdScreen(text: 'Check Balance\n1) Main wallet', hasInput: true);
-    const pin = UssdScreen(text: 'Enter MM PIN', hasInput: true);
-    final d = FakeDriver(mainMenu, [wallet, which, pin]);
+    const wallet = UssdScreen(
+      text: 'My Wallet\n1) Check Balance\n2) Commissions\n3) Report Fraud\n4) Statements\n9) My\n# for next',
+      hasInput: true,
+    );
+    const pin = UssdScreen(text: 'Fee is GHS 0.00. Enter MM PIN', hasInput: true);
+    final d = FakeDriver(mainMenu, [wallet, pin]);
     final e = UssdEngine(script: load('balance'), driver: d, values: const {});
     e.run();
     await pumpEventQueue();
-    expect(d.replies, ['7', '1', '1']);
+    expect(d.replies, ['7', '1']);
     expect((e.state as EngineHandoff).customerName, isNull);
   });
 

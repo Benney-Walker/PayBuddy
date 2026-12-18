@@ -1,14 +1,12 @@
 {
   "id": "balance",
   "name": "Balance check",
-  "version": 2,
+  "version": 3,
   "updated": "2026-12-18",
-  "placeholder": true,
   "dial": "*171#",
   "steps": [
     { "label": "Choosing My Wallet", "expect": ["MainMenuAgent", "7) My Wallet"], "reply": "7" },
-    { "label": "Choosing Check Balance", "expect": ["My Wallet"], "reply": "1" },
-    { "label": "Choosing the wallet", "expect": [], "reply": "1" },
-    { "label": "Your turn: enter your PIN", "expect": ["PIN"], "pause": true }
+    { "label": "Choosing Check Balance", "expect": ["My Wallet", "1) Check Balance"], "reply": "1" },
+    { "label": "Your turn: enter your PIN", "expect": ["Enter MM PIN"], "pause": true }
   ]
 }
