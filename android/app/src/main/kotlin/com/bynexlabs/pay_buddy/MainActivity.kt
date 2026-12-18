@@ -30,11 +30,15 @@ class MainActivity : FlutterActivity() {
 
     private var pendingContact: MethodChannel.Result? = null
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingSms: MethodChannel.Result? = null
+    private lateinit var sms: SmsBridge
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         EventChannel(messenger, "paybuddy/ussd").setStreamHandler(UssdBridge)
+        sms = SmsBridge(applicationContext)
+        EventChannel(messenger, "paybuddy/sms").setStreamHandler(sms)
         MethodChannel(messenger, "paybuddy/native").setMethodCallHandler(::onCall)
     }
 
@@ -56,6 +60,12 @@ class MainActivity : FlutterActivity() {
                 "hasCallPermission" -> result.success(hasCallPermission())
                 "requestCallPermission" -> requestCallPermission(result)
                 "listSims" -> result.success(listSims())
+                "hasSmsPermission" -> result.success(sms.hasPermission())
+                "requestSmsPermission" -> requestSmsPermission(result)
+                "readMomoSms" -> {
+                    val since = (call.argument<Number>("since") ?: 0).toLong()
+                    result.success(sms.read(since))
+                }
                 "dial" -> {
                     val code = call.argument<String>("code")!!
                     val slot = call.argument<Int>("slot")
@@ -114,8 +124,24 @@ class MainActivity : FlutterActivity() {
         requestPermissions(wanted.toTypedArray(), REQ_PERMISSION)
     }
 
+    /** Standard Android pop-up for reading SMS (only MobileMoney's are used). */
+    private fun requestSmsPermission(result: MethodChannel.Result) {
+        if (sms.hasPermission()) {
+            result.success(true)
+            return
+        }
+        pendingSms?.success(false)
+        pendingSms = result
+        requestPermissions(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS), REQ_SMS)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_SMS) {
+            pendingSms?.success(sms.hasPermission())
+            pendingSms = null
+            return
+        }
         if (requestCode != REQ_PERMISSION) return
         pendingPermission?.success(hasCallPermission())
         pendingPermission = null
@@ -211,5 +237,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQ_CONTACT = 4711
         private const val REQ_PERMISSION = 4712
+        private const val REQ_SMS = 4713
     }
 }

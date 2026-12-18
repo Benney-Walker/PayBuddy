@@ -4,6 +4,10 @@
     <!-- List the SIMs so the agent can pick one. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <!-- Read MobileMoney SMS on the phone to keep the float in step with
+         transactions made outside the app. Nothing leaves the phone. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="true" />
 
     <application

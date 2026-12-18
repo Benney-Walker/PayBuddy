@@ -47,6 +47,18 @@ class SettingsStore {
     _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
+  /// Time of the last MobileMoney SMS handled.
+  DateTime? get smsSince {
+    final ms = _p.getInt('sms_since');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  set smsSince(DateTime? v) => v == null ? _p.remove('sms_since') : _p.setInt('sms_since', v.millisecondsSinceEpoch);
+
+  /// The agent said "Not now" to reading SMS on Home.
+  bool get smsPromptDismissed => _p.getBool('sms_prompt_dismissed') ?? false;
+  set smsPromptDismissed(bool v) => _p.setBool('sms_prompt_dismissed', v);
+
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);

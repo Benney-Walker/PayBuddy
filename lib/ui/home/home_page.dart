@@ -139,6 +139,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             _FloatCard(app: app, onCheck: balance),
+            if (app.showSmsPrompt) ...[const SizedBox(height: 10), _SmsPrompt(app: app)],
             const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,6 +285,49 @@ class _FloatCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Check'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks once to read MobileMoney SMS, so the float follows transactions made
+/// outside the app.
+class _SmsPrompt extends StatelessWidget {
+  const _SmsPrompt({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      key: const Key('sms-prompt'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.sms_outlined, size: 20, color: c.muted),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Keep your float right, even for transactions made outside PayBuddy. '
+                  'Allow reading MobileMoney SMS. They stay on this phone.',
+                  style: TextStyle(fontSize: 14, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: app.dismissSmsPrompt, child: const Text('Not now')),
+              TextButton(onPressed: app.requestSmsPermission, child: const Text('Allow')),
+            ],
           ),
         ],
       ),

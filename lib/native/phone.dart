@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/models.dart';
+import '../core/momo_sms.dart';
 import '../core/ussd_engine.dart';
 
 /// Everything PayBuddy needs from the phone. [NativePhone] talks to the
@@ -33,6 +34,18 @@ abstract class Phone {
 
   /// A USSD driver that dials on the SIM in [slot].
   UssdDriver driverFor(int? slot);
+
+  /// Reading SMS is allowed (only MobileMoney's are used, on the phone).
+  Future<bool> hasSmsPermission();
+
+  /// Shows the standard Android pop-up. Returns true if allowed.
+  Future<bool> requestSmsPermission();
+
+  /// MobileMoney SMS in the inbox received after [since], oldest first.
+  Future<List<SmsMessage>> readMomoSms(DateTime since);
+
+  /// Fires when a MobileMoney SMS arrives while the app is open.
+  Stream<void> get momoSmsArrived;
 
   /// Saves a text file where the agent chooses. False if cancelled.
   Future<bool> saveTextFile(String name, String text, String mimeType);
@@ -83,6 +96,32 @@ class NativePhone implements Phone {
 
   @override
   UssdDriver driverFor(int? slot) => _NativeDriver(_method, _screens, slot);
+
+  static const _sms = EventChannel('paybuddy/sms');
+
+  @override
+  late final Stream<void> momoSmsArrived = _sms.receiveBroadcastStream().map((_) {}).asBroadcastStream();
+
+  @override
+  Future<bool> hasSmsPermission() async => (await _method.invokeMethod<bool>('hasSmsPermission')) ?? false;
+
+  @override
+  Future<bool> requestSmsPermission() async => (await _method.invokeMethod<bool>('requestSmsPermission')) ?? false;
+
+  @override
+  Future<List<SmsMessage>> readMomoSms(DateTime since) async {
+    final list =
+        await _method.invokeListMethod<Object?>('readMomoSms', {'since': since.millisecondsSinceEpoch}) ?? const [];
+    return [
+      for (final o in list)
+        if (o case Map m)
+          SmsMessage(
+            body: (m['body'] as String?) ?? '',
+            sender: (m['sender'] as String?) ?? '',
+            at: DateTime.fromMillisecondsSinceEpoch((m['at'] as num).toInt()),
+          ),
+    ];
+  }
 
   @override
   Future<bool> saveTextFile(String name, String text, String mimeType) async =>

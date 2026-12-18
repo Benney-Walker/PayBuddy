@@ -46,12 +46,14 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final balance = r.type == TxnType.balance;
 
     final rows = <(String, String)>[
-      if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent) ('Customer', displayName(r.customerName)),
-      if (!balance) ('Number', formatNumber(r.number)),
+      if (r.type == TxnType.fromAgent) ('From', r.customerName ?? 'Unknown'),
+      if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent && r.type != TxnType.fromAgent)
+        ('Customer', displayName(r.customerName)),
+      if (!balance && r.number.isNotEmpty) ('Number', formatNumber(r.number)),
       if (r.txnId != null) ('Transaction ID', r.txnId!),
       ('Date and time', DateFormat('d MMM yyyy, HH:mm').format(r.createdAt)),
       if (r.balanceAfter != null) ('Float after', formatCedis(r.balanceAfter!)),
-      ('Dialled from', r.simLabel),
+      if (r.simLabel.isNotEmpty) ('Dialled from', r.simLabel),
       if (r.note != null) ('Note', r.note!),
     ];
 
