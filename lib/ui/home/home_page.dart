@@ -55,33 +55,51 @@ class HomePage extends StatelessWidget {
       ),
     );
 
+    // Option C (Ben, 2026-12-18): Cash-in and Cash-out are the big main
+    // buttons; Airtime and To agent share a slimmer outlined row below.
     Widget action(Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: key,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 92),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
+            constraints: const BoxConstraints(minHeight: 84),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
                 Icon(icon, color: fg, size: 28),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.text),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+
+    Widget minor(Key key, String label, IconData icon, Color fg, VoidCallback onTap) => Expanded(
+      child: OutlinedButton.icon(
+        key: key,
+        onPressed: onTap,
+        icon: Icon(icon, size: 20),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: fg,
+          minimumSize: const Size(0, 52),
+          side: BorderSide(color: fg, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -143,7 +161,7 @@ class HomePage extends StatelessWidget {
                   c.inFg,
                   () => openForm(TxnType.cashIn),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 action(
                   const Key('home-cashout'),
                   'Cash-out',
@@ -152,21 +170,23 @@ class HomePage extends StatelessWidget {
                   c.outFg,
                   () => openForm(TxnType.cashOut),
                 ),
-                const SizedBox(width: 8),
-                action(
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                minor(
                   const Key('home-airtime'),
                   'Airtime',
                   Icons.phone_android,
-                  c.airBg,
                   c.airFg,
                   () => openForm(TxnType.airtime),
                 ),
-                const SizedBox(width: 8),
-                action(
+                const SizedBox(width: 10),
+                minor(
                   const Key('home-toagent'),
                   'To agent',
                   Icons.storefront_outlined,
-                  c.agBg,
                   c.agFg,
                   () => openForm(TxnType.toAgent),
                 ),
