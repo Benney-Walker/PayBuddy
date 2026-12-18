@@ -171,4 +171,30 @@ void main() {
     final end = await run as EngineFinished;
     expect(load('cash_out').isPending(end.message), isTrue);
   });
+
+  test('airtime dials one code with amount and number, then hands over at the PIN', () async {
+    const pin = UssdScreen(
+      text: 'Send GHS 5 Airtime to 233248704080. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+      hasInput: true,
+    );
+    final d = FakeDriver(pin);
+    final e = UssdEngine(script: load('airtime'), driver: d, values: const {'number': '0248704080', 'amount': '5'});
+    final run = e.run();
+    await pumpEventQueue();
+    expect(d.dialled, '*171*22*5*0248704080#');
+    expect(d.replies, isEmpty);
+    expect(e.state, isA<EngineHandoff>());
+    d.show(const UssdScreen.closed());
+    await pumpEventQueue();
+    d.show(
+      const UssdScreen(
+        text:
+            'Airtime payment made for GHS 5.00 to 233248704080. Bonus value for receiving number GHS 0.0. '
+            'TransactionID: 96359700231. MTN Re-charge\n# for next',
+        hasInput: true,
+      ),
+    );
+    final end = await run as EngineFinished;
+    expect(end.message, contains('96359700231'));
+  });
 }

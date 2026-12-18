@@ -2,6 +2,7 @@
 enum TxnType {
   cashIn('cash_in', 'Cash-in'),
   cashOut('cash_out', 'Cash-out'),
+  airtime('airtime', 'Airtime'),
   balance('balance', 'Balance check');
 
   const TxnType(this.id, this.label);

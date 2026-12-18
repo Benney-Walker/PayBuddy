@@ -178,4 +178,38 @@ void main() {
     expect(app.float, 477603);
     expect(find.text('GH₵ 4,776.03'), findsWidgets);
   });
+
+  testWidgets('airtime: whole cedis only, one dial, number check, saved with the transaction ID', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.text('Airtime'));
+    await t.enterText(find.byKey(const Key('number')), '0248704080');
+    await t.enterText(find.byKey(const Key('amount')), '5.50');
+    await t.pump();
+    expect(find.text('Airtime is sent in whole cedis, like 5 or 10.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '5');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    await tapOn(t, find.text('Start'));
+    final d = phone.lastDriver!;
+    expect(d.dialled, '*171*22*5*0248704080#');
+    await show(t, d, 'Send GHS 5 Airtime to 233248704080. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.');
+    expect(find.text('Your turn: check the number, then enter your PIN'), findsOneWidget);
+    d.closed();
+    await t.runAsync(() async {
+      d.show(
+        'Airtime payment made for GHS 5.00 to 233248704080. Bonus value for receiving number GHS 0.0. '
+        'TransactionID: 96359700231. MTN Re-charge\n# for next',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    final saved = (await t.runAsync(() => app.repo.list()))!.single;
+    expect(saved.type, TxnType.airtime);
+    expect(saved.status, TxnStatus.done);
+    expect(saved.txnId, '96359700231');
+    expect(saved.amount, 500);
+    expect(find.text('Airtime to 024 870 4080'), findsOneWidget);
+  });
 }

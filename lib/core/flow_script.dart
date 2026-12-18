@@ -24,7 +24,9 @@ class FlowScript {
         'The app never types the PIN.',
       );
     }
-    if (!RegExp(r'^[*#0-9]+#$').hasMatch(dial)) {
+    // {number} and {amount} may be part of the code, as in airtime's
+    // *171*22*{amount}*{number}#.
+    if (!RegExp(r'^[*#0-9]+#$').hasMatch(dial.replaceAll(RegExp(r'\{(number|amount)\}'), '0'))) {
       throw FormatException('"$dial" is not a USSD code like *171#');
     }
   }
@@ -32,7 +34,7 @@ class FlowScript {
   final String id;
   final String name;
 
-  /// Code dialled to start, e.g. *171#.
+  /// Code dialled to start, e.g. *171#. May hold {number} and {amount}.
   final String dial;
   final List<FlowStep> steps;
   final int version;
@@ -57,7 +59,10 @@ class FlowScript {
   bool isPending(String message) => pending.any((w) => normalizeScreen(message).contains(normalizeScreen(w)));
 
   /// Labels for the running overlay: the dial step, then one per step.
-  List<String> get progressLabels => ['Dialling $dial', ...steps.map((s) => s.label)];
+  List<String> get progressLabels => [
+    dial.contains('{') ? 'Dialling ${dial.substring(0, dial.indexOf('{'))}…' : 'Dialling $dial',
+    ...steps.map((s) => s.label),
+  ];
 
   factory FlowScript.fromJson(Map<String, dynamic> j) {
     final steps = (j['steps'] as List?) ?? const [];

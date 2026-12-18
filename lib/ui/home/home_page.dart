@@ -134,17 +134,32 @@ class HomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: balance,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  minimumSize: const Size(0, 52),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => openForm(TxnType.airtime),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      minimumSize: const Size(0, 52),
+                    ),
+                    icon: const Icon(Icons.phone_android),
+                    label: const Text('Airtime'),
+                  ),
                 ),
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('Balance check'),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: balance,
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      minimumSize: const Size(0, 52),
+                    ),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Balance check'),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             Row(

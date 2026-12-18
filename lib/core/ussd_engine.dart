@@ -128,10 +128,15 @@ class UssdEngine {
     _emit(const EngineRunning(0));
     _sub = driver.screens.listen(_onScreen);
     _arm(stepTimeout);
+    final code = _fill(script.dial);
+    if (code.contains('{')) {
+      _stop('The flow script asks for $code, which the app does not have.');
+      return _done.future;
+    }
     try {
-      await driver.dial(script.dial);
+      await driver.dial(code);
     } catch (e) {
-      _stop('The phone could not dial ${script.dial}: $e');
+      _stop('The phone could not dial $code: $e');
     }
     return _done.future;
   }

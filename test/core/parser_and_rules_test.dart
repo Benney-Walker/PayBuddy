@@ -28,6 +28,16 @@ void main() {
       );
     });
 
+    test("reads MTN's airtime message: amount and TransactionID", () {
+      const msg =
+          'Airtime payment made for GHS 1.00 to 233248704080. Bonus value for receiving number GHS 0.0. '
+          'TransactionID: 96359700231. MTN Re-charge\n# for next';
+      final r = p.parse(msg, type: TxnType.airtime, success: const ['Airtime payment made for']);
+      expect(r.status, TxnStatus.done);
+      expect(r.amount, 100);
+      expect(r.txnId, '96359700231');
+    });
+
     test('reads a successful cash-in', () {
       final r = p.parse(
         'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
@@ -94,7 +104,7 @@ void main() {
 
   group('flow scripts', () {
     test('built-in scripts load and end with the pause step', () {
-      for (final id in ['cash_in', 'cash_out', 'balance']) {
+      for (final id in ['cash_in', 'cash_out', 'airtime', 'balance']) {
         final s = FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
         expect(s.id, id);
         expect(s.steps.last.pause, isTrue);

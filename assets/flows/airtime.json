@@ -1,0 +1,11 @@
+{
+  "id": "airtime",
+  "name": "Airtime",
+  "version": 1,
+  "updated": "2026-12-18",
+  "dial": "*171*22*{amount}*{number}#",
+  "steps": [
+    { "label": "Your turn: check the number and PIN", "expect": ["Airtime to", "Enter MM PIN"], "pause": true }
+  ],
+  "success": ["Airtime payment made for"]
+}

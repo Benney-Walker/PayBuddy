@@ -251,9 +251,14 @@ class _HandoffCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balance = run.type == TxnType.balance;
+    final airtime = run.type == TxnType.airtime;
     final title = waiting
         ? "Waiting for the network's answer…"
-        : (balance ? 'Your turn: enter your PIN' : 'Your turn: check the name, then enter your PIN');
+        : balance
+        ? 'Your turn: enter your PIN'
+        : airtime
+        ? 'Your turn: check the number, then enter your PIN'
+        : 'Your turn: check the name, then enter your PIN';
     const ink = kOnYellow;
     return Semantics(
       liveRegion: true,
@@ -288,18 +293,20 @@ class _HandoffCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Customer name from the network',
+                      Text(
+                        airtime ? 'Airtime to' : 'Customer name from the network',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4A3B00)),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        name ?? 'Read the name on the pop-up',
-                        style: TextStyle(fontSize: name == null ? 18 : 24, fontWeight: FontWeight.w700),
+                        airtime ? formatNumber(run.number) : name ?? 'Read the name on the pop-up',
+                        style: TextStyle(fontSize: name == null && !airtime ? 18 : 24, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${formatNumber(run.number)} · ${formatCedis(run.amount ?? 0)}',
+                        airtime
+                            ? formatCedis(run.amount ?? 0)
+                            : '${formatNumber(run.number)} · ${formatCedis(run.amount ?? 0)}',
                         style: const TextStyle(fontSize: 14),
                       ),
                     ],
@@ -315,7 +322,11 @@ class _HandoffCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        balance ? 'Changed your mind? Cancel now.' : 'Wrong name? Cancel now. No money moves.',
+                        balance
+                            ? 'Changed your mind? Cancel now.'
+                            : airtime
+                            ? 'Wrong number or amount? Cancel now. No money moves.'
+                            : 'Wrong name? Cancel now. No money moves.',
                         style: const TextStyle(fontSize: 13, height: 1.4),
                       ),
                     ),

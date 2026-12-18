@@ -68,7 +68,7 @@ class Report {
   final int cashOut;
   final int cashOutCount;
 
-  /// Cash-ins and cash-outs in any state.
+  /// Cash-ins, cash-outs and airtime sales in any state.
   final int total;
   final int done;
   final int failed;
@@ -106,7 +106,7 @@ class Report {
         cashIn += amount;
         cashInCount++;
         days[key] = (i + amount, o);
-      } else {
+      } else if (t.type == TxnType.cashOut) {
         cashOut += amount;
         cashOutCount++;
         days[key] = (i, o + amount);

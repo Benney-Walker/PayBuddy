@@ -13,7 +13,7 @@ agent SIM:
 
 ```json
 {
-  "id": "cash_in",            // cash_in, cash_out or balance
+  "id": "cash_in",            // cash_in, cash_out, airtime or balance
   "name": "Cash-in",
   "version": 2,
   "updated": "2026-12-18",
@@ -38,6 +38,7 @@ agent SIM:
 | Key | Meaning |
 |-----|---------|
 | `label` | Shown in the running overlay. |
+| `dial` | The code to dial. It may contain `{number}` and `{amount}`, like airtime's `*171*22*{amount}*{number}#`. |
 | `reply` | What to send on this screen: a fixed menu number (`"3"`), `{number}` (the customer number, `0241234567`) or `{amount}` (`200` or `200.50`). |
 | `expect` | A safety check, not a search: text that must be on the screen before the reply is sent (case and spacing are ignored). If it isn't, the app presses Cancel and stops, so a number is never typed into the wrong menu. An empty list means no check. |
 | `pause` | Stop sending. The app shows the customer name and the agent types the PIN. This must be the **last** step, there must be exactly one, and it needs `expect`. |
@@ -57,5 +58,11 @@ Status: cash-in, cash-out and balance check all come from real `*171#`
 screenshots. Cash-out is `2` > `1` > number > number again > "Amount" > PIN.
 Balance check is `7` (My Wallet) > `1` (Check Balance) > "Fee is GHS 0.00. Enter
 MM PIN". The result reads "Current Balance: GHS 4,776.03, Available Balance: GHS
-4,776.03", and the **current** balance becomes the float on Home. Airtime
-isn't built yet.
+4,776.03", and the **current** balance becomes the float on Home.
+
+Airtime has no menus. The whole request is one code,
+`*171*22*{amount}*{number}#` (for example `*171*22*5*0248704080#`), so its only
+step is the PIN hand-off at "Send GHS 5 Airtime to 233… Enter MM PIN". The
+result reads "Airtime payment made for GHS 1.00 to 233… TransactionID: 96359700231".
+A USSD code can't contain a decimal point, so the form only allows whole cedis
+for airtime.

@@ -59,7 +59,7 @@ app is called PayBuddy).
 | 7 | Page 5 Result | Success / failed / not confirmed (Needs check) with It went through / It failed |
 | 8 | Page 6 History | Search, chips, day groups with totals, filter sheet, detail with raw message, Copy ID, Repeat |
 | 9 | Page 8 Settings | SIM, permissions, flow scripts (view only; fixed in the app), wait time, MTN prefixes, CSV export, delete history, theme. **No app lock** |
-| 10 | Real menu texts | Fixed reply sequences from Ben's screenshots: cash-in, cash-out and balance done (2026-12-18); airtime to come |
+| 10 | Real menu texts | Fixed reply sequences from Ben's screenshots: cash-in, cash-out, balance and airtime done (2026-12-18) |
 | M11 | Page 7 Reports | Period toggle, totals, daily chart (built while waiting for the *171# screenshots) |
 
 ## Agreed rules

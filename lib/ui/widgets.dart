@@ -122,6 +122,7 @@ class PageTitle extends StatelessWidget {
   return switch (t) {
     TxnType.cashIn => (icon: Icons.south, sym: '↓', bg: c.inBg, fg: c.inFg),
     TxnType.cashOut => (icon: Icons.north, sym: '↑', bg: c.outBg, fg: c.outFg),
+    TxnType.airtime => (icon: Icons.phone_android, sym: 'A', bg: c.tint, fg: c.accentText),
     TxnType.balance => (icon: Icons.account_balance_wallet_outlined, sym: '₵', bg: c.balBg, fg: c.balFg),
   };
 }
@@ -144,7 +145,11 @@ class TxnRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = typeLook(context, r.type);
     final c = context.c;
-    final name = r.type == TxnType.balance ? 'Balance check' : (r.customerName ?? 'Unknown');
+    final name = switch (r.type) {
+      TxnType.balance => 'Balance check',
+      TxnType.airtime => 'Airtime ${formatNumber(r.number)}',
+      _ => r.customerName ?? 'Unknown',
+    };
     final meta = r.type == TxnType.balance
         ? '${r.simLabel.split(' · ').first} · ${timeOf(r.createdAt)}'
         : '${r.type.label} · ${maskNumber(r.number)} · ${timeOf(r.createdAt)}';

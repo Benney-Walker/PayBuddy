@@ -67,8 +67,12 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
-    final overFloat = _type == TxnType.cashIn && amount != null && cashInExceedsFloat(amount, float);
-    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat;
+    // Cash-in and airtime are paid from the float.
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime;
+    final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
+    // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
+    final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
+    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole;
 
     Widget? numberNote;
     if (number.length >= 3 && numCheck == NumberCheck.otherPrefix) {
@@ -92,7 +96,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
     }
 
     Widget? amountNote;
-    if (overFloat) {
+    if (notWhole) {
+      amountNote = Text('Airtime is sent in whole cedis, like 5 or 10.', style: TextStyle(fontSize: 13, color: c.err));
+    } else if (overFloat) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -107,12 +113,12 @@ class _TxnFormPageState extends State<TxnFormPage> {
         ],
       );
     } else if (amount != null && float != null) {
-      final after = _type == TxnType.cashIn ? float - amount : float + amount;
+      final after = fromFloat ? float - amount : float + amount;
       amountNote = Text('Float after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
-    final amtBorder = overFloat ? c.err : null;
+    final amtBorder = overFloat || notWhole ? c.err : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -128,6 +134,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 segments: const [
                   ButtonSegment(value: TxnType.cashIn, label: Text('Cash-in')),
                   ButtonSegment(value: TxnType.cashOut, label: Text('Cash-out')),
+                  ButtonSegment(value: TxnType.airtime, label: Text('Airtime')),
                 ],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() => _type = s.first),
