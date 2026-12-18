@@ -31,20 +31,35 @@ class _TxnFormPageState extends State<TxnFormPage> {
   List<KnownNumber> _known = const [];
   int _lookup = 0;
 
+  final _numberFocus = FocusNode();
+  final _amountFocus = FocusNode();
+  late int _digits = _digitCount();
+
   @override
   void initState() {
     super.initState();
     _number.addListener(() {
       setState(() {});
       _findKnown();
+      // Once the 10th digit is typed, move on to Amount so the agent
+      // doesn't have to tap it.
+      final was = _digits;
+      _digits = _digitCount();
+      if (was < 10 && _digits == 10 && _numberFocus.hasFocus) {
+        _amountFocus.requestFocus();
+      }
     });
     _amount.addListener(() => setState(() {}));
   }
+
+  int _digitCount() => normalizeNumber(_number.text).length;
 
   @override
   void dispose() {
     _number.dispose();
     _amount.dispose();
+    _numberFocus.dispose();
+    _amountFocus.dispose();
     super.dispose();
   }
 
@@ -66,11 +81,15 @@ class _TxnFormPageState extends State<TxnFormPage> {
   void _useKnown(KnownNumber k) {
     _number.text = formatNumber(k.number);
     _number.selection = TextSelection.collapsed(offset: _number.text.length);
+    _amountFocus.requestFocus();
   }
 
   Future<void> _pickContact() async {
     final c = await context.read<AppState>().phone.pickContact();
-    if (c != null) _number.text = formatNumber(normalizeNumber(c.number));
+    if (c != null && mounted) {
+      _number.text = formatNumber(normalizeNumber(c.number));
+      _amountFocus.requestFocus();
+    }
   }
 
   Future<void> _confirm(String number, int amount) async {
@@ -118,8 +137,6 @@ class _TxnFormPageState extends State<TxnFormPage> {
           Text('MTN number', style: TextStyle(fontSize: 13, color: c.ok)),
         ],
       );
-    } else if (number.length > 10) {
-      numberNote = Text('A mobile number has 10 digits.', style: TextStyle(fontSize: 13, color: c.err));
     }
 
     Widget? amountNote;
@@ -151,98 +168,105 @@ class _TxnFormPageState extends State<TxnFormPage> {
       appBar: AppBar(
         title: const Text('New transaction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
       ),
+      // The Column sits above the keyboard (the Scaffold shrinks the body
+      // when it opens), so Continue stays visible and tappable while typing.
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<TxnType>(
-                segments: const [
-                  ButtonSegment(value: TxnType.cashIn, label: Text('Cash-in')),
-                  ButtonSegment(value: TxnType.cashOut, label: Text('Cash-out')),
-                  ButtonSegment(value: TxnType.airtime, label: Text('Airtime')),
-                  ButtonSegment(value: TxnType.toAgent, label: Text('To agent')),
-                ],
-                selected: {_type},
-                onSelectionChanged: (s) => setState(() => _type = s.first),
-                style: SegmentedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  selectedBackgroundColor: c.tint,
-                  selectedForegroundColor: c.text,
-                  foregroundColor: c.text,
-                  side: BorderSide(color: c.outline),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                _type == TxnType.toAgent ? 'Agent number' : 'Customer number',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                key: const Key('number'),
-                controller: _number,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
-                decoration: _fieldDecoration(c, numBorder).copyWith(
-                  hintText: '024 123 4567',
-                  suffixIcon: IconButton(
-                    tooltip: 'Pick from contacts',
-                    onPressed: _pickContact,
-                    icon: const Icon(Icons.contacts_outlined),
-                  ),
-                ),
-              ),
-              if (_known.isNotEmpty) ...[const SizedBox(height: 8), _KnownList(known: _known, onTap: _useKnown)],
-              if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
-              const SizedBox(height: 22),
-              const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              TextField(
-                key: const Key('amount'),
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-                decoration: _fieldDecoration(c, amtBorder).copyWith(
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 8),
-                    child: Text(
-                      'GH₵',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.muted),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TypeTabs(selected: _type, onPick: (t) => setState(() => _type = t)),
+                    const SizedBox(height: 22),
+                    Text(
+                      _type == TxnType.toAgent ? 'Agent number' : 'Customer number',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                     ),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                  hintText: '0.00',
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  for (final chip in const [50, 100, 200, 500]) ...[
-                    if (chip != 50) const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _amount.text = '$chip',
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      key: const Key('number'),
+                      controller: _number,
+                      focusNode: _numberFocus,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => _amountFocus.requestFocus(),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), const _MaxDigits(10)],
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
+                      decoration: _fieldDecoration(c, numBorder).copyWith(
+                        hintText: '024 123 4567',
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick from contacts',
+                          onPressed: _pickContact,
+                          icon: const Icon(Icons.contacts_outlined),
                         ),
-                        child: Text('$chip'),
                       ),
                     ),
+                    if (_known.isNotEmpty) ...[const SizedBox(height: 8), _KnownList(known: _known, onTap: _useKnown)],
+                    if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
+                    const SizedBox(height: 22),
+                    const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      key: const Key('amount'),
+                      controller: _amount,
+                      focusNode: _amountFocus,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      // The keyboard's tick key works as Continue.
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (canContinue) _confirm(number, amount);
+                      },
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                      decoration: _fieldDecoration(c, amtBorder).copyWith(
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.only(left: 16, right: 8),
+                          child: Text(
+                            'GH₵',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.muted),
+                          ),
+                        ),
+                        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                        hintText: '0.00',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final chip in const [50, 100, 200, 500]) ...[
+                          if (chip != 50) const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _amount.text = '$chip',
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              child: Text('$chip'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
                   ],
-                ],
+                ),
               ),
-              if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
-              const SizedBox(height: 32),
-              BigButton('Continue', onPressed: canContinue ? () => _confirm(number, amount) : null),
-            ],
-          ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                border: Border(top: BorderSide(color: c.line)),
+              ),
+              child: BigButton('Continue', onPressed: canContinue ? () => _confirm(number, amount) : null),
+            ),
+          ],
         ),
       ),
     );
@@ -259,6 +283,83 @@ class _TxnFormPageState extends State<TxnFormPage> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: border ?? c.selBorder, width: 2),
+      ),
+    );
+  }
+}
+
+/// Keeps the number field to [max] digits (spaces don't count, so the
+/// formatted "024 123 4567" still fits).
+class _MaxDigits extends TextInputFormatter {
+  const _MaxDigits(this.max);
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').length;
+    return digits > max ? oldValue : newValue;
+  }
+}
+
+/// Option B: one row of four tiles, icon above the label, so every label fits.
+class _TypeTabs extends StatelessWidget {
+  const _TypeTabs({required this.selected, required this.onPick});
+  final TxnType selected;
+  final ValueChanged<TxnType> onPick;
+
+  static const _types = [TxnType.cashIn, TxnType.cashOut, TxnType.airtime, TxnType.toAgent];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        for (final t in _types) ...[
+          if (t != _types.first) const SizedBox(width: 6),
+          Expanded(child: _tile(context, c, t)),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context, AppColors c, TxnType t) {
+    final on = t == selected;
+    final look = typeLook(context, t);
+    return Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+        key: Key('type-${t.id}'),
+        color: on ? c.tint : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: on ? c.selBorder : c.outline, width: on ? 2 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onPick(t),
+          child: SizedBox(
+            height: 64,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(look.icon, size: 22, color: look.fg),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      t.label,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: c.text),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
