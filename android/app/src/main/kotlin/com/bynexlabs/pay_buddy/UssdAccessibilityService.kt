@@ -19,6 +19,9 @@ class UssdAccessibilityService : AccessibilityService() {
 
     private var lastText: String? = null
 
+    /** The input box of the last pop-up read, so reply() needn't look again. */
+    private var lastInput: AccessibilityNodeInfo? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -42,6 +45,7 @@ class UssdAccessibilityService : AccessibilityService() {
                 // pop-up is going away.
                 if (event.className?.toString()?.contains("Button") == true) {
                     lastText = null
+                    lastInput = null
                     UssdBridge.emitClosed()
                 }
             }
@@ -53,23 +57,28 @@ class UssdAccessibilityService : AccessibilityService() {
     private fun readDialog(source: AccessibilityNodeInfo?) {
         val root = rootInActiveWindow ?: source ?: return
         if (!isTelephonyPackage(root.packageName?.toString() ?: "")) return
-        val text = messageText(root) ?: return
+        // Every node read is a call into the phone app, so the pop-up is
+        // walked once per event and its input box kept for reply().
+        val scan = scan(root)
+        val text = scan.text ?: return
         if (isProgressText(text)) return
         if (text == lastText) return
         lastText = text
-        UssdBridge.emitScreen(text, findInput(root) != null)
+        lastInput = scan.input
+        UssdBridge.emitScreen(text, scan.input != null)
     }
 
     /** Types [answer] in the pop-up's box and presses Send. */
     fun reply(answer: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val input = findInput(root) ?: return false
+        val input = lastInput?.takeIf { it.refresh() && it.isEditable } ?: findInput(root) ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, answer)
         }
         if (!input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return false
         val send = findButton(root, "android:id/button1", SEND_WORDS) ?: return false
         lastText = null
+        lastInput = null
         return send.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
@@ -81,27 +90,38 @@ class UssdAccessibilityService : AccessibilityService() {
                 ?: findButton(it, "android:id/button1", OK_WORDS)
         }
         lastText = null
+        lastInput = null
         if (button == null || !button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             performGlobalAction(GLOBAL_ACTION_BACK)
         }
     }
 
-    private fun messageText(root: AccessibilityNodeInfo): String? {
-        root.findAccessibilityNodeInfosByViewId("android:id/message").firstOrNull()?.text?.let {
-            if (it.isNotBlank()) return it.toString().trim()
-        }
-        // Some phones draw their own dialog: join its text views, but never
-        // an input box (that could hold the PIN) or a button.
-        val parts = mutableListOf<String>()
-        collectText(root, parts)
-        return parts.joinToString("\n").trim().ifEmpty { null }
-    }
+    private class Scan(val text: String?, val input: AccessibilityNodeInfo?)
 
-    private fun collectText(node: AccessibilityNodeInfo, out: MutableList<String>) {
-        val cls = node.className?.toString() ?: ""
-        if (node.isEditable || cls.contains("EditText") || cls.contains("Button")) return
-        if (cls.contains("TextView")) node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
-        for (i in 0 until node.childCount) node.getChild(i)?.let { collectText(it, out) }
+    /** The pop-up's message and its input box, from a single walk. */
+    private fun scan(root: AccessibilityNodeInfo): Scan {
+        // Standard dialogs name their message: then the walk only looks for
+        // the box. Phones that draw their own dialog get their text views
+        // joined, never an input box (that could hold the PIN) or a button.
+        val message = root.findAccessibilityNodeInfosByViewId("android:id/message").firstOrNull()
+            ?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        val parts = mutableListOf<String>()
+        var input: AccessibilityNodeInfo? = null
+        fun walk(node: AccessibilityNodeInfo) {
+            if (message != null && input != null) return
+            val cls = node.className?.toString() ?: ""
+            if (node.isEditable || cls.contains("EditText")) {
+                if (input == null) input = node
+                return
+            }
+            if (cls.contains("Button")) return
+            if (message == null && cls.contains("TextView")) {
+                node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(parts::add)
+            }
+            for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
+        }
+        walk(root)
+        return Scan(message ?: parts.joinToString("\n").trim().ifEmpty { null }, input)
     }
 
     private fun findInput(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {

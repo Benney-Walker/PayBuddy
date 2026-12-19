@@ -115,6 +115,7 @@ class UssdEngine {
   StreamSubscription<UssdScreen>? _sub;
   Timer? _timer;
   int _next = 0; // index into script.steps of the step we wait for
+  bool _answered = false; // a reply was typed in this session
   String _lastText = '';
   String? _name;
   String _handoffText = '';
@@ -173,6 +174,13 @@ class UssdEngine {
     if (isProgressText(screen.text)) return;
     _lastText = screen.text;
 
+    if (!_answered && !screenMatches(screen.text, script.steps[_next].expect)) {
+      // A short-cut dial code (e.g. *171*3*1#) lets the network skip the
+      // first menus, so the first screen may be a later step. Only the
+      // first screen may skip ahead, and only to a step it matches.
+      final later = script.steps.indexWhere((s) => screenMatches(screen.text, s.expect), _next + 1);
+      if (later > 0) _next = later;
+    }
     final step = script.steps[_next];
     final stepNo = _next + 1;
     if (!screenMatches(screen.text, step.expect)) {
@@ -207,6 +215,7 @@ class UssdEngine {
     // Move on before awaiting: the next menu can arrive before reply()
     // returns.
     _next++;
+    _answered = true;
     final sent = await driver.reply(answer);
     if (!sent && !_done.isCompleted) {
       await driver.dismiss();

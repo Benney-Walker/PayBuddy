@@ -197,4 +197,27 @@ void main() {
     final end = await run as EngineFinished;
     expect(end.message, contains('96359700231'));
   });
+
+  test('a short-cut dial code can skip the first menus', () async {
+    final script = load('cash_in');
+    final fast = FlowScript.parse(
+      File('assets/flows/cash_in.json').readAsStringSync().replaceFirst('"dial": "*171#"', '"dial": "*171*3*1#"'),
+    );
+    expect(fast.steps.length, script.steps.length);
+    final d = FakeDriver(askNumber, [repeatNumber, askAmount, askPin]);
+    final e = UssdEngine(script: fast, driver: d, values: values);
+    e.run();
+    await pumpEventQueue();
+    expect(d.dialled, '*171*3*1#');
+    expect(d.replies, ['0595667189', '0595667189', '1']);
+    expect(e.state, isA<EngineHandoff>());
+  });
+
+  test('only the first screen may skip ahead', () async {
+    // After the main menu, a screen for a later step is still a wrong screen.
+    final d = FakeDriver(mainMenu, [askNumber]);
+    final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
+    expect(await e.run(), isA<EngineStopped>());
+    expect(d.replies, ['3']);
+  });
 }
