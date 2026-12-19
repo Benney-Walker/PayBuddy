@@ -247,4 +247,31 @@ void main() {
     await pumpEventQueue();
     expect(d.plan, isEmpty);
   });
+
+  test('Cancel on the PIN pop-up stops the run as cancelled', () async {
+    final d = FakeDriver(mainMenu, cashInScreens);
+    final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
+    final run = e.run();
+    await pumpEventQueue();
+    expect(e.state, isA<EngineHandoff>());
+    d.show(const UssdScreen.closed(cancelled: true));
+    final end = await run as EngineStopped;
+    expect(end.byAgent, isTrue);
+    expect(d.ended, isTrue);
+  });
+
+  test('no final message within the result timeout ends as needs-check', () {
+    fakeAsync((fa) {
+      final d = FakeDriver(mainMenu, cashInScreens);
+      final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
+      EngineState? end;
+      e.run().then((s) => end = s);
+      fa.flushMicrotasks();
+      d.show(const UssdScreen.closed());
+      fa.flushMicrotasks();
+      expect(e.state, isA<EngineAwaitingResult>());
+      fa.elapse(const Duration(seconds: 61));
+      expect((end as EngineFinished).message, '');
+    });
+  });
 }

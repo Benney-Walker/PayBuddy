@@ -68,7 +68,7 @@ class FakeUssd implements UssdDriver {
   bool ended = false;
 
   void show(String text, {bool input = true}) => _c.add(UssdScreen(text: text, hasInput: input));
-  void closed() => _c.add(const UssdScreen.closed());
+  void closed({bool cancelled = false}) => _c.add(UssdScreen.closed(cancelled: cancelled));
 
   @override
   Stream<UssdScreen> get screens => _c.stream;

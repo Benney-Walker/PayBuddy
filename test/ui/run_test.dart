@@ -159,6 +159,52 @@ void main() {
     expect((await t.runAsync(() => app.repo.list()))!, isEmpty);
   });
 
+  testWidgets("Cancel on the phone's PIN pop-up goes back to the form, nothing saved", (t) async {
+    final (phone, app) = await startCashIn(t);
+    final d = phone.lastDriver!;
+    await show(t, d, 'MainMenuAgent\n3) Cash In');
+    await show(t, d, 'Cash In\n1) Mobile Money User');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
+    await show(t, d, 'Enter amount');
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin To 233241234567. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
+    await t.runAsync(() async {
+      d.closed(cancelled: true);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('New transaction'), findsOneWidget);
+    expect((await t.runAsync(() => app.repo.list()))!, isEmpty);
+  });
+
+  testWidgets('waiting for the answer can be closed; it is saved as Needs check', (t) async {
+    final (phone, _) = await startCashIn(t);
+    final d = phone.lastDriver!;
+    await show(t, d, 'MainMenuAgent\n3) Cash In');
+    await show(t, d, 'Cash In\n1) Mobile Money User');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
+    await show(t, d, 'Enter amount');
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin To 233241234567. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
+    d.closed();
+    await t.pump();
+    expect(find.text("Waiting for the network's answer…"), findsOneWidget);
+    await t.runAsync(() async {
+      await t.tap(find.text('Close'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Result not confirmed'), findsOneWidget);
+  });
+
   testWidgets('balance check: real MTN screens, PIN hand-off, float updated', (t) async {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;

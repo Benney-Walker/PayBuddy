@@ -46,7 +46,7 @@ class UssdAccessibilityService : AccessibilityService() {
                 if (event.className?.toString()?.contains("Button") == true) {
                     lastText = null
                     lastInput = null
-                    UssdBridge.emitClosed()
+                    UssdBridge.emitClosed(cancelled = isCancelButton(event))
                 }
             }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
@@ -94,6 +94,13 @@ class UssdAccessibilityService : AccessibilityService() {
             return null
         }
         return answer
+    }
+
+    /** The pressed button is the pop-up's Cancel (its label, never the input box). */
+    private fun isCancelButton(event: AccessibilityEvent): Boolean {
+        if (event.source?.viewIdResourceName == "android:id/button2") return true
+        val label = event.text.joinToString(" ").trim()
+        return CANCEL_WORDS.any { it.equals(label, ignoreCase = true) }
     }
 
     /** The USSD pop-up's root: the active window, else the event's own window. */

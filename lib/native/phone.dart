@@ -47,6 +47,7 @@ class NativePhone implements Phone {
 
   late final Stream<UssdScreen> _screens = _events.receiveBroadcastStream().map((e) {
     final m = Map<Object?, Object?>.from(e as Map);
+    if (m['cancelled'] == true) return const UssdScreen.closed(cancelled: true);
     return UssdScreen(
       text: (m['text'] as String?) ?? '',
       hasInput: m['hasInput'] == true,

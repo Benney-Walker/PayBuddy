@@ -322,6 +322,30 @@ class _HandoffCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 const Text('Type your PIN in the pop-up and tap Send.', style: TextStyle(fontSize: 14)),
               ],
+              if (waiting) ...[
+                // Never leave the agent stuck: the network may not answer.
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'No answer? Close and check it in History.',
+                        style: TextStyle(fontSize: 13, height: 1.4),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: run.cancel,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ink,
+                        side: const BorderSide(color: ink, width: 1.5),
+                        minimumSize: const Size(0, 44),
+                      ),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ],
               if (!waiting) ...[
                 const SizedBox(height: 10),
                 Row(

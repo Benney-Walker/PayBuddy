@@ -60,7 +60,8 @@ object UssdBridge : EventChannel.StreamHandler {
             else mapOf("text" to text, "hasInput" to hasInput, "answered" to answered)
         )
 
-    fun emitClosed() = emit(mapOf("text" to "", "hasInput" to false))
+    fun emitClosed(cancelled: Boolean = false) =
+        emit(mapOf("text" to "", "hasInput" to false, "cancelled" to cancelled))
 
     private fun emit(event: Map<String, Any>) {
         main.post { sink?.success(event) }

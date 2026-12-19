@@ -6,11 +6,14 @@ import 'flow_script.dart';
 /// pop-up's message only: the service never reads what is typed in the
 /// input box, so a PIN never reaches the app.
 class UssdScreen {
-  const UssdScreen({required this.text, this.hasInput = false, this.answered});
+  const UssdScreen({required this.text, this.hasInput = false, this.answered}) : cancelled = false;
 
   /// The pop-up went away without a new one (the agent pressed Send or
-  /// Cancel, or the network ended the session).
-  const UssdScreen.closed() : text = '', hasInput = false, answered = null;
+  /// Cancel, or the network ended the session). [cancelled] is true when
+  /// the button pressed was the pop-up's Cancel.
+  const UssdScreen.closed({this.cancelled = false}) : text = '', hasInput = false, answered = null;
+
+  final bool cancelled;
 
   final String text;
   final bool hasInput;
@@ -113,7 +116,12 @@ class UssdEngine {
     required this.values,
     this.stepTimeout = const Duration(seconds: 30),
     this.handoffTimeout = const Duration(minutes: 3),
+    this.resultTimeout = const Duration(seconds: 60),
   });
+
+  /// How long to wait for the network's final message once the agent
+  /// pressed Send on the PIN pop-up.
+  final Duration resultTimeout;
 
   final FlowScript script;
   final UssdDriver driver;
@@ -263,9 +271,14 @@ class UssdEngine {
   void _afterHandoff(UssdScreen screen) {
     if (screen.isClosed) {
       if (_state is EngineHandoff) {
-        // Agent pressed Send (or Cancel). Wait for the network's answer.
+        if (screen.cancelled) {
+          // The agent pressed Cancel on the PIN pop-up: no PIN, no money.
+          _stop('You cancelled at the PIN step. No money moved.', byAgent: true);
+          return;
+        }
+        // Agent pressed Send. Wait for the network's answer.
         _emit(EngineAwaitingResult(customerName: _name));
-        _arm(handoffTimeout);
+        _arm(resultTimeout);
       }
       return;
     }
