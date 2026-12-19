@@ -6,15 +6,30 @@ import 'flow_script.dart';
 /// pop-up's message only: the service never reads what is typed in the
 /// input box, so a PIN never reaches the app.
 class UssdScreen {
-  const UssdScreen({required this.text, this.hasInput = false});
+  const UssdScreen({required this.text, this.hasInput = false, this.answered});
 
   /// The pop-up went away without a new one (the agent pressed Send or
   /// Cancel, or the network ended the session).
-  const UssdScreen.closed() : text = '', hasInput = false;
+  const UssdScreen.closed() : text = '', hasInput = false, answered = null;
 
   final String text;
   final bool hasInput;
+
+  /// What the phone already typed in this pop-up from the [UssdAutoReply]
+  /// plan, or null when nothing was typed.
+  final String? answered;
   bool get isClosed => text.isEmpty;
+}
+
+/// One menu answer the phone may type by itself, the moment a pop-up that
+/// shows every [expect] text appears. Typing on the phone side skips the
+/// trip through Flutter, so menus are answered as fast as they show.
+class UssdAutoReply {
+  const UssdAutoReply(this.expect, this.reply);
+  final List<String> expect;
+  final String reply;
+
+  Map<String, Object> toMap() => {'expect': expect, 'reply': reply};
 }
 
 /// What the engine needs from the phone. The real one talks to the Kotlin
@@ -23,8 +38,9 @@ abstract class UssdDriver {
   /// Every USSD pop-up shown from now on.
   Stream<UssdScreen> get screens;
 
-  /// Dials [code] on the agent SIM.
-  Future<void> dial(String code);
+  /// Dials [code] on the agent SIM. The phone may answer menus from [plan]
+  /// by itself, in order; it never answers past the plan.
+  Future<void> dial(String code, {List<UssdAutoReply> plan = const []});
 
   /// Types [text] in the pop-up's box and presses Send.
   Future<bool> reply(String text);
@@ -135,7 +151,7 @@ class UssdEngine {
       return _done.future;
     }
     try {
-      await driver.dial(code);
+      await driver.dial(code, plan: _plan());
     } catch (e) {
       _stop('The phone could not dial $code: $e');
     }
@@ -152,6 +168,19 @@ class UssdEngine {
     }
     await driver.dismiss();
     _stop('You cancelled.', byAgent: true);
+  }
+
+  /// The menu answers before the pause step, for the phone to type by
+  /// itself. Nothing at or after the pause is ever in it.
+  List<UssdAutoReply> _plan() {
+    final out = <UssdAutoReply>[];
+    for (final s in script.steps) {
+      if (s.pause || s.reply == null) break;
+      final answer = _fill(s.reply!);
+      if (answer.contains('{')) break;
+      out.add(UssdAutoReply(s.expect, answer));
+    }
+    return out;
   }
 
   String _fill(String template) =>
@@ -216,6 +245,14 @@ class UssdEngine {
     // returns.
     _next++;
     _answered = true;
+    // The phone may have typed it already, from the plan.
+    if (screen.answered == answer) return;
+    if (screen.answered != null) {
+      // Never happens with the same plan; stop rather than type twice.
+      await driver.dismiss();
+      _stop('The phone typed an answer the app did not expect.', screenText: screen.text);
+      return;
+    }
     final sent = await driver.reply(answer);
     if (!sent && !_done.isCompleted) {
       await driver.dismiss();

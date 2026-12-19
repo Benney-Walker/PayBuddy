@@ -15,6 +15,7 @@ class FakeDriver implements UssdDriver {
   final _c = StreamController<UssdScreen>.broadcast();
   final replies = <String>[];
   String? dialled;
+  List<UssdAutoReply> plan = const [];
   int dismissed = 0;
 
   @override
@@ -24,8 +25,9 @@ class FakeDriver implements UssdDriver {
   void show(UssdScreen s) => _c.add(s);
 
   @override
-  Future<void> dial(String code) async {
+  Future<void> dial(String code, {List<UssdAutoReply> plan = const []}) async {
     dialled = code;
+    this.plan = plan;
     if (afterDial != null) scheduleMicrotask(() => _c.add(afterDial!));
   }
 

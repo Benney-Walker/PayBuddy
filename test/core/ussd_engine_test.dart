@@ -220,4 +220,31 @@ void main() {
     expect(await e.run(), isA<EngineStopped>());
     expect(d.replies, ['3']);
   });
+
+  test('menus the phone answered from the plan are not typed again', () async {
+    final d = FakeDriver(null);
+    final e = UssdEngine(script: load('cash_in'), driver: d, values: values);
+    e.run();
+    await pumpEventQueue();
+    expect([for (final p in d.plan) p.reply], ['3', '1', '0595667189', '0595667189', '1']);
+
+    UssdScreen typed(UssdScreen s, String a) => UssdScreen(text: s.text, hasInput: true, answered: a);
+    d.show(typed(mainMenu, '3'));
+    d.show(const UssdScreen.closed());
+    d.show(typed(cashInMenu, '1'));
+    d.show(typed(askNumber, '0595667189'));
+    d.show(typed(repeatNumber, '0595667189'));
+    d.show(typed(askAmount, '1'));
+    d.show(askPin);
+    await pumpEventQueue();
+    expect(d.replies, isEmpty);
+    expect((e.state as EngineHandoff).customerName, 'BENJAMIN BENNEY');
+  });
+
+  test('the plan stops before the PIN step', () async {
+    final d = FakeDriver(null);
+    UssdEngine(script: load('airtime'), driver: d, values: values).run();
+    await pumpEventQueue();
+    expect(d.plan, isEmpty);
+  });
 }

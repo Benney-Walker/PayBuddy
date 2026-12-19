@@ -59,7 +59,12 @@ class MainActivity : FlutterActivity() {
                 "dial" -> {
                     val code = call.argument<String>("code")!!
                     val slot = call.argument<Int>("slot")
-                    result.success(dial(code, slot))
+                    val plan = call.argument<List<Map<String, Any?>>>("plan").orEmpty().mapNotNull { m ->
+                        val expect = (m["expect"] as? List<*>)?.filterIsInstance<String>() ?: return@mapNotNull null
+                        val reply = m["reply"] as? String ?: return@mapNotNull null
+                        UssdBridge.AutoReply(expect, reply)
+                    }
+                    result.success(dial(code, slot, plan))
                 }
                 "reply" -> {
                     val service = UssdAccessibilityService.instance
@@ -70,7 +75,7 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "endSession" -> {
-                    UssdBridge.sessionActive = false
+                    UssdBridge.endSession()
                     result.success(null)
                 }
                 "pickContact" -> pickContact(result)
@@ -144,11 +149,11 @@ class MainActivity : FlutterActivity() {
 
     /** Dials a USSD code on the SIM in [slot] (null = phone's default). */
     @SuppressLint("MissingPermission")
-    private fun dial(code: String, slot: Int?): Boolean {
+    private fun dial(code: String, slot: Int?, plan: List<UssdBridge.AutoReply>): Boolean {
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             throw SecurityException("Phone calls permission is off")
         }
-        UssdBridge.sessionActive = true
+        UssdBridge.startSession(plan)
         val uri = Uri.parse("tel:" + Uri.encode(code))
         val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
         val extras = Bundle()

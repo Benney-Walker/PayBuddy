@@ -55,8 +55,7 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun readDialog(source: AccessibilityNodeInfo?) {
-        val root = rootInActiveWindow ?: source ?: return
-        if (!isTelephonyPackage(root.packageName?.toString() ?: "")) return
+        val root = dialogRoot(source) ?: return
         // Every node read is a call into the phone app, so the pop-up is
         // walked once per event and its input box kept for reply().
         val scan = scan(root)
@@ -65,12 +64,49 @@ class UssdAccessibilityService : AccessibilityService() {
         if (text == lastText) return
         lastText = text
         lastInput = scan.input
-        UssdBridge.emitScreen(text, scan.input != null)
+        // Answer from the plan right here: no trip through Flutter.
+        val answered = if (scan.input != null) autoReply(text) else null
+        UssdBridge.emitScreen(text, scan.input != null, answered)
+    }
+
+    /**
+     * Types the plan's next answer when [text] is the screen it expects.
+     * Like the Flutter engine, only the first screen may match a later step
+     * (a short-cut dial code). Returns what was typed, or null.
+     */
+    private fun autoReply(text: String): String? {
+        val plan = UssdBridge.plan
+        var i = UssdBridge.planNext
+        if (i >= plan.size || text == UssdBridge.planAnsweredText) return null
+        val screen = normalize(text)
+        fun matches(step: UssdBridge.AutoReply) = step.expect.all { screen.contains(normalize(it)) }
+        if (!matches(plan[i])) {
+            if (i != 0) return null
+            i = plan.indexOfFirst(::matches)
+            if (i < 0) return null
+        }
+        val answer = plan[i].reply
+        UssdBridge.planNext = i + 1
+        UssdBridge.planAnsweredText = text
+        if (!reply(answer)) {
+            // Leave it to Flutter, which stops the flow.
+            UssdBridge.planNext = plan.size
+            return null
+        }
+        return answer
+    }
+
+    /** The USSD pop-up's root: the active window, else the event's own window. */
+    private fun dialogRoot(source: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        rootInActiveWindow?.let { if (isTelephonyPackage(it.packageName?.toString() ?: "")) return it }
+        var node = source ?: return null
+        while (true) node = node.parent ?: break
+        return node.takeIf { isTelephonyPackage(it.packageName?.toString() ?: "") }
     }
 
     /** Types [answer] in the pop-up's box and presses Send. */
     fun reply(answer: String): Boolean {
-        val root = rootInActiveWindow ?: return false
+        val root = dialogRoot(lastInput) ?: rootInActiveWindow ?: return false
         val input = lastInput?.takeIf { it.refresh() && it.isEditable } ?: findInput(root) ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, answer)
@@ -157,6 +193,8 @@ class UssdAccessibilityService : AccessibilityService() {
             return p == "com.android.phone" || p.contains("telephony") || p.contains("telecom") ||
                 p.contains("ussd") || p.contains("stk") || p.endsWith(".phone")
         }
+
+        fun normalize(s: String): String = s.lowercase().replace(Regex("\\s+"), " ").trim()
 
         fun isProgressText(text: String): Boolean =
             Regex("ussd code running|running ussd|please wait|sending|loading", RegexOption.IGNORE_CASE)

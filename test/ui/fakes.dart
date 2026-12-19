@@ -73,7 +73,7 @@ class FakeUssd implements UssdDriver {
   @override
   Stream<UssdScreen> get screens => _c.stream;
   @override
-  Future<void> dial(String code) async => dialled = code;
+  Future<void> dial(String code, {List<UssdAutoReply> plan = const []}) async => dialled = code;
   @override
   Future<bool> reply(String text) async {
     replies.add(text);

@@ -47,7 +47,11 @@ class NativePhone implements Phone {
 
   late final Stream<UssdScreen> _screens = _events.receiveBroadcastStream().map((e) {
     final m = Map<Object?, Object?>.from(e as Map);
-    return UssdScreen(text: (m['text'] as String?) ?? '', hasInput: m['hasInput'] == true);
+    return UssdScreen(
+      text: (m['text'] as String?) ?? '',
+      hasInput: m['hasInput'] == true,
+      answered: m['answered'] as String?,
+    );
   }).asBroadcastStream();
 
   @override
@@ -113,7 +117,11 @@ class _NativeDriver implements UssdDriver {
   final Stream<UssdScreen> screens;
 
   @override
-  Future<void> dial(String code) => _method.invokeMethod('dial', {'code': code, 'slot': _slot});
+  Future<void> dial(String code, {List<UssdAutoReply> plan = const []}) => _method.invokeMethod('dial', {
+    'code': code,
+    'slot': _slot,
+    'plan': [for (final p in plan) p.toMap()],
+  });
 
   @override
   Future<bool> reply(String text) async => (await _method.invokeMethod<bool>('reply', {'text': text})) ?? false;
