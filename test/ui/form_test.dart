@@ -28,6 +28,13 @@ void main() {
     await tapOn(t, find.text('Continue'));
     expect(find.text('Start'), findsNothing);
     expect(find.byType(RunPage), findsOneWidget);
+    // Cancel the run so no timer is left behind.
+    await t.runAsync(() async {
+      await t.tap(find.text('Cancel'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('New transaction'), findsOneWidget);
   });
 
   testWidgets('other prefix only warns; cash-in over float is blocked', (t) async {
@@ -126,7 +133,14 @@ void main() {
     await t.pump();
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
-    expect(find.text('Confirm cash-in'), findsOneWidget);
+    expect(find.byType(RunPage), findsOneWidget);
+    // Cancel the run so no timer is left behind.
+    await t.runAsync(() async {
+      await t.tap(find.text('Cancel'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('New transaction'), findsOneWidget);
   });
 
   testWidgets('Continue stays above the open keyboard; all four type tiles fit', (t) async {
