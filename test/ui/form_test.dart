@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/ui/form/txn_form_page.dart';
+import 'package:pay_buddy/ui/run/run_page.dart';
 
 import 'fakes.dart';
 
@@ -15,7 +16,7 @@ void main() {
 
   FilledButton cont(WidgetTester t) => t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'));
 
-  testWidgets('MTN number gets a tick; float after is shown; confirm sheet', (t) async {
+  testWidgets('MTN number gets a tick; float after is shown; Continue starts the run', (t) async {
     await openForm(t);
     await t.enterText(find.byKey(const Key('number')), '0241234567');
     await t.pump();
@@ -25,12 +26,8 @@ void main() {
     expect(cont(t).onPressed, isNotNull);
 
     await tapOn(t, find.text('Continue'));
-    expect(find.text('Confirm cash-in'), findsOneWidget);
-    expect(find.text('024 123 4567'), findsWidgets);
-    expect(find.text('GH₵ 200.00'), findsOneWidget);
-    expect(find.text('SIM 1 · MTN'), findsWidgets);
-    await tapOn(t, find.text('Edit'));
-    expect(find.text('Confirm cash-in'), findsNothing);
+    expect(find.text('Start'), findsNothing);
+    expect(find.byType(RunPage), findsOneWidget);
   });
 
   testWidgets('other prefix only warns; cash-in over float is blocked', (t) async {

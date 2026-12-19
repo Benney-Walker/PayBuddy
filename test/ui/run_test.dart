@@ -16,7 +16,6 @@ void main() {
     await t.enterText(find.byKey(const Key('amount')), '200');
     await t.pump();
     await tapOn(t, find.text('Continue'));
-    await tapOn(t, find.text('Start'));
     return (phone, app);
   }
 
@@ -237,7 +236,6 @@ void main() {
     await t.enterText(find.byKey(const Key('amount')), '5');
     await t.pump();
     await tapOn(t, find.text('Continue'));
-    await tapOn(t, find.text('Start'));
     final d = phone.lastDriver!;
     expect(d.dialled, '*171*22*5*0248704080#');
     await show(t, d, 'Send GHS 5 Airtime to 233248704080. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.');
@@ -269,7 +267,6 @@ void main() {
     await t.enterText(find.byKey(const Key('amount')), '100');
     await t.pump();
     await tapOn(t, find.text('Continue'));
-    await tapOn(t, find.text('Start'));
     final d = phone.lastDriver!;
     expect(d.dialled, '*171#');
     await show(

@@ -92,17 +92,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
     }
   }
 
-  Future<void> _confirm(String number, int amount) async {
-    final app = context.read<AppState>();
-    final start = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ConfirmSheet(type: _type, number: number, amount: amount, sim: app.simLabel),
-    );
-    if (start == true && mounted) {
-      await runTransaction(context, _type, number: number, amount: amount, replaceRoute: true);
-    }
-  }
+  /// Continue starts the run straight away (agents asked for no second
+  /// "Start" tap). The agent still checks the name before the PIN.
+  Future<void> _confirm(String number, int amount) =>
+      runTransaction(context, _type, number: number, amount: amount, replaceRoute: true);
 
   @override
   Widget build(BuildContext context) {
@@ -387,102 +380,6 @@ class _Note extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _ConfirmSheet extends StatelessWidget {
-  const _ConfirmSheet({required this.type, required this.number, required this.amount, required this.sim});
-  final TxnType type;
-  final String number;
-  final int amount;
-  final String sim;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    Widget row(String k, Widget v, {bool last = false}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        border: last ? null : Border(bottom: BorderSide(color: c.line)),
-      ),
-      child: Row(
-        children: [
-          Text(k, style: TextStyle(fontSize: 14, color: c.muted)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Align(alignment: Alignment.centerRight, child: v),
-          ),
-        ],
-      ),
-    );
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Confirm ${type.label.toLowerCase()}',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
-              child: Column(
-                children: [
-                  row(
-                    'Customer',
-                    Text(formatNumber(number), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  ),
-                  row(
-                    'Amount',
-                    Text(formatCedis(amount), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                  ),
-                  row(
-                    'Dial from',
-                    Text(sim, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                    last: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(12)),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 18),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'The app dials *171# and fills the menus. It stops at the customer name so you can check it and type your PIN.',
-                      style: TextStyle(fontSize: 14, height: 1.45),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Edit')),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start')),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Numbers used before that match what was typed; tap one to use it.
