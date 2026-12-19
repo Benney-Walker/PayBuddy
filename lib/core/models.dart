@@ -4,10 +4,6 @@ enum TxnType {
   cashOut('cash_out', 'Cash-out'),
   airtime('airtime', 'Airtime'),
   toAgent('to_agent', 'To agent'),
-
-  /// Another agent paid this agent. Seen only in MobileMoney SMS: the app
-  /// never runs it, so it has no flow script.
-  fromAgent('from_agent', 'From agent'),
   balance('balance', 'Balance check');
 
   const TxnType(this.id, this.label);
@@ -15,9 +11,6 @@ enum TxnType {
   /// Also the id of the flow script that runs it.
   final String id;
   final String label;
-
-  /// Types the app runs over USSD (each has a flow script).
-  static List<TxnType> get runnable => values.where((t) => t != fromAgent).toList();
 
   static TxnType fromId(String id) => values.firstWhere((t) => t.id == id, orElse: () => TxnType.cashIn);
 }
@@ -81,7 +74,7 @@ class TxnRecord {
   /// Why it failed or stopped, in the app's words.
   final String? note;
 
-  TxnRecord copyWith({TxnStatus? status, String? note, int? id, int? balanceAfter, String? txnId}) => TxnRecord(
+  TxnRecord copyWith({TxnStatus? status, String? note, int? id, int? balanceAfter}) => TxnRecord(
     id: id ?? this.id,
     type: type,
     status: status ?? this.status,
@@ -89,7 +82,7 @@ class TxnRecord {
     number: number,
     customerName: customerName,
     amount: amount,
-    txnId: txnId ?? this.txnId,
+    txnId: txnId,
     balanceAfter: balanceAfter ?? this.balanceAfter,
     simLabel: simLabel,
     rawMessage: rawMessage,

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/app.dart';
 import 'package:pay_buddy/core/flow_repository.dart';
 import 'package:pay_buddy/core/models.dart';
-import 'package:pay_buddy/core/momo_sms.dart';
 import 'package:pay_buddy/core/settings_store.dart';
 import 'package:pay_buddy/core/txn_repository.dart';
 import 'package:pay_buddy/core/ussd_engine.dart';
@@ -45,19 +44,6 @@ class FakePhone implements Phone {
   Future<({String number, String? name})?> pickContact() async => contact;
   @override
   UssdDriver driverFor(int? slot) => lastDriver = FakeUssd(slot);
-
-  bool sms = false;
-  final inbox = <SmsMessage>[];
-  final smsArrived = StreamController<void>.broadcast();
-  @override
-  Future<bool> hasSmsPermission() async => sms;
-  @override
-  Future<bool> requestSmsPermission() async => sms = grantOnRequest;
-  @override
-  Future<List<SmsMessage>> readMomoSms(DateTime since) async =>
-      inbox.where((m) => m.at.isAfter(since)).toList()..sort((a, b) => a.at.compareTo(b.at));
-  @override
-  Stream<void> get momoSmsArrived => smsArrived.stream;
 
   final saved = <String, String>{};
   final shared = <String, String>{};

@@ -30,8 +30,8 @@ class FlowListPage extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  for (final t in TxnType.runnable) ...[
-                    if (t != TxnType.runnable.first) const Divider(),
+                  for (final t in TxnType.values) ...[
+                    if (t != TxnType.values.first) const Divider(),
                     ListTile(
                       minTileHeight: 64,
                       title: Text('${t.label} flow', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -44,7 +44,7 @@ class FlowListPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            if (TxnType.runnable.any((t) => app.flows.forType(t).placeholder))
+            if (TxnType.values.any((t) => app.flows.forType(t).placeholder))
               const InfoNote(
                 'Menu texts marked "Example" are guesses. They must be checked against a real *171# session before agents use them.',
                 icon: Icons.warning_amber_rounded,

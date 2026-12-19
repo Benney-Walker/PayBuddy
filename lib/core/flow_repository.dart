@@ -13,7 +13,7 @@ class FlowRepository {
   final Map<String, FlowScript> _builtIn = {};
 
   Future<void> load() async {
-    for (final t in TxnType.runnable) {
+    for (final t in TxnType.values) {
       _builtIn[t.id] = FlowScript.parse(await _bundle.loadString('assets/flows/${t.id}.json'));
     }
   }

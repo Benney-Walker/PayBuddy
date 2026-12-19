@@ -97,7 +97,6 @@ class TxnRun extends ChangeNotifier {
         ),
       );
     }
-    app.runEnded();
     notifyListeners();
     if (!saved.isCompleted) saved.complete();
   }

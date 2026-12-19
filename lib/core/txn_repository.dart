@@ -65,11 +65,6 @@ class TxnRepository {
 
   Future<void> update(TxnRecord r) => _db.update(_table, r.toMap(), where: 'id = ?', whereArgs: [r.id]);
 
-  Future<TxnRecord?> byTxnId(String txnId) async {
-    final rows = await _db.query(_table, where: 'txn_id = ?', whereArgs: [txnId], limit: 1);
-    return rows.isEmpty ? null : TxnRecord.fromMap(rows.first);
-  }
-
   Future<TxnRecord?> byId(int id) async {
     final rows = await _db.query(_table, where: 'id = ?', whereArgs: [id]);
     return rows.isEmpty ? null : TxnRecord.fromMap(rows.first);

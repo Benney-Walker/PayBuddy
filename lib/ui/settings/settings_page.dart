@@ -48,7 +48,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
 
-    final flowCount = TxnType.runnable.length;
+    final flowCount = TxnType.values.length;
     final themeLabel = switch (app.themeMode) {
       ThemeMode.system => 'Phone setting',
       ThemeMode.light => 'Light',
@@ -83,15 +83,6 @@ class SettingsPage extends StatelessWidget {
                 app.callPermission ? 'On' : 'Off',
                 ok: app.callPermission,
                 onTap: app.phone.openAppSettings,
-              ),
-              _Item(
-                'Read MobileMoney SMS',
-                app.smsPermission ? 'On' : 'Off',
-                ok: app.smsPermission,
-                onTap: () async {
-                  // Once refused for good, Android only allows it from app settings.
-                  if (app.smsPermission || !await app.requestSmsPermission()) await app.phone.openAppSettings();
-                },
               ),
             ]),
             section('Transactions', [
