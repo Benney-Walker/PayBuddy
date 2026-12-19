@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayBuddy Privacy Policy</title>
+<meta name="description" content="How the PayBuddy app handles your information.">
+<style>
+  :root { --ink:#1C1B17; --muted:#55524A; --line:#E6E3DA; --bg:#FFFFFF; --soft:#F6F5F1; --yellow:#FFCB05; --amber:#7A5C00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#F1EFE8; --muted:#BDB9AE; --line:#34322C; --bg:#141412; --soft:#1D1C19; --amber:#FFCB05; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; }
+  header { background:var(--yellow); color:#1C1B17; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 22px; }
+  header .wrap { padding-top: 36px; padding-bottom: 32px; }
+  .brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:20px; }
+  .brand svg { width:44px; height:44px; border-radius:30%; flex:none; }
+  h1 { font-size: 34px; line-height:1.2; margin: 18px 0 6px; letter-spacing:-0.01em; }
+  header p { margin:0; color:#3A372F; }
+  main { padding: 28px 0 56px; }
+  h2 { font-size: 22px; line-height:1.3; margin: 40px 0 10px; }
+  h3 { font-size: 18px; margin: 24px 0 6px; }
+  p, li { color: var(--ink); }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .summary { background: var(--soft); border:1px solid var(--line); border-radius: 16px; padding: 18px 22px; }
+  .summary ul { margin: 8px 0 0; }
+  table { width:100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
+  th, td { text-align:left; vertical-align: top; padding: 10px 12px; border-bottom:1px solid var(--line); }
+  th { font-weight:600; background: var(--soft); }
+  .table-box { overflow-x:auto; }
+  a { color: var(--amber); }
+  footer { border-top:1px solid var(--line); color: var(--muted); font-size: 14px; padding: 22px 0 40px; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="18 18 72 72" aria-hidden="true">
+        <rect x="18" y="18" width="72" height="72" fill="#FFCB05"/>
+        <rect x="36" y="28" width="30" height="50" rx="6" fill="#1C1B17"/>
+        <rect x="40" y="33" width="22" height="10" rx="2" fill="#FFCB05"/>
+        <g fill="#FFCB05"><circle cx="44" cy="50" r="2.4"/><circle cx="51" cy="50" r="2.4"/><circle cx="58" cy="50" r="2.4"/><circle cx="44" cy="57" r="2.4"/><circle cx="51" cy="57" r="2.4"/><circle cx="58" cy="57" r="2.4"/><circle cx="44" cy="64" r="2.4"/><circle cx="51" cy="64" r="2.4"/><circle cx="58" cy="64" r="2.4"/><circle cx="44" cy="71" r="2.4"/><circle cx="51" cy="71" r="2.4"/></g>
+        <circle cx="67" cy="70" r="11.5" fill="#1E7F45" stroke="#FFCB05" stroke-width="3"/>
+        <path d="M61.8 70.3 L65.6 74 L72.4 66.8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      PayBuddy
+    </div>
+    <h1>Privacy Policy</h1>
+    <p>Effective date: 19 December 2026</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <p>This policy explains how the PayBuddy Android app ("PayBuddy", "the app") handles information. PayBuddy is made by <strong>[DEVELOPER NAME]</strong> ("we", "us"). It helps mobile money agents run cash-in, cash-out and balance-check menus on their phone faster.</p>
+
+  <div class="summary">
+    <strong>The short version</strong>
+    <ul>
+      <li>Everything PayBuddy records stays on your phone. We have no servers, and the app does not send your data to us or to anyone else.</li>
+      <li>PayBuddy never types, reads or saves your mobile money PIN. You always enter it yourself.</li>
+      <li>The app uses Android's Accessibility Service only to read the USSD menus from your phone app and fill in the options while a transaction you started is running.</li>
+      <li>There are no ads, no analytics, no tracking and no account to create.</li>
+    </ul>
+  </div>
+
+  <h2>1. What the app does</h2>
+  <p>You choose a transaction type and enter a customer's phone number and an amount. PayBuddy then dials the mobile money USSD code (for example <strong>*171#</strong>) on the SIM you chose and fills in the menu steps for you. It stops when the network shows the customer's name, so you can check that the name is right. You then type your PIN in the phone's own USSD box and finish the transaction yourself. Afterwards, PayBuddy reads the network's reply and saves a record of the transaction on your phone.</p>
+
+  <h2>2. Information the app handles</h2>
+  <div class="table-box">
+  <table>
+    <thead><tr><th>Information</th><th>Why</th><th>Where it is kept</th></tr></thead>
+    <tbody>
+      <tr><td>Customer phone numbers and transaction amounts that you enter</td><td>To fill in the USSD menu and to keep your transaction history</td><td>On your phone only</td></tr>
+      <tr><td>Customer names, transaction IDs and balances shown by the network, plus the network's full reply message</td><td>So you can check the customer's name, see the result and look back at past transactions</td><td>On your phone only</td></tr>
+      <tr><td>Date, time, type and status of each transaction, and any note you add</td><td>Transaction history and day totals</td><td>On your phone only</td></tr>
+      <tr><td>The list of SIM cards in your phone and their carrier names</td><td>So you can choose which SIM to dial from</td><td>The SIM you chose is saved in the app's settings on your phone</td></tr>
+      <tr><td>One contact's phone number, if you use the contact picker</td><td>To fill in the customer number for you</td><td>The app only gets the single number you pick. It cannot see the rest of your contacts.</td></tr>
+      <tr><td>App settings (theme, timeout, number prefixes)</td><td>So the app works the way you set it up</td><td>On your phone only</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>We do <strong>not</strong> collect your mobile money PIN, your location, your SMS messages, your call history, your photos or files, your contacts list, advertising IDs or any device identifiers.</p>
+
+  <h2>3. Permissions the app asks for</h2>
+  <ul>
+    <li><strong>Phone calls (CALL_PHONE):</strong> to dial the USSD code. The app only dials USSD codes for transactions you start.</li>
+    <li><strong>Phone state and phone numbers (READ_PHONE_STATE, READ_PHONE_NUMBERS):</strong> to list your SIM cards so you can choose which one to use.</li>
+    <li><strong>Fingerprint and face unlock (USE_BIOMETRIC), only if you turn on Protect history:</strong> to ask for your fingerprint, face or phone screen-lock PIN before your history is exported or deleted. Android does the check; PayBuddy only learns whether it passed. Your fingerprint, face and PIN never reach the app.</li>
+    <li><strong>Accessibility Service:</strong> see section 4.</li>
+  </ul>
+  <p>You can turn any of these off at any time in your phone's Settings. Without them, PayBuddy cannot run transactions for you, but you can still see your saved history.</p>
+
+  <h2>4. How PayBuddy uses the Accessibility Service</h2>
+  <p>PayBuddy is not an accessibility tool. It uses Android's Accessibility Service API for one core feature: filling in mobile money USSD menus for you.</p>
+  <ul>
+    <li><strong>What it reads:</strong> the text of the USSD pop-up windows shown by your phone app (the menus and replies from the mobile money network).</li>
+    <li><strong>What it does:</strong> it chooses the menu options and types the customer number and amount that you entered, following fixed steps built into the app, which you can see in Settings. It does not make decisions or start transactions by itself.</li>
+    <li><strong>When:</strong> only while a PayBuddy transaction that you started is running. It ignores everything else.</li>
+    <li><strong>What it never does:</strong> it never types, reads or saves your PIN. It does not read other apps, your messages or what you type elsewhere.</li>
+    <li><strong>Where the data goes:</strong> the menu text it reads is used on your phone to move to the next step. Only the final result (customer name, amount, transaction ID, balance and the network's reply) is saved, on your phone. None of it is sent to us or to anyone else.</li>
+  </ul>
+  <p>The app explains this and asks for your agreement before you turn the service on. You can turn it off at any time in Settings &gt; Accessibility on your phone.</p>
+
+  <h2>5. Sharing</h2>
+  <p>We do not sell, rent or share your information, and we do not receive it. PayBuddy has no internet features for your data. Your data only leaves your phone if you choose to export your transaction history as a CSV file and save it or share it with another app. Once you share it, that copy is handled by the app or person you shared it with.</p>
+  <p>If Android backup is turned on for your Google account, Android may include PayBuddy's data in your phone's backup. Google handles that backup under your Google account settings, not us.</p>
+
+  <h2>6. How long the data is kept</h2>
+  <p>Your records stay on your phone until you delete them. You can delete your whole history in Settings &gt; Delete all history, or remove everything by uninstalling the app or clearing its storage in your phone's Settings.</p>
+
+  <h2>7. Security</h2>
+  <p>Your data is stored in the app's private storage on your phone, which other apps cannot open. Because the data lives on your phone, please protect it with a screen lock. You can also turn on Settings &gt; Security &gt; Protect history, so exporting or deleting your history needs your fingerprint or phone PIN. PayBuddy never handles your mobile money PIN, so it cannot leak it.</p>
+
+  <h2>8. Your customers' information</h2>
+  <p>As an agent, you enter your customers' phone numbers and the network shows you their names. PayBuddy keeps this on your phone so you can keep a record of your work. You are responsible for handling your customers' information properly, including under Ghana's Data Protection Act, 2012 (Act 843). Do not share exported files with anyone who should not see them.</p>
+
+  <h2>9. Your rights</h2>
+  <p>Because we do not collect or hold any of your data, we have nothing to look up, correct or delete for you. You stay in full control of the data on your phone, as described in section 6. If you have a question or a request, contact us (section 12).</p>
+
+  <h2>10. Children</h2>
+  <p>PayBuddy is a work tool for mobile money agents and is not meant for anyone under 18.</p>
+
+  <h2>11. Not affiliated with any network</h2>
+  <p>PayBuddy is an independent app. It is not made by, affiliated with or endorsed by MTN or any other mobile network or mobile money provider. Names of networks and USSD codes are used only to describe what the app works with.</p>
+
+  <h2>12. Changes and contact</h2>
+  <p>PayBuddy is made by Bynex Labs.</p>
+  <p>If we change how PayBuddy handles information, we will update this page and its effective date, and tell you in the app if the change is important.</p>
+  <p>Questions? Email <strong><a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a></strong>.</p>
+</main>
+
+<footer>
+  <div class="wrap">PayBuddy · Privacy Policy · Effective 19 December 2026</div>
+</footer>
+</body>
+</html>
