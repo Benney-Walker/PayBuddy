@@ -9,8 +9,9 @@ import '../onboarding/accessibility_page.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
 import 'flow_pages.dart';
+import 'security.dart';
 
-/// Page 8: Settings. No app lock, as agreed.
+/// Page 8: Settings. No app lock; history can be protected (Security).
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -95,8 +96,22 @@ class SettingsPage extends StatelessWidget {
               _Item('MTN prefixes', '${app.mtnPrefixes.length}', onTap: () => _editPrefixes(context, app)),
             ]),
             section('Data', [
-              _Item('Export to CSV', '', onTap: () => sheet(const ExportSheet())),
+              _Item(
+                'Export to CSV',
+                '',
+                onTap: () async {
+                  if (await app.unlockHistory('Export history')) sheet(const ExportSheet());
+                },
+              ),
               _Item('Delete all history', '', danger: true, onTap: () => _confirmDelete(context, app)),
+            ]),
+            section('Security', [
+              _Item(
+                'Protect history',
+                app.historyLock ? 'On' : 'Off',
+                ok: app.historyLock,
+                onTap: () => editHistoryLock(context, app),
+              ),
             ]),
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),
             const SizedBox(height: 4),
@@ -233,7 +248,7 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) {
+    if (ok == true && await app.unlockHistory('Delete all history')) {
       await app.deleteHistory();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('History deleted')));

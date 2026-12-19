@@ -42,6 +42,19 @@ class FakePhone implements Phone {
   Future<List<SimCard>> listSims() async => sims;
   @override
   Future<({String number, String? name})?> pickContact() async => contact;
+  bool secure = true;
+  bool passAuth = true;
+  int authAsked = 0;
+  @override
+  Future<bool> isDeviceSecure() async => secure;
+  @override
+  Future<bool> authenticate(String title) async {
+    authAsked++;
+    return passAuth;
+  }
+
+  @override
+  Future<void> openSecuritySettings() async {}
   @override
   UssdDriver driverFor(int? slot) => lastDriver = FakeUssd(slot);
 

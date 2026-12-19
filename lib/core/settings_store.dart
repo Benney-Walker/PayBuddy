@@ -47,6 +47,20 @@ class SettingsStore {
     _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
+  /// Deleting or exporting history asks for the phone's fingerprint, face
+  /// or screen-lock PIN.
+  bool get historyLock => _p.getBool('history_lock') ?? false;
+  set historyLock(bool v) => _p.setBool('history_lock', v);
+
+  /// The "protect your history" reminder is hidden until then ("Later").
+  DateTime? get lockReminderSnoozedUntil {
+    final ms = _p.getInt('lock_reminder_until');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  set lockReminderSnoozedUntil(DateTime? v) =>
+      v == null ? _p.remove('lock_reminder_until') : _p.setInt('lock_reminder_until', v.millisecondsSinceEpoch);
+
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);

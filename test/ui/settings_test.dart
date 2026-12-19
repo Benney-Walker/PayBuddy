@@ -29,12 +29,14 @@ void main() {
     return (app, phone);
   }
 
-  testWidgets('sections, no app lock', (t) async {
+  testWidgets('sections; no lock on opening the app', (t) async {
     await openSettings(t);
     for (final s in [
       'Phone',
       'Transactions',
       'Data',
+      'Security',
+      'Protect history',
       'Look',
       'Agent SIM',
       'Flow scripts',
@@ -46,7 +48,6 @@ void main() {
     ]) {
       expect(find.text(s), findsWidgets, reason: s);
     }
-    expect(find.textContaining('lock', findRichText: true), findsNothing);
     expect(find.text('30 s'), findsOneWidget);
     expect(find.text('PayBuddy 1.2.3 · Powered by Bynex Labs'), findsOneWidget);
   });
@@ -97,5 +98,51 @@ void main() {
     });
     await t.pumpAndSettle();
     expect((await t.runAsync(() => app.repo.list()))!, isEmpty);
+  });
+
+  testWidgets('protect history: turning it on asks for the phone lock, then guards delete and export', (t) async {
+    final (app, phone) = await openSettings(t);
+    await tapOn(t, find.text('Protect history'));
+    await t.runAsync(() async {
+      await t.tap(find.text('Turn on'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(app.historyLock, isTrue);
+    expect(phone.authAsked, 1);
+
+    // A wrong fingerprint / PIN: nothing is deleted.
+    phone.passAuth = false;
+    await tapOn(t, find.text('Delete all history'));
+    await t.runAsync(() async {
+      await t.tap(find.text('Delete'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(phone.authAsked, 2);
+    expect((await t.runAsync(() => app.repo.list()))!, hasLength(1));
+
+    // ...and the export sheet doesn't open.
+    await t.runAsync(() async {
+      await t.tap(find.text('Export to CSV'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(phone.authAsked, 3);
+    expect(find.text('Share'), findsNothing);
+  });
+
+  testWidgets('protect history needs a screen lock on the phone', (t) async {
+    final (app, phone) = await openSettings(t);
+    phone.secure = false;
+    await tapOn(t, find.text('Protect history'));
+    await t.runAsync(() async {
+      await t.tap(find.text('Turn on'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Set a screen lock first'), findsOneWidget);
+    expect(app.historyLock, isFalse);
+    expect(phone.authAsked, 0);
   });
 }

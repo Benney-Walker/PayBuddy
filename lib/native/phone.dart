@@ -31,6 +31,17 @@ abstract class Phone {
   /// Returns (number, name) or null if the agent backed out.
   Future<({String number, String? name})?> pickContact();
 
+  /// True when the phone has a screen lock (PIN, pattern, password), which
+  /// fingerprint and face unlock need too.
+  Future<bool> isDeviceSecure();
+
+  /// Asks for the phone's fingerprint, face or screen-lock PIN. True when
+  /// the agent passed.
+  Future<bool> authenticate(String title);
+
+  /// Opens the phone's security settings, to set a screen lock.
+  Future<void> openSecuritySettings();
+
   /// A USSD driver that dials on the SIM in [slot].
   UssdDriver driverFor(int? slot);
 
@@ -85,6 +96,16 @@ class NativePhone implements Phone {
     if (m == null || m['number'] == null) return null;
     return (number: m['number'] as String, name: m['name'] as String?);
   }
+
+  @override
+  Future<bool> isDeviceSecure() async => (await _method.invokeMethod<bool>('isDeviceSecure')) ?? false;
+
+  @override
+  Future<bool> authenticate(String title) async =>
+      (await _method.invokeMethod<bool>('authenticate', {'title': title})) ?? false;
+
+  @override
+  Future<void> openSecuritySettings() => _method.invokeMethod('openSecuritySettings');
 
   @override
   UssdDriver driverFor(int? slot) => _NativeDriver(_method, _screens, slot);

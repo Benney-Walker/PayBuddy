@@ -48,4 +48,21 @@ void main() {
     expect(find.text('Cash-in · 024 *** 4567 · 10:42'), findsOneWidget);
     expect(find.text('Yesterday'), findsNothing); // only 4 recent
   });
+
+  testWidgets('reminds to protect history until it is on; Later hides it for a day', (t) async {
+    final now = DateTime(2026, 12, 14, 10, 50);
+    final phone = readyPhone();
+    final app = await t.runAsync(() => makeApp(phone, prefs: readyPrefs, now: now));
+    await pumpApp(t, app!);
+    expect(find.byKey(const Key('lock-reminder')), findsOneWidget);
+    await tapOn(t, find.text('Later'));
+    expect(find.byKey(const Key('lock-reminder')), findsNothing);
+    expect(app.settings.lockReminderSnoozedUntil, now.add(const Duration(days: 1)));
+    expect(app.showLockReminder, isFalse);
+
+    // Turned on: no more reminders.
+    app.settings.lockReminderSnoozedUntil = null;
+    await t.runAsync(() => app.setHistoryLock(true));
+    expect(app.showLockReminder, isFalse);
+  });
 }

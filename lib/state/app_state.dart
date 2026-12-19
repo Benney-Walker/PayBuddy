@@ -236,6 +236,37 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Numbers used before that start with what the agent typed.
   Future<List<KnownNumber>> knownNumbers(String digits) => repo.numbersStartingWith(digits);
 
+  /// Deleting and exporting history ask for the phone's lock.
+  bool get historyLock => settings.historyLock;
+
+  /// The Home reminder to protect history: after setup, until it's on,
+  /// back a day after each "Later".
+  bool get showLockReminder {
+    if (historyLock || !showHome) return false;
+    final until = settings.lockReminderSnoozedUntil;
+    return until == null || now().isAfter(until);
+  }
+
+  void snoozeLockReminder() {
+    settings.lockReminderSnoozedUntil = now().add(const Duration(days: 1));
+    notifyListeners();
+  }
+
+  /// Turns the history lock on or off. Either way the agent must pass the
+  /// phone's lock first. Returns false when the phone has no screen lock
+  /// (to turn on) or the agent didn't pass.
+  Future<bool> setHistoryLock(bool on) async {
+    if (on && !await phone.isDeviceSecure()) return false;
+    if (!await phone.authenticate(on ? 'Protect history' : 'Stop protecting history')) return false;
+    settings.historyLock = on;
+    notifyListeners();
+    return true;
+  }
+
+  /// Lets a protected action go ahead: true when the lock is off, or the
+  /// agent passed the phone's lock.
+  Future<bool> unlockHistory(String title) async => !historyLock || await phone.authenticate(title);
+
   Future<void> deleteHistory() async {
     await repo.deleteAll();
     await refresh();

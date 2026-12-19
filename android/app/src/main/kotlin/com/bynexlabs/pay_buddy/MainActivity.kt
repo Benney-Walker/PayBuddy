@@ -1,6 +1,10 @@
 package com.bynexlabs.pay_buddy
 
 import android.Manifest
+import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
@@ -79,6 +83,12 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "pickContact" -> pickContact(result)
+                "isDeviceSecure" -> result.success(keyguard().isDeviceSecure)
+                "authenticate" -> authenticate(call.argument<String>("title") ?: "PayBuddy", result)
+                "openSecuritySettings" -> {
+                    startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    result.success(null)
+                }
                 // versionName comes from `version:` in pubspec.yaml (flutter.versionName).
                 "appVersion" -> result.success(
                     packageManager.getPackageInfo(packageName, 0).versionName ?: ""
@@ -180,6 +190,59 @@ class MainActivity : FlutterActivity() {
         return accounts.getOrNull(slot)
     }
 
+    private fun keyguard() = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+
+    private var pendingAuth: MethodChannel.Result? = null
+
+    /**
+     * The phone's own lock: fingerprint or face where set up, else (or on
+     * request) the screen-lock PIN, pattern or password. PayBuddy never
+     * sees any of them, only whether the agent passed.
+     */
+    private fun authenticate(title: String, result: MethodChannel.Result) {
+        if (!keyguard().isDeviceSecure) {
+            result.success(false)
+            return
+        }
+        pendingAuth?.success(false)
+        pendingAuth = result
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val builder = BiometricPrompt.Builder(this)
+                .setTitle(title)
+                .setSubtitle("Use your fingerprint or phone PIN")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                builder.setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                builder.setDeviceCredentialAllowed(true)
+            }
+            builder.build().authenticate(
+                CancellationSignal(),
+                mainExecutor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) = finishAuth(true)
+                    override fun onAuthenticationError(code: Int, msg: CharSequence?) = finishAuth(false)
+                },
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            val intent = keyguard().createConfirmDeviceCredentialIntent(title, "Use your phone PIN, pattern or password")
+            if (intent == null) {
+                finishAuth(true)
+            } else {
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_AUTH)
+            }
+        }
+    }
+
+    private fun finishAuth(ok: Boolean) {
+        pendingAuth?.success(ok)
+        pendingAuth = null
+    }
+
     private fun pickContact(result: MethodChannel.Result) {
         pendingContact?.success(null)
         pendingContact = result
@@ -192,6 +255,10 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_AUTH) {
+            finishAuth(resultCode == RESULT_OK)
+            return
+        }
         if (requestCode != REQ_CONTACT) return
         val result = pendingContact ?: return
         pendingContact = null
@@ -216,5 +283,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQ_CONTACT = 4711
         private const val REQ_PERMISSION = 4712
+        private const val REQ_AUTH = 4714
     }
 }

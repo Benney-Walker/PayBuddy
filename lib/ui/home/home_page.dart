@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
 import '../history/history_detail_page.dart';
 import '../run/run_page.dart';
+import '../settings/security.dart';
 import '../widgets.dart';
 import 'shell.dart';
 
@@ -139,6 +140,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             _FloatCard(app: app, onCheck: balance),
+            if (app.showLockReminder) ...[const SizedBox(height: 10), _LockReminder(app: app)],
             const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,6 +286,48 @@ class _FloatCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Check'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reminds the agent, a day after each "Later", to protect history with the
+/// phone's fingerprint or PIN.
+class _LockReminder extends StatelessWidget {
+  const _LockReminder({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      key: const Key('lock-reminder'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.fingerprint, size: 20, color: c.muted),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Protect your transaction history. Ask for your fingerprint or phone PIN before it is deleted or exported.',
+                  style: TextStyle(fontSize: 14, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: app.snoozeLockReminder, child: const Text('Later')),
+              TextButton(onPressed: () => turnOnHistoryLock(context, app), child: const Text('Turn on')),
+            ],
           ),
         ],
       ),
