@@ -37,7 +37,8 @@ const _tips = [
   _Tip(
     Icons.account_balance_wallet_outlined,
     'Keep your float right',
-    'Tap Check on Home now and then. PayBuddy reads your balance and updates the float.',
+    'Tap Check on Home after you load e-cash or receive e-cash from another agent. '
+        'PayBuddy reads your balance and updates the float.',
   ),
 ];
 
