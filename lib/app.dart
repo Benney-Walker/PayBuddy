@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'ui/home/shell.dart';
+import 'ui/onboarding/guide_page.dart';
 import 'ui/onboarding/setup_page.dart';
 import 'ui/onboarding/welcome_page.dart';
 
@@ -27,7 +28,7 @@ class PayBuddyApp extends StatelessWidget {
   );
 }
 
-/// Welcome -> setup checklist -> Home. Goes back to the checklist whenever
+/// Welcome -> setup checklist -> guide (once) -> Home. Goes back to the checklist whenever
 /// a permission or the SIM is lost.
 class _Gate extends StatelessWidget {
   const _Gate();
@@ -37,6 +38,7 @@ class _Gate extends StatelessWidget {
     final app = context.watch<AppState>();
     if (!app.welcomeSeen) return const WelcomePage();
     if (!app.showHome) return const SetupPage();
+    if (app.showGuide) return GuidePage(onDone: app.markGuideSeen);
     return const HomeShell();
   }
 }

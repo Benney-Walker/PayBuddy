@@ -133,6 +133,7 @@ Future<AppState> makeApp(FakePhone phone, {Map<String, Object> prefs = const {},
 const readyPrefs = <String, Object>{
   'welcome_seen': true,
   'setup_confirmed': true,
+  'guide_seen': true,
   'sim_slot': 0,
   'sim_label': 'SIM 1 · MTN',
   'float': 425000,

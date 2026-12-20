@@ -42,6 +42,32 @@ void main() {
     expect(cont().onPressed, isNotNull);
     await tapOn(t, find.text('Continue'));
     expect(find.text('Set up in 3 steps'), findsNothing);
+
+    // Then the short guide, once: Next through it, or Skip.
+    expect(find.text('How PayBuddy works'), findsOneWidget);
+    expect(find.text('1. Type the number and amount'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tapOn(t, find.text('Next'));
+    }
+    expect(find.text('5. Keep your float right'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+    await tapOn(t, find.text('Start using PayBuddy'));
+    expect(find.text('How PayBuddy works'), findsNothing);
+    expect(app.settings.guideSeen, isTrue);
+  });
+
+  testWidgets('Skip ends the guide; Settings > Help opens it again', (t) async {
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: {...readyPrefs, 'guide_seen': false}));
+    await pumpApp(t, app!);
+    expect(find.text('How PayBuddy works'), findsOneWidget);
+    await tapOn(t, find.text('Skip'));
+    expect(find.text('How PayBuddy works'), findsNothing);
+    await tapOn(t, find.text('Settings'));
+    await t.ensureVisible(find.text('How PayBuddy works'));
+    await tapOn(t, find.text('How PayBuddy works'));
+    expect(find.text('1. Type the number and amount'), findsOneWidget);
+    await tapOn(t, find.text('Skip'));
+    expect(find.text('Help'), findsOneWidget);
   });
 
   testWidgets('goes back to setup when a permission is turned off', (t) async {

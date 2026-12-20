@@ -18,6 +18,10 @@ class SettingsStore {
   bool get setupConfirmed => _p.getBool('setup_confirmed') ?? false;
   set setupConfirmed(bool v) => _p.setBool('setup_confirmed', v);
 
+  /// The "How PayBuddy works" guide was shown (after setup).
+  bool get guideSeen => _p.getBool('guide_seen') ?? false;
+  set guideSeen(bool v) => _p.setBool('guide_seen', v);
+
   /// Slot of the agent SIM (0 = SIM 1), or null before onboarding.
   int? get simSlot => _p.getInt('sim_slot');
   set simSlot(int? v) => v == null ? _p.remove('sim_slot') : _p.setInt('sim_slot', v);

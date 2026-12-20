@@ -100,6 +100,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Continue. If a permission is turned off later, setup shows again.
   bool get showHome => setupComplete && settings.setupConfirmed;
 
+  /// The short guide shows once, right after setup.
+  bool get showGuide => showHome && !settings.guideSeen;
+
+  void markGuideSeen() {
+    settings.guideSeen = true;
+    notifyListeners();
+  }
+
   void confirmSetup() {
     settings.setupConfirmed = true;
     notifyListeners();
