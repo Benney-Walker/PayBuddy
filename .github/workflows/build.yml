@@ -23,6 +23,9 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
+      # Checks the Play build (R8 shrinking) compiles. Signed with the debug
+      # key here: the real upload key never leaves Ben's PC.
+      - run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
           name: paybuddy-debug-apk

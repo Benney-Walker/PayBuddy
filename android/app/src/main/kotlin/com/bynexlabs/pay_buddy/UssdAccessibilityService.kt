@@ -103,6 +103,9 @@ class UssdAccessibilityService : AccessibilityService() {
         return CANCEL_WORDS.any { it.equals(label, ignoreCase = true) }
     }
 
+    private fun isTelephonyNode(node: AccessibilityNodeInfo): Boolean =
+        isTelephonyPackage(node.packageName?.toString() ?: "")
+
     /** The USSD pop-up's root: the active window, else the event's own window. */
     private fun dialogRoot(source: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         rootInActiveWindow?.let { if (isTelephonyPackage(it.packageName?.toString() ?: "")) return it }
@@ -111,10 +114,14 @@ class UssdAccessibilityService : AccessibilityService() {
         return node.takeIf { isTelephonyPackage(it.packageName?.toString() ?: "") }
     }
 
-    /** Types [answer] in the pop-up's box and presses Send. */
+    /**
+     * Types [answer] in the pop-up's box and presses Send. Only ever types
+     * into a phone (USSD) window: if another app is in front, it does nothing.
+     */
     fun reply(answer: String): Boolean {
-        val root = dialogRoot(lastInput) ?: rootInActiveWindow ?: return false
-        val input = lastInput?.takeIf { it.refresh() && it.isEditable } ?: findInput(root) ?: return false
+        val root = dialogRoot(lastInput) ?: return false
+        val input = lastInput?.takeIf { it.refresh() && it.isEditable && isTelephonyNode(it) }
+            ?: findInput(root) ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, answer)
         }
@@ -127,7 +134,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
     /** Presses Cancel, or OK when there is no Cancel, or Back. */
     fun dismiss() {
-        val root = rootInActiveWindow
+        val root = dialogRoot(lastInput)
         val button = root?.let {
             findButton(it, "android:id/button2", CANCEL_WORDS)
                 ?: findButton(it, "android:id/button1", OK_WORDS)

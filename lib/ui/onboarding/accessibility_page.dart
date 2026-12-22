@@ -83,6 +83,34 @@ class _AccessibilityPageState extends State<AccessibilityPage> {
                 ),
               ),
               const SizedBox(height: 18),
+              // Google Play's prominent disclosure: what is read through the
+              // Accessibility Service, how it is used, and that it stays on
+              // the phone. Consent is the "I agree" button below.
+              Container(
+                key: const Key('a11y-disclosure'),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.line),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('What PayBuddy reads, and why', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 6),
+                    Text(
+                      'PayBuddy uses the Accessibility Service only while a transaction you started is running. '
+                      'It reads the text of the *171# pop-ups, such as the customer name, number, amount, balance '
+                      'and transaction ID, so it can answer the menus and save the result in your History.\n\n'
+                      'This information is kept only on this phone. PayBuddy does not send it to us or to anyone '
+                      'else. You can switch the service off at any time in your phone settings.',
+                      style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
               const Text('How to turn it on', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (var i = 0; i < steps.length; i++)
@@ -106,12 +134,20 @@ class _AccessibilityPageState extends State<AccessibilityPage> {
                   ),
                 ),
               const SizedBox(height: 28),
-              BigButton('Open Accessibility settings', onPressed: app.phone.openAccessibilitySettings),
-              const SizedBox(height: 12),
               Text(
-                'Come back when it is on. The app checks by itself.',
+                'Tap I agree to open Accessibility settings. Come back when it is on. The app checks by itself.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, height: 1.4, color: c.muted),
+              ),
+              const SizedBox(height: 12),
+              BigButton('I agree, open settings', onPressed: app.phone.openAccessibilitySettings),
+              const SizedBox(height: 8),
+              // Not agreeing just goes back. Nothing is switched on, and the
+              // setup list shows this step again.
+              TextButton(
+                key: const Key('a11y-not-now'),
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('Not now'),
               ),
             ],
           ),
