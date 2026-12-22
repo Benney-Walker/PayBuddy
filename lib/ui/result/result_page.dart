@@ -31,7 +31,7 @@ class _ResultPageState extends State<ResultPage> {
 
   void _openForm() => Navigator.of(context).pushReplacement(
     MaterialPageRoute(
-      builder: (_) => TxnFormPage(initialType: _r.type, number: _r.number, amount: _r.amount),
+      builder: (_) => TxnFormPage(initialType: _r.type, number: _r.number, amount: _r.amount, reference: _r.reference),
     ),
   );
 

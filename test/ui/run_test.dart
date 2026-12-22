@@ -301,7 +301,48 @@ void main() {
     expect(saved.status, TxnStatus.done);
     expect(saved.txnId, '96376401624');
     expect(saved.amount, 10000);
+    expect(saved.reference, isNull); // left empty: the network got 00
     expect(app.float, 437603);
     expect(find.text('Paid to agent 024 737 1267'), findsOneWidget);
+  });
+
+  testWidgets('agent to agent: the reference the agent typed is sent and saved', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-toagent')));
+    await t.enterText(find.byKey(const Key('number')), '0247371267');
+    await t.enterText(find.byKey(const Key('amount')), '100');
+    await t.enterText(find.byKey(const Key('reference')), ' INV 204 ');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    await show(
+      t,
+      d,
+      'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n4) Pay Bill\n5) Airtime&Bundles\n6) Financial Services\n7) My Wallet',
+    );
+    await show(t, d, 'Pay To\n1) Agent\n2) Merchant\n0) Back');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
+    await show(t, d, 'Enter amount');
+    await show(t, d, 'Enter Reference');
+    await show(
+      t,
+      d,
+      'Confirm payment to - 233247371267. for GHS 100 with reference: INV 204. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
+    expect(d.replies, ['1', '1', '0247371267', '0247371267', '100', 'INV 204']);
+    d.closed();
+    await t.runAsync(() async {
+      d.show(
+        'Payment made for GHS 100.00 to 233247371267. Current Balance: GHS 4,376.03,Available Balance: '
+        'GHS 4,376.03 Reference: INV 204. Transaction ID: 96376401624',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    final saved = (await t.runAsync(() => app.repo.list()))!.single;
+    expect(saved.reference, 'INV 204');
   });
 }

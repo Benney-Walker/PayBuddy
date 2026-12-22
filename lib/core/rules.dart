@@ -76,6 +76,19 @@ String amountForUssd(int pesewas) {
   return pes == 0 ? '$cedis' : '$cedis.${pes.toString().padLeft(2, '0')}';
 }
 
+/// Longest reference the form takes for an agent payment.
+const kMaxReference = 30;
+
+/// The agent's reference with spaces tidied, or null when nothing is left.
+String? cleanReference(String? typed) {
+  final s = (typed ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+  return s.isEmpty ? null : s;
+}
+
+/// What to type at MTN's "Enter Reference": the agent's own, else 00 (what
+/// agents type when they don't track one).
+String referenceForUssd(String? typed) => cleanReference(typed) ?? '00';
+
 /// Parses an amount the network wrote, e.g. "GHS 4,050.00" -> 405000.
 int? parseNetworkAmount(String s) {
   final m = RegExp(r'(\d[\d,]*)(?:\.(\d{1,2}))?').firstMatch(s);

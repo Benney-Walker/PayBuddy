@@ -55,7 +55,7 @@ void main() {
   testWidgets('flow page shows the fixed steps and cannot be edited', (t) async {
     await openSettings(t);
     await tapOn(t, find.text('Flow scripts'));
-    expect(find.text('Version 2 · Checked on *171#'), findsOneWidget); // cash-in
+    expect(find.text('Version 2 · Checked on *171#'), findsNWidgets(2)); // cash-in and to agent
     await tapOn(t, find.text('Cash-in flow'));
     expect(find.text('Dial *171# on SIM 1'), findsOneWidget);
     expect(find.text('Send 3'), findsOneWidget);

@@ -160,4 +160,20 @@ void main() {
     await tapOn(t, find.byKey(Key('type-${TxnType.toAgent.id}')));
     expect(find.text('Agent number'), findsOneWidget);
   });
+
+  testWidgets('only To agent has the optional reference: no special characters, 30 at most', (t) async {
+    await openForm(t);
+    expect(find.byKey(const Key('reference')), findsNothing);
+    await tapOn(t, find.byKey(Key('type-${TxnType.toAgent.id}')));
+    expect(find.text('Reference (optional)'), findsOneWidget);
+    expect(find.text('Leave it empty and PayBuddy sends 00.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('reference')), 'Kofi #shop! 12');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const Key('reference'))).controller!.text, 'Kofi shop 12');
+    await t.enterText(find.byKey(const Key('reference')), 'A' * 40);
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const Key('reference'))).controller!.text.length, 30);
+    await tapOn(t, find.byKey(Key('type-${TxnType.cashIn.id}')));
+    expect(find.byKey(const Key('reference')), findsNothing);
+  });
 }

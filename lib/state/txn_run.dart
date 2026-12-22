@@ -17,13 +17,16 @@ const kWaitingNote =
     'Waiting for the customer to approve on their phone. Check for the network SMS before you pay out, then mark it.';
 
 class TxnRun extends ChangeNotifier {
-  TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount});
+  TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount, this.reference});
 
   final AppState app;
   final TxnType type;
   final FlowScript script;
   final String number;
   final int? amount;
+
+  /// The agent's reference for an agent payment; null or empty sends 00.
+  final String? reference;
 
   late final UssdEngine _engine;
   EngineState state = const EngineRunning(0);
@@ -42,7 +45,11 @@ class TxnRun extends ChangeNotifier {
     _engine = UssdEngine(
       script: script,
       driver: app.phone.driverFor(app.simSlot),
-      values: {'number': number, if (amount != null) 'amount': amountForUssd(amount!)},
+      values: {
+        'number': number,
+        if (amount != null) 'amount': amountForUssd(amount!),
+        'reference': referenceForUssd(reference),
+      },
       stepTimeout: Duration(seconds: app.settings.stepTimeoutSeconds),
     );
     _engine.states.listen((s) {
@@ -67,6 +74,7 @@ class TxnRun extends ChangeNotifier {
             createdAt: at,
             number: number,
             amount: amount,
+            reference: cleanReference(reference),
             simLabel: app.simLabel,
             rawMessage: end.screenText,
             note: 'Stopped at step ${end.step + 1} before the PIN, so no money moved. ${end.reason}',
@@ -87,6 +95,7 @@ class TxnRun extends ChangeNotifier {
           amount: type == TxnType.balance ? p.balance : amount,
           txnId: p.txnId,
           balanceAfter: p.balance,
+          reference: cleanReference(reference),
           simLabel: app.simLabel,
           rawMessage: end.message,
           note: switch (p.status) {

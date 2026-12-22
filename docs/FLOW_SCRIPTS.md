@@ -39,7 +39,7 @@ agent SIM:
 |-----|---------|
 | `label` | Shown in the running overlay. |
 | `dial` | The code to dial. It may contain `{number}` and `{amount}`, like airtime's `*171*22*{amount}*{number}#`. |
-| `reply` | What to send on this screen: a fixed menu number (`"3"`), `{number}` (the customer number, `0241234567`) or `{amount}` (`200` or `200.50`). |
+| `reply` | What to send on this screen: a fixed menu number (`"3"`), `{number}` (the customer number, `0241234567`), `{amount}` (`200` or `200.50`) or `{reference}` (the agent's reference from the To agent form, or `00` when left empty). |
 | `expect` | A safety check, not a search: text that must be on the screen before the reply is sent (case and spacing are ignored). If it isn't, the app presses Cancel and stops, so a number is never typed into the wrong menu. An empty list means no check. |
 | `pause` | Stop sending. The app shows the customer name and the agent types the PIN. This must be the **last** step, there must be exactly one, and it needs `expect`. |
 | `name` | A regular expression with a `(?<name>...)` group that finds the customer name on the pause screen. |
@@ -68,7 +68,9 @@ A USSD code can't contain a decimal point, so the form only allows whole cedis
 for airtime.
 
 Agent to agent (`to_agent`): `*171#` > 1 (Pay To) > 1 (Agent) > number > repeat
-number > amount > "Enter Reference", where the app always sends `00` > hand-off at
+number > amount > "Enter Reference", where the app sends `{reference}`: what the agent
+typed in the form's optional Reference box (letters, numbers and spaces, up to 30), or `00`
+when it is empty > hand-off at
 "Confirm payment to - 233…. for GHS 100 with reference: 00. … Enter MM PIN". MTN
 shows no agent or business name here, so the agent checks the number. The result
 reads "Payment made for GHS 100.00 to 233… Current Balance: GHS 4,376.03, …

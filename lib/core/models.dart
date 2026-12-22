@@ -46,6 +46,7 @@ class TxnRecord {
     this.simLabel = '',
     this.rawMessage = '',
     this.note,
+    this.reference,
   });
 
   final int? id;
@@ -74,6 +75,10 @@ class TxnRecord {
   /// Why it failed or stopped, in the app's words.
   final String? note;
 
+  /// The agent's own reference for an agent-to-agent payment, as typed on
+  /// the form. Null when they left it empty (the network then got 00).
+  final String? reference;
+
   TxnRecord copyWith({TxnStatus? status, String? note, int? id, int? balanceAfter}) => TxnRecord(
     id: id ?? this.id,
     type: type,
@@ -87,6 +92,7 @@ class TxnRecord {
     simLabel: simLabel,
     rawMessage: rawMessage,
     note: note ?? this.note,
+    reference: reference,
   );
 
   Map<String, Object?> toMap() => {
@@ -102,6 +108,7 @@ class TxnRecord {
     'sim_label': simLabel,
     'raw_message': rawMessage,
     'note': note,
+    'reference': reference,
   };
 
   factory TxnRecord.fromMap(Map<String, Object?> m) => TxnRecord(
@@ -117,6 +124,7 @@ class TxnRecord {
     simLabel: (m['sim_label'] as String?) ?? '',
     rawMessage: (m['raw_message'] as String?) ?? '',
     note: m['note'] as String?,
+    reference: m['reference'] as String?,
   );
 }
 

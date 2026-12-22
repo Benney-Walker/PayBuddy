@@ -33,7 +33,7 @@ class TxnRepository {
     final db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         singleInstance: singleInstance,
         onCreate: (db, _) async {
           await db.execute('''
@@ -49,9 +49,14 @@ class TxnRepository {
               balance_after INTEGER,
               sim_label TEXT NOT NULL DEFAULT '',
               raw_message TEXT NOT NULL DEFAULT '',
-              note TEXT
+              note TEXT,
+              reference TEXT
             )''');
           await db.execute('CREATE INDEX idx_created ON $_table(created_at)');
+        },
+        // Version 2 (Dec 2026): the agent's reference on agent payments.
+        onUpgrade: (db, from, _) async {
+          if (from < 2) await db.execute('ALTER TABLE $_table ADD COLUMN reference TEXT');
         },
       ),
     );
@@ -92,8 +97,10 @@ class TxnRepository {
     final s = q.search?.trim();
     if (s != null && s.isNotEmpty) {
       final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
-      where.add('(customer_name LIKE ? OR txn_id LIKE ?${digits.isNotEmpty ? ' OR number LIKE ?' : ''})');
-      args.addAll(['%$s%', '%$s%', if (digits.isNotEmpty) '%$digits%']);
+      where.add(
+        '(customer_name LIKE ? OR txn_id LIKE ? OR reference LIKE ?${digits.isNotEmpty ? ' OR number LIKE ?' : ''})',
+      );
+      args.addAll(['%$s%', '%$s%', '%$s%', if (digits.isNotEmpty) '%$digits%']);
     }
     final rows = await _db.query(
       _table,

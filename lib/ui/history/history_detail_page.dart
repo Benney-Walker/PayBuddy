@@ -34,7 +34,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
 
   void _repeat() => Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => TxnFormPage(initialType: _r.type, number: _r.number, amount: _r.amount),
+      builder: (_) => TxnFormPage(initialType: _r.type, number: _r.number, amount: _r.amount, reference: _r.reference),
     ),
   );
 
@@ -49,6 +49,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent) ('Customer', displayName(r.customerName)),
       if (!balance) ('Number', formatNumber(r.number)),
       if (r.txnId != null) ('Transaction ID', r.txnId!),
+      if (r.reference != null) ('Reference', r.reference!),
       ('Date and time', DateFormat('d MMM yyyy, HH:mm').format(r.createdAt)),
       if (r.balanceAfter != null) ('Float after', formatCedis(r.balanceAfter!)),
       ('Dialled from', r.simLabel),

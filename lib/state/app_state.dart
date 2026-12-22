@@ -195,8 +195,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Starts a transaction. The caller shows the running overlay for it.
-  TxnRun start(TxnType type, {String number = '', int? amount}) {
-    return TxnRun(app: this, type: type, script: flows.forType(type), number: number, amount: amount)..start();
+  TxnRun start(TxnType type, {String number = '', int? amount, String? reference}) {
+    return TxnRun(
+      app: this,
+      type: type,
+      script: flows.forType(type),
+      number: number,
+      amount: amount,
+      reference: reference,
+    )..start();
   }
 
   /// Saves a finished run and updates the float.

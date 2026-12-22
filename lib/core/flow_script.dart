@@ -117,7 +117,8 @@ class FlowStep {
   /// If they don't, the flow stops. Empty means no check.
   final List<String> expect;
 
-  /// Text to send: a fixed menu number like "3", or {number} / {amount}.
+  /// Text to send: a fixed menu number like "3", or {number} / {amount} /
+  /// {reference}.
   final String? reply;
 
   /// Stop here: the agent checks the name and types the PIN.
@@ -136,6 +137,7 @@ class FlowStep {
     return switch (reply) {
       '{number}' => 'Send the customer number',
       '{amount}' => 'Send the amount',
+      '{reference}' => 'Send the reference (00 if left empty)',
       _ => 'Send $reply',
     };
   }

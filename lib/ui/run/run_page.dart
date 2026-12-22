@@ -19,10 +19,11 @@ Future<void> runTransaction(
   TxnType type, {
   String number = '',
   int? amount,
+  String? reference,
   bool replaceRoute = false,
 }) async {
   final app = context.read<AppState>();
-  final run = app.start(type, number: number, amount: amount);
+  final run = app.start(type, number: number, amount: amount, reference: reference);
   final route = MaterialPageRoute<void>(builder: (_) => RunPage(run: run));
   final nav = Navigator.of(context);
   replaceRoute ? await nav.pushReplacement(route) : await nav.push(route);
@@ -77,7 +78,8 @@ class _RunPageState extends State<RunPage> {
     } else {
       nav.pushReplacement(
         MaterialPageRoute(
-          builder: (_) => TxnFormPage(initialType: run.type, number: run.number, amount: run.amount),
+          builder: (_) =>
+              TxnFormPage(initialType: run.type, number: run.number, amount: run.amount, reference: run.reference),
         ),
       );
     }
@@ -85,7 +87,14 @@ class _RunPageState extends State<RunPage> {
 
   void _tryAgain() {
     final run = widget.run;
-    runTransaction(context, run.type, number: run.number, amount: run.amount, replaceRoute: true);
+    runTransaction(
+      context,
+      run.type,
+      number: run.number,
+      amount: run.amount,
+      reference: run.reference,
+      replaceRoute: true,
+    );
   }
 
   @override

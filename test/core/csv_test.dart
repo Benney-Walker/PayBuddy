@@ -18,5 +18,16 @@ void main() {
     expect(full[1], contains('"2026-12-14","10:42","Cash-in","0241234567","\'=HACK()","200.00","Done"'));
     expect(full[1], contains('"Line ""one"" line two"'));
     expect(toCsv([r], fullNumbers: false), contains('"024 *** 4567"'));
+    expect(full[0], contains('"transaction ID","reference","float after"'));
+    final agent = TxnRecord(
+      type: TxnType.toAgent,
+      status: TxnStatus.done,
+      createdAt: DateTime(2026, 12, 22, 9),
+      number: '0598765432',
+      amount: 50000,
+      txnId: '96376401624',
+      reference: 'INV 204',
+    );
+    expect(toCsv([agent]), contains('"96376401624","INV 204"'));
   });
 }

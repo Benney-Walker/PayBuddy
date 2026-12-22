@@ -11,12 +11,13 @@ import '../widgets.dart';
 
 /// Page 3: cash-in / cash-out form with the confirm sheet.
 class TxnFormPage extends StatefulWidget {
-  const TxnFormPage({super.key, required this.initialType, this.number, this.amount});
+  const TxnFormPage({super.key, required this.initialType, this.number, this.amount, this.reference});
   final TxnType initialType;
 
   /// Pre-filled by Repeat / Try again.
   final String? number;
   final int? amount;
+  final String? reference;
 
   @override
   State<TxnFormPage> createState() => _TxnFormPageState();
@@ -27,12 +28,16 @@ class _TxnFormPageState extends State<TxnFormPage> {
   late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
   late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
 
+  /// Only on To agent: the agent's own reference. Empty sends 00.
+  late final _reference = TextEditingController(text: widget.reference ?? '');
+
   /// Numbers used before that match what was typed.
   List<KnownNumber> _known = const [];
   int _lookup = 0;
 
   final _numberFocus = FocusNode();
   final _amountFocus = FocusNode();
+  final _referenceFocus = FocusNode();
   late int _digits = _digitCount();
 
   @override
@@ -58,8 +63,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
   void dispose() {
     _number.dispose();
     _amount.dispose();
+    _reference.dispose();
     _numberFocus.dispose();
     _amountFocus.dispose();
+    _referenceFocus.dispose();
     super.dispose();
   }
 
@@ -94,8 +101,14 @@ class _TxnFormPageState extends State<TxnFormPage> {
 
   /// Continue starts the run straight away (agents asked for no second
   /// "Start" tap). The agent still checks the name before the PIN.
-  Future<void> _confirm(String number, int amount) =>
-      runTransaction(context, _type, number: number, amount: amount, replaceRoute: true);
+  Future<void> _confirm(String number, int amount) => runTransaction(
+    context,
+    _type,
+    number: number,
+    amount: amount,
+    reference: _type == TxnType.toAgent ? cleanReference(_reference.text) : null,
+    replaceRoute: true,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +120,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final amount = parseAmount(_amount.text);
     final float = app.float;
     // Cash-in, airtime and agent-to-agent are paid from the float.
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || _type == TxnType.toAgent;
+    final toAgent = _type == TxnType.toAgent;
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent;
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
@@ -208,10 +222,15 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       controller: _amount,
                       focusNode: _amountFocus,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      // The keyboard's tick key works as Continue.
-                      textInputAction: TextInputAction.done,
+                      // The keyboard's tick key works as Continue (on To agent
+                      // it moves on to Reference first).
+                      textInputAction: toAgent ? TextInputAction.next : TextInputAction.done,
                       onSubmitted: (_) {
-                        if (canContinue) _confirm(number, amount);
+                        if (toAgent) {
+                          _referenceFocus.requestFocus();
+                        } else if (canContinue) {
+                          _confirm(number, amount);
+                        }
                       },
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
@@ -247,6 +266,30 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       ],
                     ),
                     if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
+                    if (toAgent) ...[
+                      const SizedBox(height: 22),
+                      const Text('Reference (optional)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      TextField(
+                        key: const Key('reference'),
+                        controller: _reference,
+                        focusNode: _referenceFocus,
+                        // Letters, numbers and spaces only: special characters
+                        // are blocked (Ben, 22 Dec).
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (canContinue) _confirm(number, amount);
+                        },
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 ]')),
+                          LengthLimitingTextInputFormatter(kMaxReference),
+                        ],
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500),
+                        decoration: _fieldDecoration(c, null).copyWith(hintText: 'e.g. INV 204'),
+                      ),
+                      const SizedBox(height: 6),
+                      Text('Leave it empty and PayBuddy sends 00.', style: TextStyle(fontSize: 13, color: c.muted)),
+                    ],
                   ],
                 ),
               ),
