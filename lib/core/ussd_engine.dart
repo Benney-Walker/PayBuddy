@@ -223,7 +223,9 @@ class UssdEngine {
     if (!screenMatches(screen.text, step.expect)) {
       await driver.dismiss();
       _stop(
-        screen.hasInput
+        isNotAgentSimReply(screen.text)
+            ? kNotAgentSimReason
+            : screen.hasInput
             ? 'The menu was not the one expected at this step, so the app stopped instead of guessing.'
             : 'The network said: ${_oneLine(screen.text)}',
         screenText: screen.text,
@@ -336,4 +338,16 @@ class UssdEngine {
       RegExp(r'ussd code running|running ussd|please wait|sending|loading', caseSensitive: false).hasMatch(text);
 
   static String _oneLine(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// Shown when MTN refuses *171# because the SIM is not an agent SIM.
+const kNotAgentSimReason =
+    'This SIM is not an MTN agent SIM. PayBuddy only works with MTN mobile money agent SIMs, '
+    'so MTN refused the request. Use your agent SIM: choose it in Settings > Phone.';
+
+/// MTN's answer to *171# from a customer (non-agent) SIM: "You are not
+/// allowed to access this code, please dial *170# to access your MoMo menu."
+bool isNotAgentSimReply(String text) {
+  final t = normalizeScreen(text);
+  return t.contains('not allowed to access this code') || (t.contains('*170#') && t.contains('momo menu'));
 }

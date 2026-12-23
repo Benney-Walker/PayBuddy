@@ -89,6 +89,17 @@ void main() {
     expect(end.step, 0);
   });
 
+  test('a customer (non-agent) SIM: says PayBuddy needs an MTN agent SIM', () async {
+    const refused = UssdScreen(
+      text: 'You are not allowed to access this code, please dial *170# to access your MoMo menu.',
+    );
+    final d = FakeDriver(refused);
+    final end = await UssdEngine(script: load('balance'), driver: d, values: values).run() as EngineStopped;
+    expect(end.reason, kNotAgentSimReason);
+    expect(end.screenText, contains('*170#'));
+    expect(d.replies, isEmpty);
+  });
+
   test('stops when the network does not answer in time', () {
     fakeAsync((async) {
       final d = FakeDriver(mainMenu, [cashInMenu]); // no screen after "1"
