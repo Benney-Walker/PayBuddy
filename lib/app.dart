@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
@@ -22,6 +23,9 @@ class PayBuddyApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: app.themeMode,
+        // Pages without an app bar get the same see-through bars.
+        builder: (context, child) =>
+            AnnotatedRegion<SystemUiOverlayStyle>(value: systemBarsStyle(Theme.of(context).brightness), child: child!),
         home: const _Gate(),
       ),
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Brand yellow. Always used as a fill with dark text on it.
 const Color kYellow = Color(0xFFFFCB05);
@@ -147,6 +148,25 @@ extension AppColorsX on BuildContext {
   AppColors get c => Theme.of(this).extension<AppColors>()!;
 }
 
+/// The phone's status bar and navigation buttons stay visible but see-through,
+/// so PayBuddy's own background shows behind them and the app looks full
+/// screen (Ben, 26 Dec, like the MTN app). Icons are dark in light mode and
+/// light in dark mode. Used for the whole app and for every app bar.
+SystemUiOverlayStyle systemBarsStyle(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final icons = dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    statusBarBrightness: brightness, // iOS only
+    systemStatusBarContrastEnforced: false,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
 ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final c = dark ? AppColors.dark : AppColors.light;
@@ -195,6 +215,7 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      systemOverlayStyle: systemBarsStyle(brightness),
       titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w700, color: c.text),
     ),
     filledButtonTheme: FilledButtonThemeData(

@@ -183,6 +183,36 @@ void main() {
     expect(load('cash_out').isPending(end.message), isTrue);
   });
 
+  group('cash-out refused with a bare "-" before the PIN', () {
+    const outMenu = UssdScreen(text: 'Cash Out\n1) Mobile Money User\n2) From Token', hasInput: true);
+    List<UssdScreen> upTo(UssdScreen last) => [
+      outMenu,
+      const UssdScreen(text: 'Enter Mobile Number', hasInput: true),
+      const UssdScreen(text: 'Repeat Mobile Number', hasInput: true),
+      const UssdScreen(text: 'Amount', hasInput: true),
+      last,
+    ];
+
+    test('says the customer has not allowed cash out or lacks balance', () async {
+      final d = FakeDriver(mainMenu, upTo(const UssdScreen(text: ' - ')));
+      final end = await UssdEngine(script: load('cash_out'), driver: d, values: values).run() as EngineStopped;
+      expect(end.reason, kCashOutRefusedReason);
+      expect(end.step, 5);
+      expect(end.screenText.trim(), '-');
+      expect(d.replies, ['2', '1', '0595667189', '0595667189', '1']);
+    });
+
+    test('other messages and other flows keep the usual wording', () async {
+      final d = FakeDriver(mainMenu, upTo(const UssdScreen(text: '- Service unavailable')));
+      final end = await UssdEngine(script: load('cash_out'), driver: d, values: values).run() as EngineStopped;
+      expect(end.reason, 'The network said: - Service unavailable');
+
+      final d2 = FakeDriver(const UssdScreen(text: '-'));
+      final end2 = await UssdEngine(script: load('cash_in'), driver: d2, values: values).run() as EngineStopped;
+      expect(end2.reason, 'The network said: -');
+    });
+  });
+
   test('airtime dials one code with amount and number, then hands over at the PIN', () async {
     const pin = UssdScreen(
       text: 'Send GHS 5 Airtime to 233248704080. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',

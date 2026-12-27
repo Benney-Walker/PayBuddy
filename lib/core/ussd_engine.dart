@@ -225,6 +225,8 @@ class UssdEngine {
       _stop(
         isNotAgentSimReply(screen.text)
             ? kNotAgentSimReason
+            : script.id == 'cash_out' && isCashOutRefusedReply(screen.text)
+            ? kCashOutRefusedReason
             : screen.hasInput
             ? 'The menu was not the one expected at this step, so the app stopped instead of guessing.'
             : 'The network said: ${_oneLine(screen.text)}',
@@ -351,3 +353,12 @@ bool isNotAgentSimReply(String text) {
   final t = normalizeScreen(text);
   return t.contains('not allowed to access this code') || (t.contains('*170#') && t.contains('momo menu'));
 }
+
+/// Shown when MTN stops a cash-out before the PIN with a bare "-" (Ben,
+/// 26 Dec): the customer hasn't allowed cash out on their phone, or their
+/// wallet doesn't hold enough. The run page adds that no money moved.
+const kCashOutRefusedReason =
+    "Cash-out not possible. The customer hasn't allowed cash out, or doesn't have enough balance.";
+
+/// MTN's whole message is just "-" (with an OK button) in that case.
+bool isCashOutRefusedReply(String text) => text.trim() == '-';
