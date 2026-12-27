@@ -267,6 +267,11 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: bg,
       indicatorColor: c.tint,
       elevation: 0,
+      // Selected icon dark on the pale pill (yellow in dark mode), so it
+      // never turns white and vanishes (Ben, 27 Dec). Others use the text colour.
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? (dark ? kYellow : kOnYellow) : c.text),
+      ),
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: c.text),
       ),
