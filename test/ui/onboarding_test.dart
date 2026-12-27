@@ -49,7 +49,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tapOn(t, find.text('Next'));
     }
-    expect(find.text('5. Keep your float right'), findsOneWidget);
+    expect(find.text('5. Keep your balance right'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
     await tapOn(t, find.text('Start using PayBuddy'));
     expect(find.text('How PayBuddy works'), findsNothing);

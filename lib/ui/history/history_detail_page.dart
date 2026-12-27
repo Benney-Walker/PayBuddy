@@ -51,7 +51,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       if (r.txnId != null) ('Transaction ID', r.txnId!),
       if (r.reference != null) ('Reference', r.reference!),
       ('Date and time', DateFormat('d MMM yyyy, HH:mm').format(r.createdAt)),
-      if (r.balanceAfter != null) ('Float after', formatCedis(r.balanceAfter!)),
+      if (r.balanceAfter != null) ('Balance after', formatCedis(r.balanceAfter!)),
       ('Dialled from', r.simLabel),
       if (r.note != null) ('Note', r.note!),
     ];

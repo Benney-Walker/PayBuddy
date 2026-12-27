@@ -22,7 +22,7 @@ void main() {
     await t.pump();
     expect(find.text('MTN number'), findsOneWidget);
     await tapOn(t, find.widgetWithText(OutlinedButton, '200'));
-    expect(find.text('Float after this: GH₵ 4,050.00'), findsOneWidget);
+    expect(find.text('Balance after this: GH₵ 4,050.00'), findsOneWidget);
     expect(cont(t).onPressed, isNotNull);
 
     await tapOn(t, find.text('Continue'));
@@ -43,13 +43,13 @@ void main() {
     await t.enterText(find.byKey(const Key('amount')), '5,000.00');
     await t.pump();
     expect(find.textContaining('020 is not an MTN prefix'), findsOneWidget);
-    expect(find.text('More than your float of GH₵ 4,250.00. Top up your float first.'), findsOneWidget);
+    expect(find.text('More than your balance of GH₵ 4,250.00. Top up your balance first.'), findsOneWidget);
     expect(cont(t).onPressed, isNull);
 
     // Cash-out is not limited by the float, and the warning doesn't block.
     await tapOn(t, find.text('Cash-out').last);
     expect(find.textContaining('More than your float'), findsNothing);
-    expect(find.text('Float after this: GH₵ 9,250.00'), findsOneWidget);
+    expect(find.text('Balance after this: GH₵ 9,250.00'), findsOneWidget);
     expect(cont(t).onPressed, isNotNull);
   });
 

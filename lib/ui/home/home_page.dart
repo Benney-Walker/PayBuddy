@@ -255,7 +255,7 @@ class _FloatCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Float balance',
+                  'Balance',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kOnYellow),
                 ),
                 const SizedBox(height: 2),

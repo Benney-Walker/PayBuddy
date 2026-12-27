@@ -13,7 +13,7 @@ const kCsvColumns = [
   'status',
   'transaction ID',
   'reference',
-  'float after',
+  'balance after',
   'SIM',
   'network message',
 ];

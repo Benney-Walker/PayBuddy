@@ -157,7 +157,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'More than your float of ${formatCedis(float!)}. Top up your float first.',
+              'More than your balance of ${formatCedis(float!)}. Top up your balance first.',
               style: TextStyle(fontSize: 13, height: 1.45, color: c.err),
             ),
           ),
@@ -165,7 +165,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
       );
     } else if (amount != null && float != null) {
       final after = fromFloat ? float - amount : float + amount;
-      amountNote = Text('Float after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
+      amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
