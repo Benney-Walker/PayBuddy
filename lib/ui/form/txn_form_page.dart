@@ -118,7 +118,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
 
   /// True when the agent checked the amount and chose to go on.
   Future<bool> _limitAlert(int amount, int limit) async {
-    final which = _type == TxnType.airtime || _type.isBundle ? 'airtime' : 'money';
+    final which = _type.isMoney ? 'money' : 'airtime';
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

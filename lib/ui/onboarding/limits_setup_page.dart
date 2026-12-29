@@ -62,7 +62,7 @@ class _LimitsSetupPageState extends State<LimitsSetupPage> {
                 size: 28,
               ),
               const SizedBox(height: 24),
-              field('Airtime limit', null, '100', _airtime, const Key('setup-limit-airtime')),
+              field('Airtime limit', 'Airtime and all data bundles', '100', _airtime, const Key('setup-limit-airtime')),
               field('Money limit', 'Cash-in, cash-out and to agent', '20000', _money, const Key('setup-limit-money')),
               const SizedBox(height: 8),
               const InfoNote('You can change them any time in Settings > Limits.'),

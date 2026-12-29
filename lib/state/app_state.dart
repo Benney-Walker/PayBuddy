@@ -212,14 +212,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// The agent's limit for [t]: airtime has its own, cash-in, cash-out and
-  /// to agent share the money limit. Null = no limit.
-  int? limitFor(TxnType t) => switch (t) {
-    // Data bundles sit with airtime on Home, so they share its limit.
-    TxnType.airtime || TxnType.dataBundle || TxnType.midnightBundle => settings.airtimeLimit,
-    TxnType.cashIn || TxnType.cashOut || TxnType.toAgent => settings.moneyLimit,
-    TxnType.balance || TxnType.commission => null,
-  };
+  /// The agent's limit for [t]. Cash-in, cash-out and to agent share the
+  /// money limit. Everything under Airtime & data shares the airtime limit
+  /// (Ben, 29 Dec), so a type added later gets it by default. Null = no limit.
+  int? limitFor(TxnType t) => t.isCheck ? null : (t.isMoney ? settings.moneyLimit : settings.airtimeLimit);
 
   void setAirtimeLimit(int? pesewas) {
     settings.airtimeLimit = pesewas;

@@ -23,6 +23,9 @@ enum TxnType {
 
   const TxnType(this.id, this.label);
 
+  /// The Money section on Home. These share the money limit.
+  bool get isMoney => this == cashIn || this == cashOut || this == toAgent;
+
   /// A balance or commission check: no customer, no money moved, and left
   /// out of totals.
   bool get isCheck => this == balance || this == commission;

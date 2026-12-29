@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
+import 'package:pay_buddy/core/ready_made.dart';
 import 'package:pay_buddy/core/rules.dart';
 import 'package:pay_buddy/ui/form/txn_form_page.dart';
 import 'package:pay_buddy/ui/run/run_page.dart';
@@ -52,12 +53,42 @@ void main() {
     expect(app.limitFor(TxnType.airtime), 5000);
   });
 
+  testWidgets('the airtime limit covers everything under Airtime & data', (t) async {
+    final app = await t.runAsync(
+      () => makeApp(
+        readyPhone(),
+        prefs: {
+          ...readyPrefs,
+          'limit_airtime': 200,
+          'limit_money': 1000000,
+          'shortcuts': [for (final r in kReadyMade) r.id],
+        },
+      ),
+    );
+    await pumpApp(t, app!);
+    for (final r in kReadyMade) {
+      expect(app.limitFor(r.type!), 200, reason: r.name);
+      await tapOn(t, find.byKey(Key('shortcut-${r.id}')));
+      await t.enterText(find.byKey(const Key('number')), '0241234567');
+      await t.enterText(find.byKey(const Key('amount')), '2.50');
+      await t.pump();
+      await tapOn(t, find.text('Continue'));
+      expect(find.byKey(const Key('limit-alert')), findsOneWidget, reason: r.name);
+      expect(find.textContaining('your airtime limit of GH₵ 2.00'), findsOneWidget);
+      expect(find.text('Continue anyway'), findsOneWidget); // warns, never blocks
+      await tapOn(t, find.text('Change amount'));
+      Navigator.of(t.element(find.byType(TxnFormPage))).pop();
+      await t.pumpAndSettle();
+    }
+  });
+
   testWidgets('Settings: change a limit; it cannot be turned off', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
     await tapOn(t, find.text('Settings'));
     await tapOn(t, find.text('Limits'));
     expect(find.text('Money limit'), findsOneWidget);
+    expect(find.text('Airtime and all data bundles'), findsOneWidget);
     await tapOn(t, find.text('Airtime limit'));
     await t.enterText(find.byKey(const Key('limit-amount')), '100');
     await tapOn(t, find.text('Save'));

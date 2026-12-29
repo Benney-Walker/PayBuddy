@@ -46,7 +46,7 @@ class LimitsPage extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  row('Airtime limit', 'Airtime', app.settings.airtimeLimit, true),
+                  row('Airtime limit', 'Airtime and all data bundles', app.settings.airtimeLimit, true),
                   const Divider(),
                   row('Money limit', 'Cash-in, cash-out and to agent', app.settings.moneyLimit, false),
                 ],
