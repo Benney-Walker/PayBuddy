@@ -194,6 +194,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The agent's limit for [t]: airtime has its own, cash-in, cash-out and
+  /// to agent share the money limit. Null = no limit.
+  int? limitFor(TxnType t) => switch (t) {
+    TxnType.airtime => settings.airtimeLimit,
+    TxnType.cashIn || TxnType.cashOut || TxnType.toAgent => settings.moneyLimit,
+    TxnType.balance => null,
+  };
+
+  void setAirtimeLimit(int? pesewas) {
+    settings.airtimeLimit = pesewas;
+    notifyListeners();
+  }
+
+  void setMoneyLimit(int? pesewas) {
+    settings.moneyLimit = pesewas;
+    notifyListeners();
+  }
+
   void setMtnPrefixes(List<String> p) {
     settings.mtnPrefixes = p;
     notifyListeners();

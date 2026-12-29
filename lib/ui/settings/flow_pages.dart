@@ -36,7 +36,13 @@ class FlowListPage extends StatelessWidget {
                       minTileHeight: 64,
                       title: Text('${t.label} flow', style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(_subtitle(app, t)),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_outline, size: 18, color: c.muted, semanticLabel: 'Locked'),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FlowPage(type: t))),
                     ),
                   ],
@@ -44,6 +50,11 @@ class FlowListPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
+            const InfoNote(
+              'These flows are built into PayBuddy and locked, so they can\'t be changed by mistake. They are updated with the app.',
+              icon: Icons.lock_outline,
+            ),
+            const SizedBox(height: 10),
             if (TxnType.values.any((t) => app.flows.forType(t).placeholder))
               const InfoNote(
                 'Menu texts marked "Example" are guesses. They must be checked against a real *171# session before agents use them.',

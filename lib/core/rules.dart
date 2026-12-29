@@ -103,3 +103,11 @@ int? parseNetworkAmount(String s) {
 /// (the agent's e-float pays for it). Cash-out adds to the float, so it is
 /// never blocked here. An unknown float blocks nothing.
 bool cashInExceedsFloat(int amount, int? float) => float != null && amount > float;
+
+/// Agent-set limits (Ben, 29 Dec): an amount AT or above the limit gets an
+/// alert before the run, to catch typing mistakes. Null = no limit.
+bool reachesLimit(int amount, int? limit) => limit != null && limit > 0 && amount >= limit;
+
+/// Ben, 29 Dec: warn, never block. The agent sees an alert and may go on
+/// after checking the amount (true would refuse the amount instead).
+const kLimitBlocks = false;

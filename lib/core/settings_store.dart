@@ -69,6 +69,13 @@ class SettingsStore {
   List<String> get shortcuts => _p.getStringList('shortcuts') ?? const [];
   set shortcuts(List<String> v) => _p.setStringList('shortcuts', v);
 
+  /// Limits in pesewas (null = off): airtime, and money transactions
+  /// (cash-in, cash-out, to agent).
+  int? get airtimeLimit => _p.getInt('limit_airtime');
+  set airtimeLimit(int? v) => v == null ? _p.remove('limit_airtime') : _p.setInt('limit_airtime', v);
+  int? get moneyLimit => _p.getInt('limit_money');
+  set moneyLimit(int? v) => v == null ? _p.remove('limit_money') : _p.setInt('limit_money', v);
+
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);
