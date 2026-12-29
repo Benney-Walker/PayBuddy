@@ -118,7 +118,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
 
   /// True when the agent checked the amount and chose to go on.
   Future<bool> _limitAlert(int amount, int limit) async {
-    final which = _type == TxnType.airtime ? 'airtime' : 'money';
+    final which = _type == TxnType.airtime || _type == TxnType.dataBundle ? 'airtime' : 'money';
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -152,13 +152,16 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
-    // Cash-in, airtime and agent-to-agent are paid from the float.
+    // Cash-in, airtime, agent-to-agent and data bundles are paid from the float.
     final toAgent = _type == TxnType.toAgent;
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent;
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type == TxnType.dataBundle;
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
-    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole;
+    // MTN's Flexi bundles: GH₵ 0.03 to 399 (Ben's photos, 29 Dec).
+    final bundle = _type == TxnType.dataBundle;
+    final outOfRange = bundle && amount != null && (amount < kBundleMin || amount > kBundleMax);
+    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole && !outOfRange;
 
     Widget? numberNote;
     if (number.length >= 3 && numCheck == NumberCheck.otherPrefix) {
@@ -182,6 +185,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
     Widget? amountNote;
     if (notWhole) {
       amountNote = Text('Airtime is sent in whole cedis, like 5 or 10.', style: TextStyle(fontSize: 13, color: c.err));
+    } else if (outOfRange) {
+      amountNote = Text('Data bundles are GH₵ 0.03 to GH₵ 399.', style: TextStyle(fontSize: 13, color: c.err));
     } else if (overFloat) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,13 +215,18 @@ class _TxnFormPageState extends State<TxnFormPage> {
           ),
         ],
       );
+    } else if (bundle) {
+      amountNote = Text(
+        'MTN sends a Mobile Money prompt for your PIN after this.',
+        style: TextStyle(fontSize: 13, color: c.muted),
+      );
     } else if (amount != null && float != null) {
       final after = fromFloat ? float - amount : float + amount;
       amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
-    final amtBorder = overFloat || notWhole ? c.err : null;
+    final amtBorder = overFloat || notWhole || outOfRange ? c.err : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -234,7 +244,17 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _TypeTabs(selected: _type, onPick: (t) => setState(() => _type = t)),
+                    // A ready-made transaction has its own form, without the four tabs.
+                    if (bundle)
+                      Row(
+                        children: [
+                          Icon(typeLook(context, _type).icon, color: typeLook(context, _type).fg),
+                          const SizedBox(width: 8),
+                          Text(_type.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        ],
+                      )
+                    else
+                      _TypeTabs(selected: _type, onPick: (t) => setState(() => _type = t)),
                     const SizedBox(height: 22),
                     Text(
                       _type == TxnType.toAgent ? 'Agent number' : 'Customer number',

@@ -57,6 +57,11 @@ class DayStats {
 
 /// App-wide state: setup status, SIM, float, today's numbers and the
 /// transaction runner.
+/// How long after a data bundle request the app first asks whether MTN's
+/// Mobile Money prompt went through, and how long "Not yet" waits.
+const kBundleAskDelay = Duration(seconds: 45);
+const kBundleAskAgain = Duration(minutes: 2);
+
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState({
     required this.settings,
@@ -144,6 +149,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     // turned a permission off: check again whenever the app comes back.
     if (state == AppLifecycleState.resumed) {
       permissionPromptSnoozed = false;
+      bundleAskSnoozedUntil = null;
       checkPhone();
     }
   }
@@ -209,7 +215,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// The agent's limit for [t]: airtime has its own, cash-in, cash-out and
   /// to agent share the money limit. Null = no limit.
   int? limitFor(TxnType t) => switch (t) {
-    TxnType.airtime => settings.airtimeLimit,
+    // Data bundles sit with airtime on Home, so they share its limit.
+    TxnType.airtime || TxnType.dataBundle => settings.airtimeLimit,
     TxnType.cashIn || TxnType.cashOut || TxnType.toAgent => settings.moneyLimit,
     TxnType.balance || TxnType.commission => null,
   };
@@ -235,7 +242,35 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final start = DateTime(t.year, t.month, t.day);
     final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
     today = DayStats.of(rows);
+    openBundles = await repo.list(
+      const TxnQuery(types: {TxnType.dataBundle}, statuses: {TxnStatus.needsCheck}, limit: 10),
+    );
     historyVersion++;
+    notifyListeners();
+  }
+
+  /// Data bundles still waiting for the agent to say whether MTN's Mobile
+  /// Money prompt went through (Ben, 29 Dec: keep asking until they answer).
+  List<TxnRecord> openBundles = const [];
+
+  /// "Not yet" on the question: ask again after this, or when the app comes
+  /// back to the front.
+  DateTime? bundleAskSnoozedUntil;
+
+  /// The data bundle to ask about now, if any. Not in the first moments, while
+  /// the agent is still answering MTN's prompt.
+  TxnRecord? get bundleToAsk {
+    final t = now();
+    final until = bundleAskSnoozedUntil;
+    if (until != null && t.isBefore(until)) return null;
+    for (final r in openBundles) {
+      if (!t.isBefore(r.createdAt.add(kBundleAskDelay))) return r;
+    }
+    return null;
+  }
+
+  void snoozeBundleAsk() {
+    bundleAskSnoozedUntil = now().add(kBundleAskAgain);
     notifyListeners();
   }
 
@@ -273,6 +308,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return switch (r.type) {
       TxnType.cashIn || TxnType.airtime || TxnType.toAgent => f - amount,
       TxnType.cashOut => f + amount,
+      // A data bundle is paid by Mobile Money: once the agent says it went
+      // through, it comes off the float (Ben, 29 Dec).
+      TxnType.dataBundle => f - amount,
       TxnType.balance || TxnType.commission => null,
     };
   }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'ui/bundle_check.dart';
 import 'ui/home/shell.dart';
 import 'ui/permission_prompt.dart';
 import 'ui/onboarding/limits_setup_page.dart';
@@ -44,6 +45,6 @@ class _Gate extends StatelessWidget {
     if (!app.welcomeSeen) return const WelcomePage();
     if (!app.showHome) return const SetupPage();
     if (app.needsLimits) return const LimitsSetupPage();
-    return const PermissionWatcher(child: HomeShell());
+    return const PermissionWatcher(child: BundleCheckWatcher(child: HomeShell()));
   }
 }

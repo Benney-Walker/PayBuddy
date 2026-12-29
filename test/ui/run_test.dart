@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/core/txn_repository.dart';
+import 'package:pay_buddy/state/app_state.dart';
+import 'package:pay_buddy/state/txn_run.dart';
 import 'package:pay_buddy/ui/result/result_page.dart';
 import 'package:pay_buddy/ui/run/run_page.dart';
 
@@ -264,6 +266,102 @@ void main() {
     expect(saved.type, TxnType.commission);
     expect(saved.amount, 8308);
     expect(saved.balanceAfter, isNull);
+  });
+
+  testWidgets('data bundle: *138# screens from Ben, then MTN\'s own Mobile Money prompt is left alone', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final floatBefore = app.float;
+    await tapOn(t, find.byKey(const Key('home-more')));
+    await tapOn(t, find.byKey(const Key('ready-data_bundle')));
+    await tapOn(t, find.byType(BackButton));
+    await tapOn(t, find.byKey(const Key('shortcut-data_bundle')));
+    expect(find.text('Data bundle'), findsWidgets);
+    expect(find.byKey(const Key('type-cash_in')), findsNothing); // no tabs on this form
+    await t.enterText(find.byKey(const Key('number')), '0248704080');
+    await t.enterText(find.byKey(const Key('amount')), '400');
+    await t.pump();
+    expect(find.text('Data bundles are GH₵ 0.03 to GH₵ 399.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '2');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    expect(d.dialled, '*138#');
+    await show(
+      t,
+      d,
+      'Welcome BENJAMIN to the Bundle Portal. Please select an option\n1. Data Bundle\n2. Midnight Bundles\n3. Kokrokoo Bundle\n#. More',
+    );
+    await show(t, d, 'Select your choice\n1. Buy For Self\n2. Buy For Others');
+    await show(t, d, 'Enter Phone Number');
+    await show(t, d, 'Repeat  Phone Number');
+    await show(
+      t,
+      d,
+      'Select Data Bundle\n1. Buy any amount-Flexi Bundles(GHC 0.03 - 399)\n2. GHC 0.5 (20.73MB)\n3. GHC 1 (41.46MB)\n4. GHC 3 (406.89MB)\n#. More\n0. Back',
+    );
+    await show(t, d, 'Enter amount to buy preferred bundle');
+    await show(
+      t,
+      d,
+      "You're about to purchase GHC2.0 Data Bundle of 99.32MB.\nChoose a payment mode:\n1. Airtime\n2. Mobile Money",
+    );
+    expect(d.replies, ['1', '2', '0248704080', '0248704080', '1', '2', '2']);
+    await t.runAsync(() async {
+      d.show('Thank you for your request with MTN. You will receive a Mobile Money prompt soon.', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    // The app let go of the phone before MTN's PIN prompt: it never types there.
+    expect(d.ended, isTrue);
+    // Back to normal straight away (Ben, 29 Dec); Home asks later.
+    expect(find.text('Request sent. Approve the Mobile Money prompt with your PIN.'), findsOneWidget);
+    expect(find.text('Current balance'), findsOneWidget);
+    expect(find.byKey(const Key('bundle-check')), findsNothing); // not while the agent is on MTN's prompt
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
+    expect(saved.type, TxnType.dataBundle);
+    expect(saved.status, TxnStatus.needsCheck);
+    expect(saved.amount, 200);
+    expect(app.float, floatBefore); // only a yes takes it off
+  });
+
+  testWidgets('Home keeps asking about a data bundle until the agent answers; a yes takes it off the float', (t) async {
+    final now = DateTime(2026, 12, 29, 15, 40);
+    final app = (await t.runAsync(() async {
+      final a = await makeApp(readyPhone(), prefs: readyPrefs, now: now);
+      await a.repo.insert(
+        TxnRecord(
+          type: TxnType.dataBundle,
+          status: TxnStatus.needsCheck,
+          amount: 200,
+          number: '0248704080',
+          createdAt: now.subtract(const Duration(minutes: 1)),
+          note: kMomoPromptNote,
+        ),
+      );
+      await a.refresh();
+      return a;
+    }))!;
+    await pumpApp(t, app);
+    expect(find.text('Did the data bundle go through?'), findsOneWidget);
+    await tapOn(t, find.text('Not yet'));
+    expect(find.byKey(const Key('bundle-check')), findsNothing);
+    expect(app.bundleAskSnoozedUntil, now.add(kBundleAskAgain));
+
+    // Back to the front (or two minutes later): it asks again.
+    app.bundleAskSnoozedUntil = null;
+    app.notifyListeners();
+    await t.pumpAndSettle();
+    expect(find.text('Did the data bundle go through?'), findsOneWidget);
+    await t.runAsync(() async {
+      await t.tap(find.text('It went through'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('bundle-check')), findsNothing);
+    expect(app.float, 425000 - 200);
+    expect(app.openBundles, isEmpty);
   });
 
   testWidgets('airtime: whole cedis only, one dial, number check, saved with the transaction ID', (t) async {

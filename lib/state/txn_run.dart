@@ -16,6 +16,11 @@ import 'app_state.dart';
 const kWaitingNote =
     'Waiting for the customer to approve on their phone. Check for the network SMS before you pay out, then mark it.';
 
+/// Note on a data bundle once MTN took the request: the PIN goes in MTN's own
+/// Mobile Money prompt, which the app doesn't touch.
+const kMomoPromptNote =
+    'MTN will send a Mobile Money prompt to this phone. Approve it with your PIN, wait for the SMS, then mark it here.';
+
 class TxnRun extends ChangeNotifier {
   TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount, this.reference});
 
@@ -101,6 +106,7 @@ class TxnRun extends ChangeNotifier {
           note: switch (p.status) {
             TxnStatus.failed => 'The network said: ${p.reason}.',
             TxnStatus.needsCheck when script.isPending(end.message) => kWaitingNote,
+            TxnStatus.needsCheck when type == TxnType.dataBundle => kMomoPromptNote,
             _ => null,
           },
         ),

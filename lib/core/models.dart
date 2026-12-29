@@ -8,7 +8,12 @@ enum TxnType {
 
   /// Ben's photos, 29 Dec: *171# > 7 My Wallet > 2 Commissions > 1 Check
   /// Commission Balance > PIN. Reads the commission, never the float.
-  commission('commission', 'Commission check');
+  commission('commission', 'Commission check'),
+
+  /// Ben's photos, 29 Dec: *138# > 1 Data Bundle > 2 Buy For Others >
+  /// number x2 > 1 Flexi (GH₵ 0.03 to 399) > amount > 2 Mobile Money. MTN
+  /// then sends its own Mobile Money prompt for the PIN.
+  dataBundle('data_bundle', 'Data bundle');
 
   const TxnType(this.id, this.label);
 

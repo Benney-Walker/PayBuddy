@@ -17,11 +17,11 @@ class FlowScript {
     this.success = const [],
     this.pending = const [],
   }) {
-    final pauses = steps.where((s) => s.pause).length;
-    if (pauses != 1 || !steps.last.pause) {
+    final pauses = steps.where((s) => s.pause || s.ends).length;
+    if (pauses != 1 || !(steps.last.pause || steps.last.ends)) {
       throw const FormatException(
-        'A flow needs exactly one pause step, and it must be the last step. '
-        'The app never types the PIN.',
+        'A flow needs exactly one pause step (or one ends step, when the network asks for the PIN '
+        'in a separate prompt), and it must be the last step. The app never types the PIN.',
       );
     }
     // {number} and {amount} may be part of the code, as in airtime's
@@ -99,12 +99,19 @@ class FlowScript {
 
 /// One USSD screen the flow expects, and what to do on it.
 class FlowStep {
-  FlowStep({required this.label, required this.expect, this.reply, this.pause = false, this.namePattern}) {
-    if ((reply != null) == pause) {
-      throw FormatException('Step "$label" needs exactly one of reply or pause');
+  FlowStep({
+    required this.label,
+    required this.expect,
+    this.reply,
+    this.pause = false,
+    this.ends = false,
+    this.namePattern,
+  }) {
+    if ([reply != null, pause, ends].where((b) => b).length != 1) {
+      throw FormatException('Step "$label" needs exactly one of reply, pause or ends');
     }
-    if (pause && expect.isEmpty) {
-      throw FormatException('The pause step "$label" needs the text of the PIN screen');
+    if ((pause || ends) && expect.isEmpty) {
+      throw FormatException('The last step "$label" needs the text of its screen');
     }
     if (namePattern != null) RegExp(namePattern!); // throws if invalid
   }
@@ -124,6 +131,12 @@ class FlowStep {
   /// Stop here: the agent checks the name and types the PIN.
   final bool pause;
 
+  /// The network's message on this screen ends the flow, and the app lets
+  /// go of the phone. Used where MTN asks for the PIN later in its own
+  /// Mobile Money prompt (data bundles, Ben 29 Dec): the app never touches
+  /// that prompt.
+  final bool ends;
+
   /// Regular expression with a group named `name` that finds the customer's
   /// name on the pause screen.
   final String? namePattern;
@@ -134,6 +147,7 @@ class FlowStep {
   /// Words shown in Settings for the "action" column.
   String get actionText {
     if (pause) return 'Stop. Agent checks name and types PIN';
+    if (ends) return 'Done. Agent approves the Mobile Money prompt with their PIN';
     return switch (reply) {
       '{number}' => 'Send the customer number',
       '{amount}' => 'Send the amount',
@@ -149,6 +163,7 @@ class FlowStep {
       expect: e is String ? [e] : [for (final x in (e as List? ?? const [])) x.toString()],
       reply: j['reply'] as String?,
       pause: j['pause'] == true,
+      ends: j['ends'] == true,
       namePattern: j['name'] as String?,
     );
   }
@@ -158,6 +173,7 @@ class FlowStep {
     'expect': expect,
     if (reply != null) 'reply': reply,
     if (pause) 'pause': true,
+    if (ends) 'ends': true,
     if (namePattern != null) 'name': namePattern,
   };
 }

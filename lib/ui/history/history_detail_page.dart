@@ -46,7 +46,8 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final balance = r.type.isCheck;
 
     final rows = <(String, String)>[
-      if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent) ('Customer', displayName(r.customerName)),
+      if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent && r.type != TxnType.dataBundle)
+        ('Customer', displayName(r.customerName)),
       if (!balance) ('Number', formatNumber(r.number)),
       if (r.txnId != null) ('Transaction ID', r.txnId!),
       if (r.reference != null) ('Reference', r.reference!),

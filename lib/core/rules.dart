@@ -111,3 +111,7 @@ bool reachesLimit(int amount, int? limit) => limit != null && limit > 0 && amoun
 /// Ben, 29 Dec: warn, never block. The agent sees an alert and may go on
 /// after checking the amount (true would refuse the amount instead).
 const kLimitBlocks = false;
+
+/// MTN's Flexi data bundles take any amount from GH₵ 0.03 to GH₵ 399.
+const kBundleMin = 3;
+const kBundleMax = 39900;

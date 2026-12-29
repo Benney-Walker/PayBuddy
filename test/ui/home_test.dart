@@ -85,7 +85,7 @@ void main() {
     expect(app.showLockReminder, isFalse);
   });
 
-  testWidgets('Mashup and the bundles say coming soon until their menu steps are built', (t) async {
+  testWidgets('Mashup and Midnight bundle say coming soon until their menu steps are built', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
     await tapOn(t, find.byKey(const Key('home-mashup')));
@@ -94,8 +94,9 @@ void main() {
     await tapOn(t, find.byKey(const Key('home-more')));
     expect(find.text('Data bundle'), findsOneWidget);
     expect(find.text('Midnight bundle'), findsOneWidget);
-    expect(find.text('Coming soon'), findsNWidgets(2));
-    expect(find.text('Add'), findsNothing);
+    // Data bundle is built (Ben's *138# photos); Midnight bundle still waits.
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
   });
 
   testWidgets('one added in More shows under Your shortcuts, and leaves when removed', (t) async {

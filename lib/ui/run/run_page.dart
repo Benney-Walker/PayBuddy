@@ -67,7 +67,18 @@ class _RunPageState extends State<RunPage> {
       _left = true;
       await run.saved.future;
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ResultPage(record: run.record!)));
+      final r = run.record!;
+      if (r.note == kMomoPromptNote) {
+        // Data bundle (Ben, 29 Dec): back to normal straight away. MTN's own
+        // prompt takes the PIN, and Home asks later whether it went through.
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Request sent. Approve the Mobile Money prompt with your PIN.')),
+        );
+        return;
+      }
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ResultPage(record: r)));
     } else if (s is EngineStopped && s.byAgent) {
       // The agent cancelled: nothing to show, go back where they were.
       _left = true;
@@ -266,7 +277,7 @@ class _HandoffCard extends StatelessWidget {
     final balance = run.type.isCheck;
     // MTN shows no name for airtime or a payment to another agent: the
     // agent checks the number instead.
-    final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent;
+    final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent || run.type == TxnType.dataBundle;
     final title = waiting
         ? "Waiting for the network's answer…"
         : balance

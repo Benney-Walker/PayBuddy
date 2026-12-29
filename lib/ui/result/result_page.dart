@@ -76,8 +76,13 @@ class _ResultPageState extends State<ResultPage> {
         noteBg = c.errBg;
         noteFg = c.err;
       case TxnStatus.needsCheck:
-        final waiting = r.note == kWaitingNote;
-        title = waiting ? 'Waiting for the customer' : 'Result not confirmed';
+        final momo = r.note == kMomoPromptNote;
+        final waiting = r.note == kWaitingNote || momo;
+        title = momo
+            ? 'Approve the Mobile Money prompt'
+            : waiting
+            ? 'Waiting for the customer'
+            : 'Result not confirmed';
         icon = waiting ? Icons.hourglass_top : Icons.priority_high;
         iconBg = c.warnBg;
         iconFg = c.warn;
@@ -122,6 +127,8 @@ class _ResultPageState extends State<ResultPage> {
         ? r.simLabel
         : r.type == TxnType.airtime
         ? 'Airtime to ${formatNumber(r.number)}'
+        : r.type == TxnType.dataBundle
+        ? 'Data bundle for ${formatNumber(r.number)}'
         : r.type == TxnType.toAgent
         ? 'Paid to agent ${formatNumber(r.number)}'
         : '${r.type.label} ${r.type == TxnType.cashIn ? 'to' : 'from'} ${displayName(r.customerName)} · ${formatNumber(r.number)}';

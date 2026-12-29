@@ -88,6 +88,14 @@ void main() {
     });
   });
 
+  test('a flow ends either at the PIN pause or at an ends step, never both', () {
+    final bundle = FlowScript.parse(File('assets/flows/data_bundle.json').readAsStringSync());
+    expect(bundle.steps.last.ends, isTrue);
+    expect(bundle.steps.any((s) => s.pause), isFalse);
+    expect(FlowScript.parse(bundle.encode()).steps.last.ends, isTrue);
+    expect(() => FlowStep(label: 'x', expect: const ['y'], pause: true, ends: true), throwsFormatException);
+  });
+
   group('rules', () {
     test('numbers', () {
       expect(normalizeNumber('+233 24 123 4567'), '0241234567');
@@ -127,10 +135,10 @@ void main() {
 
   group('flow scripts', () {
     test('built-in scripts load and end with the pause step', () {
-      for (final id in ['cash_in', 'cash_out', 'airtime', 'to_agent', 'balance', 'commission']) {
+      for (final id in ['cash_in', 'cash_out', 'airtime', 'to_agent', 'balance', 'commission', 'data_bundle']) {
         final s = FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
         expect(s.id, id);
-        expect(s.steps.last.pause, isTrue);
+        expect(s.steps.last.pause || s.steps.last.ends, isTrue);
         expect(FlowScript.parse(s.encode()).steps.length, s.steps.length);
       }
     });

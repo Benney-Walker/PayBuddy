@@ -183,7 +183,7 @@ class UssdEngine {
   List<UssdAutoReply> _plan() {
     final out = <UssdAutoReply>[];
     for (final s in script.steps) {
-      if (s.pause || s.reply == null) break;
+      if (s.pause || s.ends || s.reply == null) break;
       final answer = _fill(s.reply!);
       if (answer.contains('{')) break;
       out.add(UssdAutoReply(s.expect, answer));
@@ -232,6 +232,14 @@ class UssdEngine {
             : 'The network said: ${_oneLine(screen.text)}',
         screenText: screen.text,
       );
+      return;
+    }
+
+    if (step.ends) {
+      // MTN took the request and will send its own PIN prompt. Close this
+      // message and let go of the phone before that prompt comes.
+      await driver.dismiss();
+      _finish(screen.text);
       return;
     }
 

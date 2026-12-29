@@ -24,6 +24,12 @@ class ReadyMade {
 
 /// The data bundles Ben named (29 Dec). Each is its own item.
 const kReadyMade = [
-  ReadyMade(id: 'data_bundle', name: 'Data bundle', tag: 'Normal', about: 'The normal bundles for a customer'),
+  ReadyMade(
+    id: 'data_bundle',
+    name: 'Data bundle',
+    tag: 'Normal',
+    about: 'Any amount (Flexi) for a customer, paid by Mobile Money',
+    type: TxnType.dataBundle,
+  ),
   ReadyMade(id: 'midnight_bundle', name: 'Midnight bundle', tag: 'Data', about: 'Night-time data for a customer'),
 ];

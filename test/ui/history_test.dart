@@ -73,6 +73,8 @@ void main() {
     });
     await t.pumpAndSettle();
     expect(find.text('Show 3 results'), findsOneWidget);
+    await t.ensureVisible(find.text('Show 3 results')); // more types in the sheet now
+    await t.pumpAndSettle();
     await t.runAsync(() async {
       await t.tap(find.text('Show 3 results'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
