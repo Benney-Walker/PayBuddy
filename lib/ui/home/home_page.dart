@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
-import '../../core/ready_made.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -13,10 +12,8 @@ import '../settings/security.dart';
 import '../widgets.dart';
 import 'more_page.dart';
 
-/// Page 2: Home. Layout B with labelled sections (Ben, 29 Dec): balance card,
-/// today's tiles, Money, Airtime & data, then the agent's own shortcuts.
-/// More's width once a transaction the agent added sits beside Airtime.
-const kMoreSmallWidth = 72.0;
+/// Buttons in one row of Airtime & data.
+const kHomeRowSize = 4;
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -83,85 +80,57 @@ class HomePage extends StatelessWidget {
       textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
     );
 
-    Widget square(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg}) => Expanded(
-      child: OutlinedButton(
-        key: key,
-        onPressed: onTap,
-        style: outlined.copyWith(
-          backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
-          padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: fg, size: 24),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label, style: const TextStyle(fontSize: 13)),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    Widget shortcut(ReadyMade r) => OutlinedButton(
-      key: Key('shortcut-${r.id}'),
-      onPressed: () => openForm(r.type!),
+    // One button of the Airtime & data grid. Two-word labels take two
+    // lines, and shrink rather than break inside a word.
+    Widget cell(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg}) => OutlinedButton(
+      key: key,
+      onPressed: onTap,
       style: outlined.copyWith(
-        minimumSize: const WidgetStatePropertyAll(Size(0, 56)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+        backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 76)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconBadge(icon: typeLook(context, r.type!).icon, bg: c.dataBg, fg: c.dataFg, size: 36),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-                Text(
-                  r.tag,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.muted),
-                ),
-              ],
+          Icon(icon, color: fg, size: 22),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label.replaceFirst(' ', '\n'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, height: 1.2),
             ),
           ),
         ],
       ),
     );
 
-    final shortcuts = app.shortcuts;
-    final rowFirst = shortcuts.isEmpty ? null : shortcuts.first;
-    final rest = shortcuts.skip(1).toList();
-
-    Widget rowShortcut(ReadyMade r) {
-      final look = typeLook(context, r.type!);
-      return OutlinedButton(
-        key: Key('shortcut-${r.id}'),
-        onPressed: () => openForm(r.type!),
-        style: outlined.copyWith(
-          minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
-          padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+    // Ben, 29 Dec: four buttons to a row. Airtime comes first and keeps its
+    // size, then whatever the agent added from More, in the order added. More
+    // is always last and fills what is left of its row; once a row has four,
+    // More moves to the next one.
+    final items = [
+      cell(const Key('home-airtime'), 'Airtime', Icons.phone_android, c.airFg, () => openForm(TxnType.airtime)),
+      for (final r in app.shortcuts)
+        cell(
+          Key('shortcut-${r.id}'),
+          r.name,
+          typeLook(context, r.type!).icon,
+          typeLook(context, r.type!).fg,
+          () => openForm(r.type!),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(look.icon, color: look.fg, size: 24),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(r.name, style: const TextStyle(fontSize: 13)),
-            ),
-          ],
-        ),
-      );
-    }
+    ];
+    final more = cell(
+      const Key('home-more'),
+      'More',
+      Icons.grid_view_rounded,
+      c.text,
+      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
+      bg: c.surface,
+    );
 
     return SafeArea(
       child: RefreshIndicator(
@@ -256,83 +225,34 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 14),
             const SectionLabel('Airtime & data'),
             const SizedBox(height: 8),
-            // Ben, 29 Dec: Airtime keeps a fixed size and More fills the rest
-            // of the row. The first transaction the agent adds from More joins
-            // this row and More shrinks to a small square; any others go
-            // under "Your shortcuts".
             LayoutBuilder(
               builder: (context, box) {
-                final third = (box.maxWidth - 16) / 3;
-                final more = OutlinedButton(
-                  key: const Key('home-more'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
-                  style: outlined.copyWith(
-                    backgroundColor: WidgetStatePropertyAll(c.surface),
-                    minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
-                    padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
-                  ),
-                  child: rowFirst == null
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                const gap = 8.0;
+                final one = (box.maxWidth - gap * (kHomeRowSize - 1)) / kHomeRowSize;
+                return Column(
+                  children: [
+                    for (var i = 0; i <= items.length; i += kHomeRowSize) ...[
+                      if (i > 0) const SizedBox(height: gap),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Icon(Icons.grid_view_rounded, color: c.text, size: 24),
-                            const SizedBox(width: 8),
-                            const Flexible(child: Text('More', style: TextStyle(fontSize: 14))),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.grid_view_rounded, color: c.text, size: 22),
-                            const SizedBox(height: 4),
-                            const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('More', style: TextStyle(fontSize: 13)),
-                            ),
+                            for (final (n, item) in items.skip(i).take(kHomeRowSize).indexed) ...[
+                              if (n > 0) const SizedBox(width: gap),
+                              SizedBox(width: one, child: item),
+                            ],
+                            if (items.length - i < kHomeRowSize) ...[
+                              if (items.length > i) const SizedBox(width: gap),
+                              Expanded(child: more),
+                            ],
                           ],
                         ),
-                );
-                return Row(
-                  children: [
-                    SizedBox(
-                      width: third,
-                      child: Row(
-                        children: [
-                          square(
-                            const Key('home-airtime'),
-                            'Airtime',
-                            Icons.phone_android,
-                            c.airFg,
-                            () => openForm(TxnType.airtime),
-                          ),
-                        ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (rowFirst == null)
-                      Expanded(child: more)
-                    else ...[
-                      Expanded(child: rowShortcut(rowFirst)),
-                      const SizedBox(width: 8),
-                      SizedBox(width: kMoreSmallWidth, child: more),
                     ],
                   ],
                 );
               },
             ),
-            const SizedBox(height: 14),
-            const SectionLabel('Your shortcuts'),
-            // Two per row; just the label until the agent adds a second one.
-            for (var i = 0; i < rest.length; i += 2) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: shortcut(rest[i])),
-                  const SizedBox(width: 8),
-                  Expanded(child: i + 1 < rest.length ? shortcut(rest[i + 1]) : const SizedBox()),
-                ],
-              ),
-            ],
           ],
         ),
       ),
@@ -360,7 +280,7 @@ class _FloatCard extends StatelessWidget {
       updated = 'Updated ${sameDay ? DateFormat('HH:mm').format(at) : DateFormat('d MMM, HH:mm').format(at)}';
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
       child: Column(
         children: [
@@ -373,15 +293,14 @@ class _FloatCard extends StatelessWidget {
                   children: [
                     const Text(
                       'Current balance',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kOnYellow),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kOnYellow),
                     ),
-                    const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
                         f == null ? 'GH₵ —' : formatCedis(f),
-                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: kOnYellow),
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kOnYellow),
                       ),
                     ),
                   ],
@@ -394,7 +313,8 @@ class _FloatCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: kOnYellow,
                   foregroundColor: kYellow,
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 40),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
@@ -421,6 +341,7 @@ class _FloatCard extends StatelessWidget {
                     foregroundColor: kOnYellow,
                     side: const BorderSide(color: kOnYellow, width: 1.5),
                     minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600),
                   ),

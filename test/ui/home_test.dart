@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/core/ready_made.dart';
-import 'package:pay_buddy/ui/home/home_page.dart';
 
 import 'fakes.dart';
 
@@ -61,9 +60,10 @@ void main() {
     }
     app.snoozeLockReminder();
     await t.pumpAndSettle();
-    for (final label in ['MONEY', 'AIRTIME & DATA', 'YOUR SHORTCUTS']) {
+    for (final label in ['MONEY', 'AIRTIME & DATA']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.text('YOUR SHORTCUTS'), findsNothing); // removed (Ben, 29 Dec)
     // Recent moved off Home: History has it.
     expect(find.text('Recent'), findsNothing);
     expect(find.text('Ama Mensah'), findsNothing);
@@ -97,49 +97,81 @@ void main() {
     expect(find.text('Add'), findsNWidgets(2));
   });
 
-  testWidgets('the first one added joins Airtime\'s row and More shrinks; the rest go under Your shortcuts', (t) async {
-    const items = [
-      ReadyMade(id: 'a', name: 'Test one', tag: 'Tag', about: 'About', type: TxnType.airtime),
-      ReadyMade(id: 'b', name: 'Test two', tag: 'Tag', about: 'About', type: TxnType.airtime),
+  testWidgets('added ones join Airtime\'s row, four to a row; More fills what is left', (t) async {
+    final items = [
+      for (final id in ['a', 'b', 'c', 'd']) ReadyMade(id: id, name: 'Test $id', about: 'About', type: TxnType.airtime),
     ];
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs, readyMade: items));
     await pumpApp(t, app!);
-    final airtime = t.getSize(find.byKey(const Key('home-airtime'))).width;
-    // Nothing added: More fills the rest of the row.
-    expect(t.getSize(find.byKey(const Key('home-more'))).width, greaterThan(airtime * 1.5));
-    expect(find.byKey(const Key('shortcut-a')), findsNothing);
-    await tapOn(t, find.byKey(const Key('home-more')));
-    await tapOn(t, find.byKey(const Key('ready-b')));
-    await tapOn(t, find.byKey(const Key('ready-a')));
-    expect(find.text('Added'), findsNWidgets(2));
-    expect(app.settings.shortcuts, ['b', 'a']); // kept for next time, in the order added
-    await tapOn(t, find.byType(BackButton));
-    // b was first: beside Airtime, same row; More is small; a sits below.
-    final rowY = t.getCenter(find.byKey(const Key('home-airtime'))).dy;
-    expect(t.getCenter(find.byKey(const Key('shortcut-b'))).dy, rowY);
-    expect(t.getSize(find.byKey(const Key('home-more'))).width, kMoreSmallWidth);
-    expect(t.getSize(find.byKey(const Key('home-airtime'))).width, airtime); // Airtime keeps its size
-    expect(t.getCenter(find.byKey(const Key('shortcut-a'))).dy, greaterThan(rowY));
+    app.snoozeLockReminder();
+    await t.pumpAndSettle();
+    Rect at(String key) => t.getRect(find.byKey(Key(key)));
+    final airtime = at('home-airtime');
+    Future<void> add(String id, {bool on = true}) async {
+      app.setShortcut(items.firstWhere((r) => r.id == id), on);
+      await t.pumpAndSettle();
+      expect(at('home-airtime').size, airtime.size); // Airtime keeps its size
+    }
 
-    // b removed: a moves up into the row.
-    await tapOn(t, find.byKey(const Key('home-more')));
-    await tapOn(t, find.byKey(const Key('ready-b')));
-    await tapOn(t, find.byType(BackButton));
-    expect(find.byKey(const Key('shortcut-b')), findsNothing);
-    expect(t.getCenter(find.byKey(const Key('shortcut-a'))).dy, rowY);
+    // More starts filling the row and shrinks by one button for each added.
+    double cells(int n) => airtime.width * n + 8 * (n - 1);
+    expect(at('home-more').width, moreOrLessEquals(cells(3)));
+    await add('b');
+    expect(at('home-more').width, moreOrLessEquals(cells(2)));
+    await add('a');
+    expect(at('home-more').width, moreOrLessEquals(cells(1)));
+    expect(at('shortcut-b').left, lessThan(at('shortcut-a').left)); // in the order added
+    expect(at('home-more').top, airtime.top);
+
+    // Four in the row: More goes to the next row and fills it again.
+    await add('c');
+    expect(at('shortcut-c').top, airtime.top);
+    expect(at('home-more').top, greaterThan(airtime.bottom));
+    expect(at('home-more').width, moreOrLessEquals(cells(4)));
+    await add('d');
+    expect(at('shortcut-d').top, at('home-more').top);
+    expect(at('home-more').width, moreOrLessEquals(cells(3)));
+
+    // Removed: the others move up.
+    await add('b', on: false);
+    expect(at('shortcut-d').top, airtime.top);
+    expect(at('home-more').width, moreOrLessEquals(cells(4)));
     await tapOn(t, find.byKey(const Key('shortcut-a')));
     expect(find.text('Continue'), findsOneWidget); // its form opened
   });
 
-  testWidgets('home fits a small phone with large text', (t) async {
+  testWidgets('Add in More puts the bundle on Home, and tapping again removes it', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
+    await pumpApp(t, app!);
+    await tapOn(t, find.byKey(const Key('home-more')));
+    await tapOn(t, find.byKey(const Key('ready-midnight_bundle')));
+    expect(find.text('Added'), findsOneWidget);
+    expect(app.settings.shortcuts, ['midnight_bundle']); // kept for next time
+    await tapOn(t, find.byType(BackButton));
+    expect(find.byKey(const Key('shortcut-midnight_bundle')), findsOneWidget);
+    await tapOn(t, find.byKey(const Key('home-more')));
+    await tapOn(t, find.byKey(const Key('ready-midnight_bundle')));
+    await tapOn(t, find.byType(BackButton));
+    expect(find.byKey(const Key('shortcut-midnight_bundle')), findsNothing);
+  });
+
+  testWidgets('home fits a small phone with large text', (t) async {
+    final app = await t.runAsync(
+      () => makeApp(
+        readyPhone(),
+        prefs: {
+          ...readyPrefs,
+          'shortcuts': ['data_bundle', 'midnight_bundle'],
+        },
+      ),
+    );
     await pumpApp(t, app!);
     t.view.physicalSize = const Size(960, 1920); // 320 wide
     t.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(t.platformDispatcher.clearAllTestValues);
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    await t.scrollUntilVisible(find.text('YOUR SHORTCUTS'), 100, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.byKey(const Key('home-more')), 100, scrollable: find.byType(Scrollable).first);
     expect(t.takeException(), isNull);
   });
 }

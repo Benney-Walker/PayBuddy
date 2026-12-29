@@ -27,7 +27,7 @@ class MorePage extends StatelessWidget {
             const Text('Ready-made transactions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(
-              'Built into PayBuddy. Tap Add and it shows under Your shortcuts on Home. Nothing to type or set up.',
+              'Built into PayBuddy. Tap Add and it shows on Home, next to Airtime. Nothing to type or set up.',
               style: TextStyle(fontSize: 14, height: 1.45, color: c.muted),
             ),
             const SizedBox(height: 16),
@@ -35,7 +35,7 @@ class MorePage extends StatelessWidget {
             for (final r in app.readyMade) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
             const SizedBox(height: 14),
             Text(
-              'Each one is its own shortcut, so add only the bundles you sell. Remove one any time from here.',
+              'Each one gets its own button, so add only the bundles you sell. Remove one any time from here.',
               style: TextStyle(fontSize: 13, height: 1.4, color: c.muted),
             ),
           ],
