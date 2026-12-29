@@ -144,6 +144,7 @@ class PageTitle extends StatelessWidget {
     TxnType.balance => (icon: Icons.account_balance_wallet_outlined, sym: '₵', bg: c.balBg, fg: c.balFg),
     TxnType.commission => (icon: Icons.monetization_on_outlined, sym: '%', bg: c.balBg, fg: c.balFg),
     TxnType.dataBundle => (icon: Icons.swap_vert, sym: 'D', bg: c.airBg, fg: c.airFg),
+    TxnType.midnightBundle => (icon: Icons.nightlight_outlined, sym: 'N', bg: c.airBg, fg: c.airFg),
   };
 }
 
@@ -170,6 +171,7 @@ class TxnRow extends StatelessWidget {
       TxnType.commission => 'Commission check',
       TxnType.airtime => 'Airtime ${formatNumber(r.number)}',
       TxnType.dataBundle => 'Data ${formatNumber(r.number)}',
+      TxnType.midnightBundle => 'Midnight ${formatNumber(r.number)}',
       TxnType.toAgent => 'Agent ${formatNumber(r.number)}',
       _ => r.customerName ?? 'Unknown',
     };

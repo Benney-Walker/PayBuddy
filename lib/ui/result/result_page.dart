@@ -86,7 +86,7 @@ class _ResultPageState extends State<ResultPage> {
         icon = waiting ? Icons.hourglass_top : Icons.priority_high;
         iconBg = c.warnBg;
         iconFg = c.warn;
-        note = waiting
+        note = waiting || r.note == kBundleUnclearNote
             ? r.note
             : balance
             ? 'The app could not read the ${commission ? 'commission' : 'balance'} from the network message.'
@@ -127,8 +127,8 @@ class _ResultPageState extends State<ResultPage> {
         ? r.simLabel
         : r.type == TxnType.airtime
         ? 'Airtime to ${formatNumber(r.number)}'
-        : r.type == TxnType.dataBundle
-        ? 'Data bundle for ${formatNumber(r.number)}'
+        : r.type.isBundle
+        ? '${r.type.label} for ${formatNumber(r.number)}'
         : r.type == TxnType.toAgent
         ? 'Paid to agent ${formatNumber(r.number)}'
         : '${r.type.label} ${r.type == TxnType.cashIn ? 'to' : 'from'} ${displayName(r.customerName)} · ${formatNumber(r.number)}';

@@ -63,9 +63,9 @@ Future<void> askBundle(BuildContext context, TxnRecord r) async {
     builder: (ctx) => AlertDialog(
       key: const Key('bundle-check'),
       icon: Icon(Icons.swap_vert, color: ctx.c.accentText),
-      title: const Text('Did the data bundle go through?'),
+      title: Text('Did the ${r.type.label.toLowerCase()} go through?'),
       content: Text(
-        '${r.amount == null ? 'Data bundle' : formatCedis(r.amount!)} for ${formatNumber(r.number)} at '
+        '${r.amount == null ? r.type.label : formatCedis(r.amount!)} for ${formatNumber(r.number)} at '
         '${timeOf(r.createdAt)}. Check for the Mobile Money SMS before you answer.',
       ),
       actions: [

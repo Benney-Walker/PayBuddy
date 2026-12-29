@@ -15,6 +15,9 @@ import 'more_page.dart';
 
 /// Page 2: Home. Layout B with labelled sections (Ben, 29 Dec): balance card,
 /// today's tiles, Money, Airtime & data, then the agent's own shortcuts.
+/// More's width once a transaction the agent added sits beside Airtime.
+const kMoreSmallWidth = 72.0;
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -112,7 +115,7 @@ class HomePage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconBadge(icon: kBundleIcon, bg: c.dataBg, fg: c.dataFg, size: 36),
+          IconBadge(icon: typeLook(context, r.type!).icon, bg: c.dataBg, fg: c.dataFg, size: 36),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -134,6 +137,31 @@ class HomePage extends StatelessWidget {
     );
 
     final shortcuts = app.shortcuts;
+    final rowFirst = shortcuts.isEmpty ? null : shortcuts.first;
+    final rest = shortcuts.skip(1).toList();
+
+    Widget rowShortcut(ReadyMade r) {
+      final look = typeLook(context, r.type!);
+      return OutlinedButton(
+        key: Key('shortcut-${r.id}'),
+        onPressed: () => openForm(r.type!),
+        style: outlined.copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(look.icon, color: look.fg, size: 24),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(r.name, style: const TextStyle(fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
 
     return SafeArea(
       child: RefreshIndicator(
@@ -228,44 +256,80 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 14),
             const SectionLabel('Airtime & data'),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                square(
-                  const Key('home-airtime'),
-                  'Airtime',
-                  Icons.phone_android,
-                  c.airFg,
-                  () => openForm(TxnType.airtime),
-                ),
-                const SizedBox(width: 8),
-                square(
-                  const Key('home-mashup'),
-                  'Mashup',
-                  Icons.star_outline_rounded,
-                  c.mashFg,
-                  () => _comingSoon(context, 'Mashup'),
-                ),
-                const SizedBox(width: 8),
-                square(
-                  const Key('home-more'),
-                  'More',
-                  Icons.grid_view_rounded,
-                  c.text,
-                  () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
-                  bg: c.surface,
-                ),
-              ],
+            // Ben, 29 Dec: Airtime keeps a fixed size and More fills the rest
+            // of the row. The first transaction the agent adds from More joins
+            // this row and More shrinks to a small square; any others go
+            // under "Your shortcuts".
+            LayoutBuilder(
+              builder: (context, box) {
+                final third = (box.maxWidth - 16) / 3;
+                final more = OutlinedButton(
+                  key: const Key('home-more'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
+                  style: outlined.copyWith(
+                    backgroundColor: WidgetStatePropertyAll(c.surface),
+                    minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
+                    padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+                  ),
+                  child: rowFirst == null
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.grid_view_rounded, color: c.text, size: 24),
+                            const SizedBox(width: 8),
+                            const Flexible(child: Text('More', style: TextStyle(fontSize: 14))),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.grid_view_rounded, color: c.text, size: 22),
+                            const SizedBox(height: 4),
+                            const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('More', style: TextStyle(fontSize: 13)),
+                            ),
+                          ],
+                        ),
+                );
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: third,
+                      child: Row(
+                        children: [
+                          square(
+                            const Key('home-airtime'),
+                            'Airtime',
+                            Icons.phone_android,
+                            c.airFg,
+                            () => openForm(TxnType.airtime),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (rowFirst == null)
+                      Expanded(child: more)
+                    else ...[
+                      Expanded(child: rowShortcut(rowFirst)),
+                      const SizedBox(width: 8),
+                      SizedBox(width: kMoreSmallWidth, child: more),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
             const SectionLabel('Your shortcuts'),
-            // Two per row; just the label until the agent adds one in More.
-            for (var i = 0; i < shortcuts.length; i += 2) ...[
+            // Two per row; just the label until the agent adds a second one.
+            for (var i = 0; i < rest.length; i += 2) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(child: shortcut(shortcuts[i])),
+                  Expanded(child: shortcut(rest[i])),
                   const SizedBox(width: 8),
-                  Expanded(child: i + 1 < shortcuts.length ? shortcut(shortcuts[i + 1]) : const SizedBox()),
+                  Expanded(child: i + 1 < rest.length ? shortcut(rest[i + 1]) : const SizedBox()),
                 ],
               ),
             ],
@@ -277,11 +341,6 @@ class HomePage extends StatelessWidget {
 
   static String _today(int n) => '$n today';
 }
-
-/// For the buttons whose MTN menu steps aren't built in yet.
-void _comingSoon(BuildContext context, String name) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text('$name is coming soon.'), duration: const Duration(seconds: 2)));
 
 class _FloatCard extends StatelessWidget {
   const _FloatCard({required this.app, required this.onCheck});

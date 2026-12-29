@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/flow_script.dart';
 import '../../core/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -30,12 +31,12 @@ class FlowListPage extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  for (final t in TxnType.values) ...[
-                    if (t != TxnType.values.first) const Divider(),
+                  for (final (i, s) in app.flows.all.indexed) ...[
+                    if (i > 0) const Divider(),
                     ListTile(
                       minTileHeight: 64,
-                      title: Text('${t.label} flow', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(_subtitle(app, t)),
+                      title: Text('${_title(app, s)} flow', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(_subtitle(s)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -43,7 +44,8 @@ class FlowListPage extends StatelessWidget {
                           const Icon(Icons.chevron_right),
                         ],
                       ),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FlowPage(type: t))),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => FlowPage(scriptId: s.id))),
                     ),
                   ],
                 ],
@@ -55,7 +57,7 @@ class FlowListPage extends StatelessWidget {
               icon: Icons.lock_outline,
             ),
             const SizedBox(height: 10),
-            if (TxnType.values.any((t) => app.flows.forType(t).placeholder))
+            if (app.flows.all.any((s) => s.placeholder))
               const InfoNote(
                 'Menu texts marked "Example" are guesses. They must be checked against a real *171# session before agents use them.',
                 icon: Icons.warning_amber_rounded,
@@ -66,24 +68,30 @@ class FlowListPage extends StatelessWidget {
     );
   }
 
-  static String _subtitle(AppState app, TxnType t) {
-    final s = app.flows.forType(t);
+  static String _subtitle(FlowScript s) {
     final parts = ['Version ${s.version}', if (s.placeholder) 'Example' else 'Checked on *171#'];
     return parts.join(' · ');
   }
 }
 
+/// The type's name, or the script's own name for a type with more than one
+/// script (Midnight bundle: Flexi and GH₵ 3).
+String _title(AppState app, FlowScript s) {
+  final t = TxnType.values.where((t) => app.flows.allFor(t).contains(s)).first;
+  return app.flows.allFor(t).length > 1 ? s.name : t.label;
+}
+
 /// Page 8b: one flow script, step by step (read-only).
 class FlowPage extends StatelessWidget {
-  const FlowPage({super.key, required this.type});
-  final TxnType type;
+  const FlowPage({super.key, required this.scriptId});
+  final String scriptId;
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final c = context.c;
-    final script = app.flows.forType(type);
-    final lastRun = app.settings.flowLastRun(type.id);
+    final script = app.flows.byId(scriptId);
+    final lastRun = app.settings.flowLastRun(script.id);
     final updated = script.updated == null
         ? null
         : DateFormat('d MMM').format(DateTime.tryParse(script.updated!) ?? DateTime.now());
@@ -120,7 +128,7 @@ class FlowPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${type.label} flow', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        title: Text('${_title(app, script)} flow', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

@@ -118,7 +118,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
 
   /// True when the agent checked the amount and chose to go on.
   Future<bool> _limitAlert(int amount, int limit) async {
-    final which = _type == TxnType.airtime || _type == TxnType.dataBundle ? 'airtime' : 'money';
+    final which = _type == TxnType.airtime || _type.isBundle ? 'airtime' : 'money';
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -154,13 +154,15 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final float = app.float;
     // Cash-in, airtime, agent-to-agent and data bundles are paid from the float.
     final toAgent = _type == TxnType.toAgent;
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type == TxnType.dataBundle;
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type.isBundle;
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
-    // MTN's Flexi bundles: GH₵ 0.03 to 399 (Ben's photos, 29 Dec).
-    final bundle = _type == TxnType.dataBundle;
-    final outOfRange = bundle && amount != null && (amount < kBundleMin || amount > kBundleMax);
+    // MTN's Flexi bundles: GH₵ 0.03 to 399; midnight bundles up to GH₵ 3
+    // (Ben's photos, 29 Dec).
+    final bundle = _type.isBundle;
+    final range = bundleRange(_type);
+    final outOfRange = bundle && amount != null && (amount < range.min || amount > range.max);
     final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole && !outOfRange;
 
     Widget? numberNote;
@@ -186,7 +188,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
     if (notWhole) {
       amountNote = Text('Airtime is sent in whole cedis, like 5 or 10.', style: TextStyle(fontSize: 13, color: c.err));
     } else if (outOfRange) {
-      amountNote = Text('Data bundles are GH₵ 0.03 to GH₵ 399.', style: TextStyle(fontSize: 13, color: c.err));
+      amountNote = Text(
+        _type == TxnType.midnightBundle ? 'Midnight bundles are up to GH₵ 3.' : 'Data bundles are GH₵ 0.03 to GH₵ 399.',
+        style: TextStyle(fontSize: 13, color: c.err),
+      );
     } else if (overFloat) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +222,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
       );
     } else if (bundle) {
       amountNote = Text(
-        'MTN sends a Mobile Money prompt for your PIN after this.',
+        _type == TxnType.midnightBundle && amount == kMidnightFixed
+            ? "MTN's GH₵ 3 midnight bundle. MTN sends a Mobile Money prompt for your PIN after this."
+            : 'MTN sends a Mobile Money prompt for your PIN after this.',
         style: TextStyle(fontSize: 13, color: c.muted),
       );
     } else if (amount != null && float != null) {

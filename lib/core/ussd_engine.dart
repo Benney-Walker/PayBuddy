@@ -221,10 +221,20 @@ class UssdEngine {
     final step = script.steps[_next];
     final stepNo = _next + 1;
     if (!screenMatches(screen.text, step.expect)) {
+      if (step.ends && !screen.hasInput && !isMomoTooLowReply(screen.text)) {
+        // Mobile Money was already chosen, so MTN may still send its PIN
+        // prompt. Never say "no money moved" here: save it for checking.
+        await driver.dismiss();
+        _finish(screen.text);
+        return;
+      }
+      // Cancel closes the pop-up, which never picks a menu option.
       await driver.dismiss();
       _stop(
         isNotAgentSimReply(screen.text)
             ? kNotAgentSimReason
+            : isMomoTooLowReply(screen.text)
+            ? kMomoTooLowReason
             : script.id == 'cash_out' && isCashOutRefusedReply(screen.text)
             ? kCashOutRefusedReason
             : screen.hasInput
@@ -370,3 +380,17 @@ const kCashOutRefusedReason =
 
 /// MTN's whole message is just "-" (with an OK button) in that case.
 bool isCashOutRefusedReply(String text) => text.trim() == '-';
+
+/// Shown when a bundle is paid by Mobile Money but the agent's MoMo wallet
+/// doesn't hold enough. MTN offers to take airtime instead; the app never
+/// picks that and cancels (Ben's photo, 29 Dec).
+const kMomoTooLowReason =
+    'Your Mobile Money balance is too low to buy this bundle. MTN offered to take airtime instead, '
+    'but the app cancelled, so nothing was bought.';
+
+/// MTN's "Your Momo balance is insufficient to buy this bundle press 1 to
+/// pay with Airtime. 1. Airtime 0. Cancel", after Mobile Money is chosen.
+bool isMomoTooLowReply(String text) {
+  final t = normalizeScreen(text);
+  return t.contains('balance is insufficient') || (t.contains('insufficient') && t.contains('airtime'));
+}

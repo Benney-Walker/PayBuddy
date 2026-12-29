@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/core/ready_made.dart';
+import 'package:pay_buddy/ui/home/home_page.dart';
 
 import 'fakes.dart';
 
@@ -55,7 +56,7 @@ void main() {
     expect(find.text('Total today'), findsNothing);
     expect(find.byKey(const Key('home-balance')), findsOneWidget); // Check button in the float card
     expect(find.text('Balance check'), findsNothing);
-    for (final k in ['home-cashin', 'home-cashout', 'home-toagent', 'home-airtime', 'home-mashup', 'home-more']) {
+    for (final k in ['home-cashin', 'home-cashout', 'home-toagent', 'home-airtime', 'home-more']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
     app.snoozeLockReminder();
@@ -85,36 +86,47 @@ void main() {
     expect(app.showLockReminder, isFalse);
   });
 
-  testWidgets('Mashup and Midnight bundle say coming soon until their menu steps are built', (t) async {
+  testWidgets('no Mashup (Ben, 29 Dec); both bundles can be added from More', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
-    await tapOn(t, find.byKey(const Key('home-mashup')));
-    expect(find.text('Mashup is coming soon.'), findsOneWidget);
-    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Mashup'), findsNothing);
     await tapOn(t, find.byKey(const Key('home-more')));
     expect(find.text('Data bundle'), findsOneWidget);
     expect(find.text('Midnight bundle'), findsOneWidget);
-    // Data bundle is built (Ben's *138# photos); Midnight bundle still waits.
-    expect(find.text('Coming soon'), findsOneWidget);
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Add'), findsNWidgets(2));
   });
 
-  testWidgets('one added in More shows under Your shortcuts, and leaves when removed', (t) async {
+  testWidgets('the first one added joins Airtime\'s row and More shrinks; the rest go under Your shortcuts', (t) async {
     const items = [
       ReadyMade(id: 'a', name: 'Test one', tag: 'Tag', about: 'About', type: TxnType.airtime),
       ReadyMade(id: 'b', name: 'Test two', tag: 'Tag', about: 'About', type: TxnType.airtime),
     ];
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs, readyMade: items));
     await pumpApp(t, app!);
+    final airtime = t.getSize(find.byKey(const Key('home-airtime'))).width;
+    // Nothing added: More fills the rest of the row.
+    expect(t.getSize(find.byKey(const Key('home-more'))).width, greaterThan(airtime * 1.5));
     expect(find.byKey(const Key('shortcut-a')), findsNothing);
     await tapOn(t, find.byKey(const Key('home-more')));
     await tapOn(t, find.byKey(const Key('ready-b')));
     await tapOn(t, find.byKey(const Key('ready-a')));
     expect(find.text('Added'), findsNWidgets(2));
     expect(app.settings.shortcuts, ['b', 'a']); // kept for next time, in the order added
+    await tapOn(t, find.byType(BackButton));
+    // b was first: beside Airtime, same row; More is small; a sits below.
+    final rowY = t.getCenter(find.byKey(const Key('home-airtime'))).dy;
+    expect(t.getCenter(find.byKey(const Key('shortcut-b'))).dy, rowY);
+    expect(t.getSize(find.byKey(const Key('home-more'))).width, kMoreSmallWidth);
+    expect(t.getSize(find.byKey(const Key('home-airtime'))).width, airtime); // Airtime keeps its size
+    expect(t.getCenter(find.byKey(const Key('shortcut-a'))).dy, greaterThan(rowY));
+
+    // b removed: a moves up into the row.
+    await tapOn(t, find.byKey(const Key('home-more')));
     await tapOn(t, find.byKey(const Key('ready-b')));
     await tapOn(t, find.byType(BackButton));
     expect(find.byKey(const Key('shortcut-b')), findsNothing);
+    expect(t.getCenter(find.byKey(const Key('shortcut-a'))).dy, rowY);
     await tapOn(t, find.byKey(const Key('shortcut-a')));
     expect(find.text('Continue'), findsOneWidget); // its form opened
   });

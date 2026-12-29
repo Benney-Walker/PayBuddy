@@ -277,7 +277,7 @@ class _HandoffCard extends StatelessWidget {
     final balance = run.type.isCheck;
     // MTN shows no name for airtime or a payment to another agent: the
     // agent checks the number instead.
-    final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent || run.type == TxnType.dataBundle;
+    final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent || run.type.isBundle;
     final title = waiting
         ? "Waiting for the network's answer…"
         : balance

@@ -31,5 +31,11 @@ const kReadyMade = [
     about: 'Any amount (Flexi) for a customer, paid by Mobile Money',
     type: TxnType.dataBundle,
   ),
-  ReadyMade(id: 'midnight_bundle', name: 'Midnight bundle', tag: 'Data', about: 'Night-time data for a customer'),
+  ReadyMade(
+    id: 'midnight_bundle',
+    name: 'Midnight bundle',
+    tag: '12am to 5am',
+    about: 'Night data for a customer, up to GH₵ 3, paid by Mobile Money',
+    type: TxnType.midnightBundle,
+  ),
 ];

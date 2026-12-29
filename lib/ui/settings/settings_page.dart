@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/models.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -49,7 +48,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
 
-    final flowCount = TxnType.values.length;
+    final flowCount = app.flows.all.length;
     final themeLabel = switch (app.themeMode) {
       ThemeMode.system => 'Phone setting',
       ThemeMode.light => 'Light',

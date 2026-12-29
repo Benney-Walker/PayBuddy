@@ -21,6 +21,11 @@ const kWaitingNote =
 const kMomoPromptNote =
     'MTN will send a Mobile Money prompt to this phone. Approve it with your PIN, wait for the SMS, then mark it here.';
 
+/// Note on a bundle when MTN's last message, after Mobile Money was chosen,
+/// was not the usual "Thank you for your request".
+const kBundleUnclearNote =
+    "MTN's last message was not the usual one. Check for MTN's Mobile Money prompt and SMS, then mark it here.";
+
 class TxnRun extends ChangeNotifier {
   TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount, this.reference});
 
@@ -106,7 +111,9 @@ class TxnRun extends ChangeNotifier {
           note: switch (p.status) {
             TxnStatus.failed => 'The network said: ${p.reason}.',
             TxnStatus.needsCheck when script.isPending(end.message) => kWaitingNote,
-            TxnStatus.needsCheck when type == TxnType.dataBundle => kMomoPromptNote,
+            TxnStatus.needsCheck when type.isBundle && screenMatches(end.message, script.steps.last.expect) =>
+              kMomoPromptNote,
+            TxnStatus.needsCheck when type.isBundle => kBundleUnclearNote,
             _ => null,
           },
         ),

@@ -315,4 +315,73 @@ void main() {
       expect((end as EngineFinished).message, '');
     });
   });
+
+  group('midnight bundle (Ben\'s photos, 29 Dec)', () {
+    const portal = UssdScreen(
+      text:
+          'Welcome BENJAMIN to the Bundle Portal. Please select an option\n1.  Data Bundle\n2.  Midnight Bundles\n'
+          '3.  Kokrokoo Bundle\n#. More',
+      hasInput: true,
+    );
+    const forWho = UssdScreen(
+      text: 'This bundle can only be used between the hours of 12am and 5am\n1.  Buy For Self\n2.  Buy For Others',
+      hasInput: true,
+    );
+    const number = UssdScreen(text: 'Enter Phone Number', hasInput: true);
+    const repeat = UssdScreen(text: 'Repeat  Phone Number', hasInput: true);
+    const pick = UssdScreen(
+      text:
+          "Y'ello, this bundle can only be used between the hours of 12am and 5am.\n1.  Buy any amount(Flexi)\n"
+          '2.  GHC3 (8.48 GB)\n0. Back',
+      hasInput: true,
+    );
+    const amount = UssdScreen(text: 'Enter amount to buy your preferred bundle (GHC 0 - 2.99)', hasInput: true);
+    UssdScreen pay(String what) => UssdScreen(
+      text:
+          "You're about to purchase $what Midnight Bundle of 4.02GB.\nChoose a payment mode:\n1.  Airtime\n2.  Mobile Money",
+      hasInput: true,
+    );
+    const thanks = UssdScreen(
+      text: 'Thank you for your request with MTN. You will receive a Mobile Money prompt soon.',
+    );
+    const tooLow = UssdScreen(
+      text: 'Your Momo balance is insufficient to buy this bundle press 1 to pay with Airtime.\n1. Airtime\n0. Cancel',
+      hasInput: true,
+    );
+    final v = {'number': '0248704080', 'amount': '2'};
+
+    test('below GH₵ 3: Flexi, then the amount, then Mobile Money', () async {
+      final d = FakeDriver(portal, [forWho, number, repeat, pick, amount, pay('GHC2.0'), thanks]);
+      final end = await UssdEngine(script: load('midnight_bundle'), driver: d, values: v).run() as EngineFinished;
+      expect(d.dialled, '*138#');
+      expect(d.replies, ['2', '2', '0248704080', '0248704080', '1', '2', '2']);
+      expect(end.message, thanks.text);
+      expect(d.ended, isTrue);
+    });
+
+    test('GH₵ 3: the fixed bundle, no amount screen', () async {
+      final d = FakeDriver(portal, [forWho, number, repeat, pick, pay('GHC 3'), thanks]);
+      final s = load('midnight_bundle_fixed');
+      final end = await UssdEngine(script: s, driver: d, values: {...v, 'amount': '3'}).run() as EngineFinished;
+      expect(d.replies, ['2', '2', '0248704080', '0248704080', '2', '2']);
+      expect(end.message, thanks.text);
+    });
+
+    test('MoMo balance too low: cancels, never picks Airtime, nothing bought', () async {
+      final d = FakeDriver(portal, [forWho, number, repeat, pick, amount, pay('GHC2.0'), tooLow]);
+      final end = await UssdEngine(script: load('midnight_bundle'), driver: d, values: v).run() as EngineStopped;
+      expect(end.reason, kMomoTooLowReason);
+      expect(d.replies.last, '2'); // Mobile Money; nothing typed on MTN's airtime offer
+      expect(d.replies.length, 7);
+      expect(d.dismissed, greaterThan(0));
+    });
+
+    test('an unknown last message after Mobile Money is kept for checking, not called a stop', () async {
+      const odd = UssdScreen(text: 'Your request is being processed.');
+      final d = FakeDriver(portal, [forWho, number, repeat, pick, amount, pay('GHC2.0'), odd]);
+      final end = await UssdEngine(script: load('midnight_bundle'), driver: d, values: v).run();
+      expect(end, isA<EngineFinished>());
+      expect((end as EngineFinished).message, odd.text);
+    });
+  });
 }

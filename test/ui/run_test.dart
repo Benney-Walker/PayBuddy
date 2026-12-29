@@ -326,6 +326,110 @@ void main() {
     expect(app.float, floatBefore); // only a yes takes it off
   });
 
+  testWidgets('midnight bundle: GH₵ 3 picks the fixed bundle; up to GH₵ 3 only', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-more')));
+    await tapOn(t, find.byKey(const Key('ready-midnight_bundle')));
+    await tapOn(t, find.byType(BackButton));
+    await tapOn(t, find.byKey(const Key('shortcut-midnight_bundle')));
+    await t.enterText(find.byKey(const Key('number')), '0248704080');
+    await t.enterText(find.byKey(const Key('amount')), '3.5');
+    await t.pump();
+    expect(find.text('Midnight bundles are up to GH₵ 3.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '3');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    expect(d.dialled, '*138#');
+    await show(
+      t,
+      d,
+      'Welcome BENJAMIN to the Bundle Portal. Please select an option\n1. Data Bundle\n2. Midnight Bundles',
+    );
+    await show(
+      t,
+      d,
+      'This bundle can only be used between the hours of 12am and 5am\n1. Buy For Self\n2. Buy For Others',
+    );
+    await show(t, d, 'Enter Phone Number');
+    await show(t, d, 'Repeat  Phone Number');
+    await show(
+      t,
+      d,
+      "Y'ello, this bundle can only be used between the hours of 12am and 5am.\n1. Buy any amount(Flexi)\n2. GHC3 (8.48 GB)\n0. Back",
+    );
+    await show(
+      t,
+      d,
+      "You're about to purchase GHC 3 Midnight Bundle of 8.48 GB.\nChoose a payment mode:\n1. Airtime\n2. Mobile Money",
+    );
+    expect(d.replies, ['2', '2', '0248704080', '0248704080', '2', '2']);
+    await t.runAsync(() async {
+      d.show('Thank you for your request with MTN. You will receive a Mobile Money prompt soon.', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Request sent. Approve the Mobile Money prompt with your PIN.'), findsOneWidget);
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
+    expect(saved.type, TxnType.midnightBundle);
+    expect(saved.status, TxnStatus.needsCheck);
+    expect(saved.amount, 300);
+    expect(app.openBundles.map((r) => r.id), [saved.id]); // Home will ask about it
+  });
+
+  testWidgets('bundle with too little MoMo: the app cancels MTN\'s airtime offer and nothing is owed', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final floatBefore = app.float;
+    await tapOn(t, find.byKey(const Key('home-more')));
+    await tapOn(t, find.byKey(const Key('ready-midnight_bundle')));
+    await tapOn(t, find.byType(BackButton));
+    await tapOn(t, find.byKey(const Key('shortcut-midnight_bundle')));
+    await t.enterText(find.byKey(const Key('number')), '0248704080');
+    await t.enterText(find.byKey(const Key('amount')), '2');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    await show(
+      t,
+      d,
+      'Welcome BENJAMIN to the Bundle Portal. Please select an option\n1. Data Bundle\n2. Midnight Bundles',
+    );
+    await show(
+      t,
+      d,
+      'This bundle can only be used between the hours of 12am and 5am\n1. Buy For Self\n2. Buy For Others',
+    );
+    await show(t, d, 'Enter Phone Number');
+    await show(t, d, 'Repeat  Phone Number');
+    await show(
+      t,
+      d,
+      "Y'ello, this bundle can only be used between the hours of 12am and 5am.\n1. Buy any amount(Flexi)\n2. GHC3 (8.48 GB)\n0. Back",
+    );
+    await show(t, d, 'Enter amount to buy your preferred bundle (GHC 0 - 2.99)');
+    await show(
+      t,
+      d,
+      "You're about to purchase GHC2.0 Midnight Bundle of 4.02GB.\nChoose a payment mode:\n1. Airtime\n2. Mobile Money",
+    );
+    await show(
+      t,
+      d,
+      'Your Momo balance is insufficient to buy this bundle press 1 to pay with Airtime.\n1. Airtime\n0. Cancel',
+    );
+    await t.pumpAndSettle();
+    expect(d.replies, ['2', '2', '0248704080', '0248704080', '1', '2', '2']); // never "1" for Airtime
+    expect(find.textContaining('Your Mobile Money balance is too low'), findsWidgets);
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
+    expect(saved.status, TxnStatus.failed);
+    expect(app.float, floatBefore);
+    expect(app.openBundles, isEmpty); // nothing to ask about
+  });
+
   testWidgets('Home keeps asking about a data bundle until the agent answers; a yes takes it off the float', (t) async {
     final now = DateTime(2026, 12, 29, 15, 40);
     final app = (await t.runAsync(() async {

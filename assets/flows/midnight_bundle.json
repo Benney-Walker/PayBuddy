@@ -1,0 +1,17 @@
+{
+  "id": "midnight_bundle",
+  "name": "Midnight bundle (Flexi)",
+  "version": 1,
+  "updated": "2026-12-29",
+  "dial": "*138#",
+  "steps": [
+    { "label": "Choosing Midnight Bundles", "expect": ["Bundle Portal", "2. Midnight Bundles"], "reply": "2" },
+    { "label": "Choosing Buy For Others", "expect": ["12am and 5am", "Buy For Others"], "reply": "2" },
+    { "label": "Entering customer number", "expect": ["Enter Phone Number"], "reply": "{number}" },
+    { "label": "Repeating customer number", "expect": ["Repeat", "Phone Number"], "reply": "{number}" },
+    { "label": "Choosing any amount (Flexi)", "expect": ["1. Buy any amount", "2. GHC3"], "reply": "1" },
+    { "label": "Entering amount", "expect": ["Enter amount to buy"], "reply": "{amount}" },
+    { "label": "Paying by Mobile Money", "expect": ["Midnight Bundle", "Choose a payment mode", "2. Mobile Money"], "reply": "2" },
+    { "label": "MTN sends the Mobile Money prompt", "expect": ["Thank you for your request", "Mobile Money prompt"], "ends": true }
+  ]
+}

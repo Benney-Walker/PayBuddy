@@ -135,7 +135,17 @@ void main() {
 
   group('flow scripts', () {
     test('built-in scripts load and end with the pause step', () {
-      for (final id in ['cash_in', 'cash_out', 'airtime', 'to_agent', 'balance', 'commission', 'data_bundle']) {
+      for (final id in [
+        'cash_in',
+        'cash_out',
+        'airtime',
+        'to_agent',
+        'balance',
+        'commission',
+        'data_bundle',
+        'midnight_bundle',
+        'midnight_bundle_fixed',
+      ]) {
         final s = FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
         expect(s.id, id);
         expect(s.steps.last.pause || s.steps.last.ends, isTrue);

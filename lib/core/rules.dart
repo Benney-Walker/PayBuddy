@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'models.dart';
 
 /// Default MTN Ghana prefixes. Editable in Settings.
 const List<String> kDefaultMtnPrefixes = ['024', '025', '053', '054', '055', '059'];
@@ -115,3 +116,12 @@ const kLimitBlocks = false;
 /// MTN's Flexi data bundles take any amount from GH₵ 0.03 to GH₵ 399.
 const kBundleMin = 3;
 const kBundleMax = 39900;
+
+/// Midnight bundle (Ben, 29 Dec): exactly GH₵ 3 is MTN's fixed bundle; less
+/// is Flexi (GHC 0 - 2.99); more isn't sold.
+const kMidnightFixed = 300;
+const kMidnightMax = 300;
+
+/// The amounts a bundle of [t] can be bought for, in pesewas.
+({int min, int max}) bundleRange(TxnType t) =>
+    t == TxnType.midnightBundle ? (min: 1, max: kMidnightMax) : (min: kBundleMin, max: kBundleMax);

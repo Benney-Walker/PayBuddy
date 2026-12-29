@@ -13,13 +13,24 @@ enum TxnType {
   /// Ben's photos, 29 Dec: *138# > 1 Data Bundle > 2 Buy For Others >
   /// number x2 > 1 Flexi (GH₵ 0.03 to 399) > amount > 2 Mobile Money. MTN
   /// then sends its own Mobile Money prompt for the PIN.
-  dataBundle('data_bundle', 'Data bundle');
+  dataBundle('data_bundle', 'Data bundle'),
+
+  /// Ben's photos, 29 Dec: *138# > 2 Midnight Bundles > 2 Buy For Others >
+  /// number x2 > then GH₵ 3 exactly picks 2 (the fixed GHC3 bundle), less
+  /// picks 1 (Flexi, GHC 0 - 2.99) and the amount > 2 Mobile Money. Two
+  /// scripts: midnight_bundle (Flexi) and midnight_bundle_fixed.
+  midnightBundle('midnight_bundle', 'Midnight bundle');
 
   const TxnType(this.id, this.label);
 
   /// A balance or commission check: no customer, no money moved, and left
   /// out of totals.
   bool get isCheck => this == balance || this == commission;
+
+  /// A data bundle bought for a customer with Mobile Money: MTN sends its
+  /// own PIN prompt afterwards, so the agent is asked later whether it went
+  /// through.
+  bool get isBundle => this == dataBundle || this == midnightBundle;
 
   /// Also the id of the flow script that runs it.
   final String id;

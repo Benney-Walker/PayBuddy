@@ -216,7 +216,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// to agent share the money limit. Null = no limit.
   int? limitFor(TxnType t) => switch (t) {
     // Data bundles sit with airtime on Home, so they share its limit.
-    TxnType.airtime || TxnType.dataBundle => settings.airtimeLimit,
+    TxnType.airtime || TxnType.dataBundle || TxnType.midnightBundle => settings.airtimeLimit,
     TxnType.cashIn || TxnType.cashOut || TxnType.toAgent => settings.moneyLimit,
     TxnType.balance || TxnType.commission => null,
   };
@@ -243,7 +243,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
     today = DayStats.of(rows);
     openBundles = await repo.list(
-      const TxnQuery(types: {TxnType.dataBundle}, statuses: {TxnStatus.needsCheck}, limit: 10),
+      const TxnQuery(types: {TxnType.dataBundle, TxnType.midnightBundle}, statuses: {TxnStatus.needsCheck}, limit: 10),
     );
     historyVersion++;
     notifyListeners();
@@ -279,7 +279,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return TxnRun(
       app: this,
       type: type,
-      script: flows.forType(type),
+      script: flows.forRun(type, amount: amount),
       number: number,
       amount: amount,
       reference: reference,
@@ -310,7 +310,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       TxnType.cashOut => f + amount,
       // A data bundle is paid by Mobile Money: once the agent says it went
       // through, it comes off the float (Ben, 29 Dec).
-      TxnType.dataBundle => f - amount,
+      TxnType.dataBundle || TxnType.midnightBundle => f - amount,
       TxnType.balance || TxnType.commission => null,
     };
   }
