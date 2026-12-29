@@ -9,6 +9,7 @@ import '../../state/txn_run.dart';
 import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
 import '../result/result_page.dart';
+import '../permission_prompt.dart';
 import '../widgets.dart';
 
 /// Starts a transaction and shows the running overlay. With [replaceRoute]
@@ -23,6 +24,10 @@ Future<void> runTransaction(
   bool replaceRoute = false,
 }) async {
   final app = context.read<AppState>();
+  if (app.missingPermission) {
+    await showPermissionPrompt(context);
+    return;
+  }
   final run = app.start(type, number: number, amount: amount, reference: reference);
   final route = MaterialPageRoute<void>(builder: (_) => RunPage(run: run));
   final nav = Navigator.of(context);
