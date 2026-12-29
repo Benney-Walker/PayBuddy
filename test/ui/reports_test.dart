@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/state/app_state.dart';
 
@@ -46,8 +47,62 @@ void main() {
     expect(find.text('Est. commission'), findsNothing);
     expect(find.text('Rates'), findsNothing);
     expect(find.text('Daily volume (GH₵)'), findsOneWidget);
-    expect(find.text('Mon'), findsOneWidget);
-    expect(find.text('Sun'), findsOneWidget);
+    // Lines, not bars: the busiest day (Monday 14, so far) is picked first.
+    expect(find.text('Mon 14 Dec'), findsOneWidget);
+    expect(find.text('In GH₵ 200.00'), findsOneWidget);
+    expect(find.text('Out GH₵ 500.00'), findsOneWidget);
+  });
+
+  testWidgets('tapping the chart picks a day, but not one still to come', (t) async {
+    await seeded(t);
+    final chart = find.byKey(const Key('chart-lines'));
+    // Sunday is in the future on Monday 14 Dec, so it stays on Monday.
+    await t.tapAt(t.getBottomRight(chart) - const Offset(2, 20));
+    await t.pumpAndSettle();
+    expect(find.text('Mon 14 Dec'), findsOneWidget);
+  });
+
+  testWidgets('a finished week starts on the busiest day; tapping picks another', (t) async {
+    final app = await t.runAsync(() async {
+      final a = await makeApp(readyPhone(), prefs: readyPrefs, now: DateTime(2026, 12, 20, 10));
+      await a.repo.insert(
+        TxnRecord(
+          type: TxnType.cashIn,
+          status: TxnStatus.done,
+          amount: 20000,
+          createdAt: DateTime(2026, 12, 14, 8),
+          number: '0241234567',
+        ),
+      );
+      await a.repo.insert(
+        TxnRecord(
+          type: TxnType.cashOut,
+          status: TxnStatus.done,
+          amount: 30000,
+          createdAt: DateTime(2026, 12, 16, 8),
+          number: '0241234567',
+        ),
+      );
+      await a.refresh();
+      return a;
+    });
+    await pumpApp(t, app!);
+    await tapOn(t, find.text('Reports'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await t.pumpAndSettle();
+    expect(find.text('Wed 16 Dec'), findsOneWidget);
+    expect(find.text('Out GH₵ 300.00'), findsOneWidget);
+
+    final chart = find.byKey(const Key('chart-lines'));
+    await t.tapAt(t.getTopLeft(chart) + const Offset(32, 60));
+    await t.pumpAndSettle();
+    expect(find.text('Mon 14 Dec'), findsOneWidget);
+    expect(find.text('In GH₵ 200.00'), findsOneWidget);
+
+    await t.tapAt(t.getBottomRight(chart) - const Offset(14, 20));
+    await t.pumpAndSettle();
+    expect(find.text('Sun 20 Dec'), findsOneWidget);
+    expect(find.text('In GH₵ 0.00'), findsOneWidget);
   });
 
   testWidgets('this month adds earlier days; today hides the chart', (t) async {
