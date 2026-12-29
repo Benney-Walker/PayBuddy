@@ -60,14 +60,14 @@ class SetupPage extends StatelessWidget {
               const SizedBox(height: 16),
               const PageTitle(
                 'Set up in 3 steps',
-                subtitle: 'The app needs these before it can run transactions for you.',
+                subtitle: 'PayBuddy needs these to run transactions for you.',
                 size: 28,
               ),
               const SizedBox(height: 20),
               _SetupItem(
                 icon: Icons.accessibility_new,
                 title: 'Accessibility Service',
-                text: 'Lets the app fill in the USSD menus.',
+                text: 'To fill in the *171# menus for you.',
                 done: app.accessibilityOn,
                 current: next == 0,
                 action: 'Turn on',
@@ -77,7 +77,7 @@ class SetupPage extends StatelessWidget {
               _SetupItem(
                 icon: Icons.call_outlined,
                 title: 'Phone calls permission',
-                text: 'Needed to dial *171# from your agent SIM.',
+                text: 'To dial *171#.',
                 done: app.callPermission,
                 current: next == 1,
                 action: 'Allow',
@@ -87,7 +87,7 @@ class SetupPage extends StatelessWidget {
               _SetupItem(
                 icon: Icons.sim_card_outlined,
                 title: 'Agent SIM',
-                text: app.simChosen ? app.simLabel : 'Pick the SIM you use for agent work.',
+                text: app.simChosen ? app.simLabel : 'The SIM you use for agent work.',
                 done: app.simChosen,
                 current: next == 2,
                 action: 'Choose',
@@ -96,10 +96,6 @@ class SetupPage extends StatelessWidget {
                 onDoneTap: openSim,
               ),
               const SizedBox(height: 28),
-              const InfoNote(
-                'The app stays on this page until all 3 are done. If one is turned off later, you will be brought back here.',
-              ),
-              const SizedBox(height: 16),
               BigButton('Continue', onPressed: app.setupComplete ? app.confirmSetup : null),
             ],
           ),

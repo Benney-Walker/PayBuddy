@@ -140,7 +140,9 @@ Future<AppState> makeApp(
 const readyPrefs = <String, Object>{
   'welcome_seen': true,
   'setup_confirmed': true,
-  'guide_seen': true,
+  // Both limits are set during setup; high, so other tests never meet them.
+  'limit_airtime': 10000000,
+  'limit_money': 1000000000,
   'sim_slot': 0,
   'sim_label': 'SIM 1 · MTN',
   'float': 425000,

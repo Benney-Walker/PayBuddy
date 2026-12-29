@@ -117,13 +117,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// The short guide shows once, right after setup.
-  bool get showGuide => showHome && !settings.guideSeen;
-
-  void markGuideSeen() {
-    settings.guideSeen = true;
-    notifyListeners();
-  }
+  /// Both limits must be set before Home (Ben, 29 Dec), also for agents
+  /// who set up an older version.
+  bool get needsLimits => settings.airtimeLimit == null || settings.moneyLimit == null;
 
   void confirmSetup() {
     settings.setupConfirmed = true;

@@ -52,7 +52,7 @@ void main() {
     expect(app.limitFor(TxnType.airtime), 5000);
   });
 
-  testWidgets('Settings: set a limit, then turn it off', (t) async {
+  testWidgets('Settings: change a limit; it cannot be turned off', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
     await tapOn(t, find.text('Settings'));
@@ -65,8 +65,10 @@ void main() {
     expect(find.text('GH₵ 100.00'), findsOneWidget);
 
     await tapOn(t, find.text('Airtime limit'));
-    await tapOn(t, find.text('Turn off'));
-    expect(app.settings.airtimeLimit, isNull);
-    expect(app.settings.moneyLimit, isNull);
+    expect(find.text('Turn off'), findsNothing);
+    await t.enterText(find.byKey(const Key('limit-amount')), '0');
+    await tapOn(t, find.text('Save'));
+    expect(find.textContaining('Type an amount'), findsOneWidget);
+    expect(app.settings.airtimeLimit, 10000);
   });
 }

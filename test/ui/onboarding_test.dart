@@ -43,31 +43,47 @@ void main() {
     await tapOn(t, find.text('Continue'));
     expect(find.text('Set up in 3 steps'), findsNothing);
 
-    // Then the short guide, once: Next through it, or Skip.
-    expect(find.text('How PayBuddy works'), findsOneWidget);
-    expect(find.text('1. Type the number and amount'), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
-      await tapOn(t, find.text('Next'));
-    }
-    expect(find.text('5. Keep your balance right'), findsOneWidget);
-    expect(find.text('Skip'), findsNothing);
-    await tapOn(t, find.text('Start using PayBuddy'));
+    // Then both limits, before Home (Ben, 29 Dec). No guide.
+    expect(find.text('Set your limits'), findsOneWidget);
+    FilledButton cont2() => t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'));
+    expect(cont2().onPressed, isNull);
+    await t.enterText(find.byKey(const Key('setup-limit-airtime')), '100');
+    await t.pump();
+    expect(cont2().onPressed, isNull); // both are needed
+    await t.enterText(find.byKey(const Key('setup-limit-money')), '20000');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    expect(app.settings.airtimeLimit, 10000);
+    expect(app.settings.moneyLimit, 2000000);
+    expect(find.text('Set your limits'), findsNothing);
     expect(find.text('How PayBuddy works'), findsNothing);
-    expect(app.settings.guideSeen, isTrue);
+    expect(find.text('Current balance'), findsOneWidget); // Home
   });
 
-  testWidgets('Skip ends the guide; Settings > Help opens it again', (t) async {
-    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: {...readyPrefs, 'guide_seen': false}));
+  testWidgets('an agent updating from an older version sets the limits once before Home', (t) async {
+    final prefs = {...readyPrefs}
+      ..remove('limit_airtime')
+      ..remove('limit_money');
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: prefs));
     await pumpApp(t, app!);
-    expect(find.text('How PayBuddy works'), findsOneWidget);
-    await tapOn(t, find.text('Skip'));
-    expect(find.text('How PayBuddy works'), findsNothing);
+    expect(find.text('Set up in 3 steps'), findsNothing);
+    expect(find.text('Set your limits'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('setup-limit-airtime')), '100');
+    await t.enterText(find.byKey(const Key('setup-limit-money')), '0');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('setup-limit-money')), '5000');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    expect(find.text('Current balance'), findsOneWidget);
+  });
+
+  testWidgets('Settings has no guide and no Help section', (t) async {
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
+    await pumpApp(t, app!);
     await tapOn(t, find.text('Settings'));
-    await t.ensureVisible(find.text('How PayBuddy works'));
-    await tapOn(t, find.text('How PayBuddy works'));
-    expect(find.text('1. Type the number and amount'), findsOneWidget);
-    await tapOn(t, find.text('Skip'));
-    expect(find.text('Help'), findsOneWidget);
+    expect(find.text('How PayBuddy works'), findsNothing);
+    expect(find.text('Help'), findsNothing);
   });
 
   testWidgets('a permission turned off later brings a pop-up over Home, not the checklist', (t) async {

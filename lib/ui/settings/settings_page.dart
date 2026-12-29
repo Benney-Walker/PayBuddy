@@ -5,7 +5,6 @@ import '../../core/models.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
-import '../onboarding/guide_page.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
 import 'flow_pages.dart';
@@ -101,13 +100,6 @@ class SettingsPage extends StatelessWidget {
               ),
             ]),
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),
-            section('Help', [
-              _Item(
-                'How PayBuddy works',
-                '',
-                onTap: () => push(Builder(builder: (ctx) => GuidePage(onDone: () => Navigator.of(ctx).pop()))),
-              ),
-            ]),
             const SizedBox(height: 4),
             Text(
               app.version.isEmpty
@@ -152,8 +144,9 @@ class SettingsPage extends StatelessWidget {
   }
 
   static String _limitsSummary(AppState app) {
-    final n = [app.settings.airtimeLimit, app.settings.moneyLimit].where((l) => l != null).length;
-    return n == 0 ? 'Off' : '$n on';
+    final a = app.settings.airtimeLimit, m = app.settings.moneyLimit;
+    if (a == null || m == null) return 'Not set';
+    return '${formatCedisShort(a)} · ${formatCedisShort(m)}';
   }
 
   static Future<void> _pickTheme(BuildContext context, AppState app) async {

@@ -70,7 +70,8 @@ Future<void> editLimit(BuildContext context, AppState app, {required bool airtim
   final current = airtime ? app.settings.airtimeLimit : app.settings.moneyLimit;
   final ctl = TextEditingController(text: current == null ? '' : amountForUssd(current));
   String? error;
-  // null = cancelled; 0 = turn off; else the new limit in pesewas.
+  // null = cancelled; else the new limit in pesewas. Limits can't be turned
+  // off (Ben, 29 Dec): every agent has both.
   final v = await showDialog<int>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -97,12 +98,11 @@ Future<void> editLimit(BuildContext context, AppState app, {required bool airtim
           ],
         ),
         actions: [
-          if (current != null) TextButton(onPressed: () => Navigator.pop(ctx, 0), child: const Text('Turn off')),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               final p = parseAmount(ctl.text);
-              if (p == null) {
+              if (p == null || p <= 0) {
                 setState(() => error = 'Type an amount, like ${airtime ? '100' : '20000'}.');
                 return;
               }
@@ -116,6 +116,5 @@ Future<void> editLimit(BuildContext context, AppState app, {required bool airtim
     ),
   );
   if (v == null) return;
-  final limit = v == 0 ? null : v;
-  airtime ? app.setAirtimeLimit(limit) : app.setMoneyLimit(limit);
+  airtime ? app.setAirtimeLimit(v) : app.setMoneyLimit(v);
 }
