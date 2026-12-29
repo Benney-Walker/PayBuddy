@@ -74,7 +74,7 @@ void main() {
     expect(find.text('7412369852'), findsOneWidget);
     expect(find.text('GH₵ 4,050.00'), findsOneWidget);
     await tapOn(t, find.text('Done'));
-    expect(find.text('Balance'), findsOneWidget); // back on Home
+    expect(find.text('Current balance'), findsOneWidget); // back on Home
   });
 
   Future<void> finishWith(WidgetTester t, FakeUssd d, String last) async {
