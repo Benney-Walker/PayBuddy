@@ -111,7 +111,7 @@ class AppColors extends ThemeExtension<AppColors> {
     disabledBg: Color(0xFFE6E6E1),
     disabledText: Color(0xFF6E6E6E),
     chartIn: Color(0xFF1E7F45),
-    chartOut: Color(0xFFE8932A),
+    chartOut: Color(0xFFC2410C),
   );
 
   static const dark = AppColors(
