@@ -39,7 +39,7 @@ class _AccessibilityPageState extends State<AccessibilityPage> {
               const SizedBox(height: 18),
               const PageTitle(
                 'Turn on the Accessibility Service',
-                subtitle: 'PayBuddy uses it to fill in the *171# menus for you.',
+                subtitle: 'PayBuddy uses it to fill in the MTN menus (*171#, *138#) for you.',
               ),
               const SizedBox(height: 18),
               // Google Play's prominent disclosure (kept short, Ben 29 Dec):
@@ -59,7 +59,7 @@ class _AccessibilityPageState extends State<AccessibilityPage> {
                     Text('What PayBuddy reads, and why', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     SizedBox(height: 6),
                     Text(
-                      'Only while a transaction you started is running, it reads the *171# pop-ups (customer name, '
+                      'Only while a transaction you started is running, it reads MTN\'s USSD pop-ups from *171# and *138# (customer name, '
                       'number, amount, balance, transaction ID) to answer the menus and save the result.\n\n'
                       'It never types your PIN or reads other apps. Everything stays on this phone and is not sent '
                       'to anyone. You can turn it off any time.',

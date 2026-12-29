@@ -67,7 +67,7 @@ class SetupPage extends StatelessWidget {
               _SetupItem(
                 icon: Icons.accessibility_new,
                 title: 'Accessibility Service',
-                text: 'To fill in the *171# menus for you.',
+                text: 'To fill in the MTN menus for you.',
                 done: app.accessibilityOn,
                 current: next == 0,
                 action: 'Turn on',
@@ -77,7 +77,7 @@ class SetupPage extends StatelessWidget {
               _SetupItem(
                 icon: Icons.call_outlined,
                 title: 'Phone calls permission',
-                text: 'To dial *171#.',
+                text: 'To dial MTN codes like *171#.',
                 done: app.callPermission,
                 current: next == 1,
                 action: 'Allow',
