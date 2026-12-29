@@ -22,8 +22,8 @@ Future<void> showPermissionPrompt(BuildContext context) async {
       title: Text(a11y ? 'Turn on the accessibility service' : 'Allow phone calls'),
       content: Text(
         a11y
-            ? 'PayBuddy uses it to fill in the *171# menus for you. It is off, so transactions can\'t run until you turn it on.'
-            : 'PayBuddy needs it to dial *171# on your agent SIM. It is off, so transactions can\'t run until you allow it.',
+            ? 'PayBuddy uses it to fill in the MTN menus for you. It is off, so transactions can\'t run until you turn it on.'
+            : 'PayBuddy needs it to dial MTN codes like *171# on your agent SIM. It is off, so transactions can\'t run until you allow it.',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),

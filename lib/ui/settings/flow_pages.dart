@@ -59,7 +59,7 @@ class FlowListPage extends StatelessWidget {
             const SizedBox(height: 10),
             if (app.flows.all.any((s) => s.placeholder))
               const InfoNote(
-                'Menu texts marked "Example" are guesses. They must be checked against a real *171# session before agents use them.',
+                'Menu texts marked "Example" are guesses. They must be checked on a real MTN session before agents use them.',
                 icon: Icons.warning_amber_rounded,
               ),
           ],
@@ -69,7 +69,7 @@ class FlowListPage extends StatelessWidget {
   }
 
   static String _subtitle(FlowScript s) {
-    final parts = ['Version ${s.version}', if (s.placeholder) 'Example' else 'Checked on *171#'];
+    final parts = ['Version ${s.version}', if (s.placeholder) 'Example' else 'Checked on MTN'];
     return parts.join(' · ');
   }
 }
@@ -153,7 +153,7 @@ class FlowPage extends StatelessWidget {
               if (script.placeholder) ...[
                 const SizedBox(height: 12),
                 const InfoNote(
-                  'Example menu texts and option numbers. Check them on a real *171# session before agents use this flow.',
+                  'Example menu texts and option numbers. Check them on a real MTN session before agents use this flow.',
                   icon: Icons.warning_amber_rounded,
                 ),
               ],
