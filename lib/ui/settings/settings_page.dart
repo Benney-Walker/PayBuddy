@@ -5,7 +5,6 @@ import '../../core/models.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
-import '../onboarding/accessibility_page.dart';
 import '../onboarding/guide_page.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
@@ -72,22 +71,7 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            section('Phone', [
-              _Item('Agent SIM', app.simLabel, onTap: () => push(const SimPage(fromSettings: true))),
-              _Item(
-                'Accessibility Service',
-                app.accessibilityOn ? 'On' : 'Off',
-                ok: app.accessibilityOn,
-                onTap: () =>
-                    app.accessibilityOn ? app.phone.openAccessibilitySettings() : push(const AccessibilityPage()),
-              ),
-              _Item(
-                'Phone calls permission',
-                app.callPermission ? 'On' : 'Off',
-                ok: app.callPermission,
-                onTap: app.phone.openAppSettings,
-              ),
-            ]),
+            section('Phone', [_Item('Agent SIM', app.simLabel, onTap: () => push(const SimPage(fromSettings: true)))]),
             section('Transactions', [
               _Item('Flow scripts', '$flowCount flows', onTap: () => push(const FlowListPage())),
               _Item(

@@ -70,16 +70,46 @@ void main() {
     expect(find.text('Help'), findsOneWidget);
   });
 
-  testWidgets('goes back to setup when a permission is turned off', (t) async {
+  testWidgets('a permission turned off later brings a pop-up over Home, not the checklist', (t) async {
     final phone = readyPhone();
     final app = await t.runAsync(() => makeApp(phone, prefs: readyPrefs));
     await pumpApp(t, app!);
-    expect(find.text('Set up in 3 steps'), findsNothing);
+    expect(find.byKey(const Key('permission-prompt')), findsNothing);
 
     phone.accessibility = false;
     await t.runAsync(app.checkPhone);
     await t.pumpAndSettle();
-    expect(find.text('Set up in 3 steps'), findsOneWidget);
-    expect(find.text('2 of 3 done'), findsOneWidget);
+    expect(find.text('Set up in 3 steps'), findsNothing);
+    expect(find.text('Turn on the accessibility service'), findsOneWidget);
+
+    // Later: it waits until the app comes back to the front.
+    await tapOn(t, find.descendant(of: find.byKey(const Key('permission-prompt')), matching: find.text('Later')));
+    expect(find.byKey(const Key('permission-prompt')), findsNothing);
+    expect(find.text('Agent SIM'), findsNothing); // still on Home
+
+    // Turn on: the disclosure page comes first (Google Play rule).
+    app.permissionPromptSnoozed = false;
+    app.notifyListeners();
+    await t.pumpAndSettle();
+    await tapOn(t, find.descendant(of: find.byKey(const Key('permission-prompt')), matching: find.text('Turn on')));
+    expect(find.text('I agree, open settings'), findsOneWidget);
+  });
+
+  testWidgets('a transaction with phone calls off asks to allow it instead of starting', (t) async {
+    final phone = readyPhone();
+    final app = await t.runAsync(() => makeApp(phone, prefs: readyPrefs));
+    await pumpApp(t, app!);
+    phone.calls = false;
+    phone.grantOnRequest = true;
+    await t.runAsync(app.checkPhone);
+    await t.pumpAndSettle();
+    expect(find.text('Allow phone calls'), findsOneWidget);
+    await t.runAsync(() async {
+      await t.tap(find.descendant(of: find.byKey(const Key('permission-prompt')), matching: find.text('Allow')));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(app.callPermission, isTrue);
+    expect(find.byKey(const Key('permission-prompt')), findsNothing);
   });
 }

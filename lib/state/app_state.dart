@@ -100,9 +100,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   int get setupDone => [accessibilityOn, callPermission, simChosen].where((b) => b).length;
   bool get setupComplete => setupDone == 3;
 
-  /// Home is shown only after setup is complete and the agent pressed
-  /// Continue. If a permission is turned off later, setup shows again.
-  bool get showHome => setupComplete && settings.setupConfirmed;
+  /// Home is shown once setup was completed and the agent pressed Continue.
+  /// A permission turned off later brings a pop-up over Home (Ben, 29 Dec),
+  /// not the checklist; only a lost SIM choice goes back to setup.
+  bool get showHome => settings.setupConfirmed && simChosen;
+
+  /// A permission transactions need is off.
+  bool get missingPermission => !accessibilityOn || !callPermission;
+
+  /// The agent tapped Later on the permission pop-up; it shows again the
+  /// next time the app comes to the front.
+  bool permissionPromptSnoozed = false;
+
+  void snoozePermissionPrompt() {
+    permissionPromptSnoozed = true;
+    notifyListeners();
+  }
 
   /// The short guide shows once, right after setup.
   bool get showGuide => showHome && !settings.guideSeen;
@@ -133,7 +146,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The agent may have just switched the service on in Settings, or
     // turned a permission off: check again whenever the app comes back.
-    if (state == AppLifecycleState.resumed) checkPhone();
+    if (state == AppLifecycleState.resumed) {
+      permissionPromptSnoozed = false;
+      checkPhone();
+    }
   }
 
   Future<void> checkPhone() async {
