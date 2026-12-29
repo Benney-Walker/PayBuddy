@@ -101,14 +101,47 @@ class _TxnFormPageState extends State<TxnFormPage> {
 
   /// Continue starts the run straight away (agents asked for no second
   /// "Start" tap). The agent still checks the name before the PIN.
-  Future<void> _confirm(String number, int amount) => runTransaction(
-    context,
-    _type,
-    number: number,
-    amount: amount,
-    reference: _type == TxnType.toAgent ? cleanReference(_reference.text) : null,
-    replaceRoute: true,
-  );
+  /// An amount at or above the agent's limit asks first (see [kLimitBlocks]).
+  Future<void> _confirm(String number, int amount) async {
+    final limit = context.read<AppState>().limitFor(_type);
+    if (reachesLimit(amount, limit) && !await _limitAlert(amount, limit!)) return;
+    if (!mounted) return;
+    await runTransaction(
+      context,
+      _type,
+      number: number,
+      amount: amount,
+      reference: _type == TxnType.toAgent ? cleanReference(_reference.text) : null,
+      replaceRoute: true,
+    );
+  }
+
+  /// True when the agent checked the amount and chose to go on.
+  Future<bool> _limitAlert(int amount, int limit) async {
+    final which = _type == TxnType.airtime ? 'airtime' : 'money';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('limit-alert'),
+        icon: Icon(Icons.warning_amber_rounded, color: ctx.c.warn),
+        title: const Text('Over your limit'),
+        content: Text(
+          '${formatCedis(amount)} is at or above your $which limit of ${formatCedis(limit)}. '
+          '${kLimitBlocks ? 'Change the amount, or raise the limit in Settings.' : 'Check the amount before you go on.'}',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Change amount')),
+          if (!kLimitBlocks)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(minimumSize: const Size(80, 44)),
+              child: const Text('Continue anyway'),
+            ),
+        ],
+      ),
+    );
+    return go == true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +192,20 @@ class _TxnFormPageState extends State<TxnFormPage> {
             child: Text(
               'More than your balance of ${formatCedis(float!)}. Top up your balance first.',
               style: TextStyle(fontSize: 13, height: 1.45, color: c.err),
+            ),
+          ),
+        ],
+      );
+    } else if (amount != null && reachesLimit(amount, app.limitFor(_type))) {
+      amountNote = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 16, color: c.warn),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'At or above your limit of ${formatCedis(app.limitFor(_type)!)}. Check the amount.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: c.warn),
             ),
           ),
         ],

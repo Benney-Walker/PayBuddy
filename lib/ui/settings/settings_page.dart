@@ -10,6 +10,7 @@ import '../onboarding/guide_page.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
 import 'flow_pages.dart';
+import 'limits_page.dart';
 import 'security.dart';
 
 /// Page 8: Settings. No app lock; history can be protected (Security).
@@ -95,6 +96,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => _pickTimeout(context, app),
               ),
               _Item('MTN prefixes', '${app.mtnPrefixes.length}', onTap: () => _editPrefixes(context, app)),
+              _Item('Limits', _limitsSummary(app), onTap: () => push(const LimitsPage())),
             ]),
             section('Data', [
               _Item(
@@ -163,6 +165,11 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (v != null) app.setStepTimeout(v);
+  }
+
+  static String _limitsSummary(AppState app) {
+    final n = [app.settings.airtimeLimit, app.settings.moneyLimit].where((l) => l != null).length;
+    return n == 0 ? 'Off' : '$n on';
   }
 
   static Future<void> _pickTheme(BuildContext context, AppState app) async {
