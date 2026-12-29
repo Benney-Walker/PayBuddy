@@ -82,10 +82,10 @@ void main() {
   });
 
   test('a network error message stops the flow and says what the network said', () async {
-    const err = UssdScreen(text: 'Connection problem or invalid MMI code.');
+    const err = UssdScreen(text: 'Service temporarily unavailable.');
     final d = FakeDriver(err);
     final end = await UssdEngine(script: load('cash_in'), driver: d, values: values).run() as EngineStopped;
-    expect(end.reason, 'The network said: Connection problem or invalid MMI code.');
+    expect(end.reason, 'The network said: Service temporarily unavailable.');
     expect(end.step, 0);
   });
 
@@ -110,7 +110,8 @@ void main() {
       expect(end, isNull);
       async.elapse(const Duration(seconds: 2));
       final s = end as EngineStopped;
-      expect(s.reason, 'The network did not answer within 30 seconds.');
+      expect(s.reason, startsWith('The network did not answer within 30 seconds.'));
+      expect(s.networkProblem, isTrue); // nothing happened: not saved
       expect(s.step, 2);
     });
   });
@@ -382,6 +383,64 @@ void main() {
       final end = await UssdEngine(script: load('midnight_bundle'), driver: d, values: v).run();
       expect(end, isA<EngineFinished>());
       expect((end as EngineFinished).message, odd.text);
+    });
+  });
+
+  group('network problems (Ben, 29 Dec)', () {
+    const lost = UssdScreen(text: 'Connection problem or invalid MMI code.');
+
+    test('the phone\'s "Connection problem" before the PIN is a network problem', () async {
+      final d = FakeDriver(lost);
+      final end = await UssdEngine(script: load('cash_in'), driver: d, values: values).run() as EngineStopped;
+      expect(end.networkProblem, isTrue);
+      expect(end.reason, kNetworkProblemReason);
+      expect(d.dismissed, 1);
+    });
+
+    test('in the middle of the menus too', () async {
+      final d = FakeDriver(mainMenu, [cashInMenu, lost]);
+      final end = await UssdEngine(script: load('cash_in'), driver: d, values: values).run() as EngineStopped;
+      expect(end.networkProblem, isTrue);
+    });
+
+    test('after the PIN it is not a stop: the result must be checked', () async {
+      final d = FakeDriver(mainMenu, cashInScreens);
+      final run = UssdEngine(script: load('cash_in'), driver: d, values: values).run();
+      await pumpEventQueue();
+      d.show(const UssdScreen.closed()); // agent pressed Send on the PIN
+      await pumpEventQueue();
+      d.show(lost);
+      final end = await run as EngineFinished;
+      expect(end.message, lost.text);
+    });
+
+    test('other stops are not network problems', () async {
+      final d = FakeDriver(const UssdScreen(text: 'You are not allowed to access this code, please dial *170#'));
+      final end = await UssdEngine(script: load('cash_in'), driver: d, values: values).run() as EngineStopped;
+      expect(end.networkProblem, isFalse);
+    });
+
+    test('no answer after a bundle\'s payment is kept for checking', () {
+      fakeAsync((async) {
+        final d =
+            FakeDriver(const UssdScreen(text: 'Bundle Portal\n1. Data Bundle\n2. Midnight Bundles', hasInput: true), [
+              const UssdScreen(text: '1. Buy For Self\n2. Buy For Others', hasInput: true),
+              const UssdScreen(text: 'Enter Phone Number', hasInput: true),
+              const UssdScreen(text: 'Repeat Phone Number', hasInput: true),
+              const UssdScreen(text: 'Select Data Bundle\n1. Buy any amount', hasInput: true),
+              const UssdScreen(text: 'Enter amount to buy', hasInput: true),
+              const UssdScreen(text: 'Choose a payment mode:\n1. Airtime\n2. Mobile Money', hasInput: true),
+            ]);
+        EngineState? end;
+        UssdEngine(
+          script: load('data_bundle'),
+          driver: d,
+          values: {'number': '0248704080', 'amount': '2'},
+        ).run().then((s) => end = s);
+        async.elapse(const Duration(seconds: 31));
+        expect(d.replies.length, 7);
+        expect(end, isA<EngineFinished>());
+      });
     });
   });
 }

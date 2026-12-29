@@ -26,6 +26,11 @@ const kMomoPromptNote =
 const kBundleUnclearNote =
     "MTN's last message was not the usual one. Check for MTN's Mobile Money prompt and SMS, then mark it here.";
 
+/// Note when the connection dropped after the PIN or a bundle's payment.
+const kLostAfterPinNote =
+    'The connection dropped after the request was sent, so it may have gone through. '
+    'Check for the network SMS before you try again, then mark it.';
+
 class TxnRun extends ChangeNotifier {
   TxnRun({required this.app, required this.type, required this.script, this.number = '', this.amount, this.reference});
 
@@ -76,7 +81,9 @@ class TxnRun extends ChangeNotifier {
     final at = app.now();
     if (end is EngineStopped) {
       app.settings.setFlowLastRun(script.id, 'Stopped at step ${end.step + 1}');
-      if (!end.byAgent) {
+      // Nothing to keep when the agent cancelled, or the network never got
+      // the request through (Ben, 29 Dec: "shouldn't even save it").
+      if (!end.byAgent && !end.networkProblem) {
         record = await app.record(
           TxnRecord(
             type: type,
@@ -93,7 +100,12 @@ class TxnRun extends ChangeNotifier {
       }
     } else if (end is EngineFinished) {
       app.settings.setFlowLastRun(script.id, 'Last run OK');
-      final p = app.parser.parse(end.message, type: type, success: script.success);
+      // After the PIN (or a bundle's payment) the request may already have
+      // reached MTN, so a lost connection is never called a failure.
+      final lost = isConnectionProblem(end.message);
+      final p = lost
+          ? const ParsedResult(status: TxnStatus.needsCheck)
+          : app.parser.parse(end.message, type: type, success: script.success);
       parsed = p;
       record = await app.record(
         TxnRecord(
@@ -110,6 +122,7 @@ class TxnRun extends ChangeNotifier {
           rawMessage: end.message,
           note: switch (p.status) {
             TxnStatus.failed => 'The network said: ${p.reason}.',
+            TxnStatus.needsCheck when lost => kLostAfterPinNote,
             TxnStatus.needsCheck when script.isPending(end.message) => kWaitingNote,
             TxnStatus.needsCheck when type.isBundle && screenMatches(end.message, script.steps.last.expect) =>
               kMomoPromptNote,

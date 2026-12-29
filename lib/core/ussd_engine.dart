@@ -83,7 +83,18 @@ class EngineAwaitingResult extends EngineState {
 
 /// Stopped before the PIN step, so no money moved.
 class EngineStopped extends EngineState {
-  const EngineStopped({required this.step, required this.reason, this.screenText = '', this.byAgent = false});
+  const EngineStopped({
+    required this.step,
+    required this.reason,
+    this.screenText = '',
+    this.byAgent = false,
+    this.networkProblem = false,
+  });
+
+  /// The phone couldn't reach MTN, or MTN didn't answer, before the PIN (or
+  /// before a bundle's payment). Nothing happened, so it isn't saved (Ben,
+  /// 29 Dec).
+  final bool networkProblem;
 
   /// The step that was running, as in [EngineRunning.step].
   final int step;
@@ -230,6 +241,10 @@ class UssdEngine {
       }
       // Cancel closes the pop-up, which never picks a menu option.
       await driver.dismiss();
+      if (isConnectionProblem(screen.text)) {
+        _stop(kNetworkProblemReason, screenText: screen.text, networkProblem: true);
+        return;
+      }
       _stop(
         isNotAgentSimReply(screen.text)
             ? kNotAgentSimReason
@@ -322,15 +337,31 @@ class UssdEngine {
       _finish('');
       return;
     }
+    if (_answered && script.steps[_next].ends) {
+      // A bundle's payment was already chosen: MTN may still send its prompt.
+      _finish('');
+      return;
+    }
     driver.dismiss();
-    _stop('The network did not answer within ${stepTimeout.inSeconds} seconds.');
+    _stop(
+      'The network did not answer within ${stepTimeout.inSeconds} seconds. Nothing was saved. Try again.',
+      networkProblem: true,
+    );
   }
 
-  void _stop(String reason, {String screenText = '', bool byAgent = false}) {
+  void _stop(String reason, {String screenText = '', bool byAgent = false, bool networkProblem = false}) {
     if (_done.isCompleted) return;
     final s = _state;
     final step = s is EngineRunning ? s.step : _next;
-    _complete(EngineStopped(step: step, reason: reason, screenText: screenText, byAgent: byAgent));
+    _complete(
+      EngineStopped(
+        step: step,
+        reason: reason,
+        screenText: screenText,
+        byAgent: byAgent,
+        networkProblem: networkProblem,
+      ),
+    );
   }
 
   void _finish(String message) {
@@ -393,4 +424,20 @@ const kMomoTooLowReason =
 bool isMomoTooLowReply(String text) {
   final t = normalizeScreen(text);
   return t.contains('balance is insufficient') || (t.contains('insufficient') && t.contains('airtime'));
+}
+
+/// Shown when the phone couldn't reach MTN before the PIN.
+const kNetworkProblemReason = "The phone couldn't reach MTN (bad or no network). Nothing was saved. Try again.";
+
+/// The phone's own error when a USSD request can't get through: "Connection
+/// problem or invalid MMI code." on Ben's phone (29 Dec), with an OK button.
+/// Other phones word it a little differently.
+bool isConnectionProblem(String text) {
+  final t = normalizeScreen(text);
+  return t.contains('connection problem') ||
+      t.contains('invalid mmi') ||
+      t.contains('mmi code') ||
+      t.contains('network not available') ||
+      t.contains('no network') ||
+      t.contains('no service');
 }

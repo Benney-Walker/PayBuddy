@@ -183,6 +183,43 @@ void main() {
     expect((await t.runAsync(() => app.repo.list()))!, isEmpty);
   });
 
+  testWidgets('network problem before the PIN: nothing saved, the agent can try again', (t) async {
+    final (phone, app) = await startCashIn(t);
+    final d = phone.lastDriver!;
+    await show(t, d, 'Connection problem or invalid MMI code.', input: false);
+    await t.pumpAndSettle();
+    expect(find.text('Network problem'), findsOneWidget);
+    expect(find.textContaining('Nothing was saved'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(await t.runAsync(() => app.repo.list(const TxnQuery())), isEmpty);
+  });
+
+  testWidgets('connection lost after the PIN: Needs check, never "no money moved"', (t) async {
+    final (phone, app) = await startCashIn(t);
+    final d = phone.lastDriver!;
+    await show(t, d, 'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n7) My Wallet');
+    await show(t, d, 'Cash In\n1) Mobile Money User\n2) Money Transfer');
+    await show(t, d, 'Enter mobile number');
+    await show(t, d, 'Repeat mobile number');
+    await show(t, d, 'Enter amount');
+    await show(
+      t,
+      d,
+      'Cashin to AMA MENSAH 233241234567 for 200 with Reference Cashin. Fee is GHS 0.00. Enter MM PIN or 2 to cancel.',
+    );
+    await t.runAsync(() async {
+      d.closed();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      d.show('Connection problem or invalid MMI code.', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
+    expect(saved.status, TxnStatus.needsCheck);
+    expect(saved.note, kLostAfterPinNote);
+    expect(find.textContaining('No money moved'), findsNothing);
+  });
+
   testWidgets('waiting for the answer can be closed; it is saved as Needs check', (t) async {
     final (phone, _) = await startCashIn(t);
     final d = phone.lastDriver!;

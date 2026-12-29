@@ -428,7 +428,7 @@ class _StoppedCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Stopped at step ${stop.step + 1}',
+                    stop.networkProblem ? 'Network problem' : 'Stopped at step ${stop.step + 1}',
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
