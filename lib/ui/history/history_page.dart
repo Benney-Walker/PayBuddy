@@ -236,7 +236,7 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     var cashIn = 0, cashOut = 0, n = 0;
     for (final r in rows) {
-      if (r.type == TxnType.balance) continue;
+      if (r.type.isCheck) continue;
       n++;
       if (r.status != TxnStatus.done) continue;
       if (r.type == TxnType.cashIn) cashIn += r.amount ?? 0;

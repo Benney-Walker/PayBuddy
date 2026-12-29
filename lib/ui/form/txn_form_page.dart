@@ -24,7 +24,7 @@ class TxnFormPage extends StatefulWidget {
 }
 
 class _TxnFormPageState extends State<TxnFormPage> {
-  late TxnType _type = widget.initialType == TxnType.balance ? TxnType.cashIn : widget.initialType;
+  late TxnType _type = widget.initialType.isCheck ? TxnType.cashIn : widget.initialType;
   late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
   late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
 

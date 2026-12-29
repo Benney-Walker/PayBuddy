@@ -357,7 +357,7 @@ class _FloatCard extends StatelessWidget {
                 Text(updated, style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00))),
                 OutlinedButton.icon(
                   key: const Key('home-commission'),
-                  onPressed: () => _comingSoon(context, 'Check commission'),
+                  onPressed: () => runTransaction(context, TxnType.commission),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: kOnYellow,
                     side: const BorderSide(color: kOnYellow, width: 1.5),

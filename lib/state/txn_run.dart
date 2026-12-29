@@ -92,7 +92,7 @@ class TxnRun extends ChangeNotifier {
           createdAt: at,
           number: number,
           customerName: end.customerName,
-          amount: type == TxnType.balance ? p.balance : amount,
+          amount: type == TxnType.balance ? p.balance : (type == TxnType.commission ? p.amount : amount),
           txnId: p.txnId,
           balanceAfter: p.balance,
           reference: cleanReference(reference),

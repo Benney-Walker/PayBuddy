@@ -1,0 +1,13 @@
+{
+  "id": "commission",
+  "name": "Commission check",
+  "version": 1,
+  "updated": "2026-12-29",
+  "dial": "*171#",
+  "steps": [
+    { "label": "Choosing My Wallet", "expect": ["MainMenuAgent", "7) My Wallet"], "reply": "7" },
+    { "label": "Choosing Commissions", "expect": ["My Wallet", "2) Commissions"], "reply": "2" },
+    { "label": "Choosing Check Commission Balance", "expect": ["Commissions", "1) Check Commission Balance"], "reply": "1" },
+    { "label": "Your turn: enter your PIN", "expect": ["Enter MM PIN"], "pause": true }
+  ]
+}

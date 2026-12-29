@@ -43,7 +43,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final c = context.c;
     final r = _r;
     final look = typeLook(context, r.type);
-    final balance = r.type == TxnType.balance;
+    final balance = r.type.isCheck;
 
     final rows = <(String, String)>[
       if (!balance && r.type != TxnType.airtime && r.type != TxnType.toAgent) ('Customer', displayName(r.customerName)),

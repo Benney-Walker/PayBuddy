@@ -38,7 +38,7 @@ class DayStats {
   factory DayStats.of(Iterable<TxnRecord> records) {
     var s = const DayStats();
     for (final r in records) {
-      if (r.type == TxnType.balance) continue;
+      if (r.type.isCheck) continue;
       final ok = r.status == TxnStatus.done;
       s = DayStats(
         cashIn: s.cashIn + (ok && r.type == TxnType.cashIn ? r.amount ?? 0 : 0),
@@ -215,7 +215,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   int? limitFor(TxnType t) => switch (t) {
     TxnType.airtime => settings.airtimeLimit,
     TxnType.cashIn || TxnType.cashOut || TxnType.toAgent => settings.moneyLimit,
-    TxnType.balance => null,
+    TxnType.balance || TxnType.commission => null,
   };
 
   void setAirtimeLimit(int? pesewas) {
@@ -277,7 +277,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return switch (r.type) {
       TxnType.cashIn || TxnType.airtime || TxnType.toAgent => f - amount,
       TxnType.cashOut => f + amount,
-      TxnType.balance => null,
+      TxnType.balance || TxnType.commission => null,
     };
   }
 

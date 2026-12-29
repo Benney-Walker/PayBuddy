@@ -142,6 +142,7 @@ class PageTitle extends StatelessWidget {
     TxnType.airtime => (icon: Icons.phone_android, sym: 'A', bg: c.airBg, fg: c.airFg),
     TxnType.toAgent => (icon: Icons.storefront_outlined, sym: '→', bg: c.agBg, fg: c.agFg),
     TxnType.balance => (icon: Icons.account_balance_wallet_outlined, sym: '₵', bg: c.balBg, fg: c.balFg),
+    TxnType.commission => (icon: Icons.monetization_on_outlined, sym: '%', bg: c.balBg, fg: c.balFg),
   };
 }
 
@@ -165,11 +166,12 @@ class TxnRow extends StatelessWidget {
     final c = context.c;
     final name = switch (r.type) {
       TxnType.balance => 'Balance check',
+      TxnType.commission => 'Commission check',
       TxnType.airtime => 'Airtime ${formatNumber(r.number)}',
       TxnType.toAgent => 'Agent ${formatNumber(r.number)}',
       _ => r.customerName ?? 'Unknown',
     };
-    final meta = r.type == TxnType.balance
+    final meta = r.type.isCheck
         ? '${r.simLabel.split(' · ').first} · ${timeOf(r.createdAt)}'
         : '${r.type.label} · ${maskNumber(r.number)} · ${timeOf(r.createdAt)}';
     return InkWell(

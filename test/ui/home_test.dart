@@ -85,12 +85,9 @@ void main() {
     expect(app.showLockReminder, isFalse);
   });
 
-  testWidgets('Mashup, commission and the bundles say coming soon until their menu steps are built', (t) async {
+  testWidgets('Mashup and the bundles say coming soon until their menu steps are built', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
-    await tapOn(t, find.byKey(const Key('home-commission')));
-    expect(find.text('Check commission is coming soon.'), findsOneWidget);
-    await t.pump(const Duration(seconds: 3)); // the message goes away
     await tapOn(t, find.byKey(const Key('home-mashup')));
     expect(find.text('Mashup is coming soon.'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));

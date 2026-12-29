@@ -35,7 +35,7 @@ class _ResultPageState extends State<ResultPage> {
     ),
   );
 
-  void _balanceAgain() => runTransaction(context, TxnType.balance, replaceRoute: true);
+  void _balanceAgain() => runTransaction(context, _r.type, replaceRoute: true);
 
   Future<void> _settle(bool wentThrough) async {
     final r = await context.read<AppState>().settle(_r, wentThrough: wentThrough);
@@ -47,8 +47,9 @@ class _ResultPageState extends State<ResultPage> {
     final app = context.watch<AppState>();
     final c = context.c;
     final r = _r;
-    final balance = r.type == TxnType.balance;
-    final what = balance ? 'Balance check' : r.type.label;
+    final balance = r.type.isCheck;
+    final commission = r.type == TxnType.commission;
+    final what = r.type.label;
 
     late final String title;
     late final IconData icon;
@@ -57,7 +58,7 @@ class _ResultPageState extends State<ResultPage> {
     Color? noteBg, noteFg;
     switch (r.status) {
       case TxnStatus.done:
-        title = balance ? 'Balance checked' : '$what successful';
+        title = commission ? 'Commission checked' : (balance ? 'Balance checked' : '$what successful');
         icon = Icons.check;
         iconBg = c.okBg;
         iconFg = c.ok;
@@ -83,17 +84,20 @@ class _ResultPageState extends State<ResultPage> {
         note = waiting
             ? r.note
             : balance
-            ? 'The app could not read the balance from the network message.'
+            ? 'The app could not read the ${commission ? 'commission' : 'balance'} from the network message.'
             : 'The app could not read the final message. Check your SMS from the network before you try again, so the customer is not served twice.';
         noteBg = c.warnBg;
         noteFg = c.warn;
     }
 
+    final available = commission && r.rawMessage.isNotEmpty ? app.parser.availableCommission(r.rawMessage) : null;
     final rows = <(String, String)>[
       if (r.txnId != null) ('Transaction ID', r.txnId!),
+      if (commission && r.status == TxnStatus.done && r.amount != null) ('Commission', formatCedis(r.amount!)),
+      if (commission && available != null && available != r.amount) ('Available commission', formatCedis(available)),
       if (r.status == TxnStatus.done && r.balanceAfter != null)
         (balance ? 'Balance' : 'New balance', formatCedis(r.balanceAfter!)),
-      if (r.status != TxnStatus.done && app.float != null) ('Balance', formatCedis(app.float!)),
+      if (r.status != TxnStatus.done && app.float != null && !commission) ('Balance', formatCedis(app.float!)),
       if (r.status == TxnStatus.needsCheck) ('Status in History', 'Needs check'),
       ('Time', _when(r.createdAt, app.now())),
       ('Dialled from', r.simLabel),
@@ -121,7 +125,7 @@ class _ResultPageState extends State<ResultPage> {
         : r.type == TxnType.toAgent
         ? 'Paid to agent ${formatNumber(r.number)}'
         : '${r.type.label} ${r.type == TxnType.cashIn ? 'to' : 'from'} ${displayName(r.customerName)} · ${formatNumber(r.number)}';
-    final amount = balance ? r.balanceAfter ?? r.amount : r.amount;
+    final amount = balance && !commission ? r.balanceAfter ?? r.amount : r.amount;
 
     return Scaffold(
       body: SafeArea(

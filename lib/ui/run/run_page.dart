@@ -78,7 +78,7 @@ class _RunPageState extends State<RunPage> {
   void _back() {
     final run = widget.run;
     final nav = Navigator.of(context);
-    if (run.type == TxnType.balance) {
+    if (run.type.isCheck) {
       nav.pop();
     } else {
       nav.pushReplacement(
@@ -136,9 +136,8 @@ class _RunPageState extends State<RunPage> {
   }
 }
 
-String _summary(TxnRun run) => run.type == TxnType.balance
-    ? 'Balance check · ${run.app.simLabel}'
-    : '${run.type.label} · ${formatNumber(run.number)}';
+String _summary(TxnRun run) =>
+    run.type.isCheck ? '${run.type.label} · ${run.app.simLabel}' : '${run.type.label} · ${formatNumber(run.number)}';
 
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.color});
@@ -264,7 +263,7 @@ class _HandoffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balance = run.type == TxnType.balance;
+    final balance = run.type.isCheck;
     // MTN shows no name for airtime or a payment to another agent: the
     // agent checks the number instead.
     final airtime = run.type == TxnType.airtime || run.type == TxnType.toAgent;
@@ -437,7 +436,7 @@ class _StoppedCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: onBack,
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                    child: Text(run.type == TxnType.balance ? 'Close' : 'Back to form'),
+                    child: Text(run.type.isCheck ? 'Close' : 'Back to form'),
                   ),
                 ),
                 const SizedBox(width: 10),

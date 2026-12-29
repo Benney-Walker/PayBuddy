@@ -4,9 +4,17 @@ enum TxnType {
   cashOut('cash_out', 'Cash-out'),
   airtime('airtime', 'Airtime'),
   toAgent('to_agent', 'To agent'),
-  balance('balance', 'Balance check');
+  balance('balance', 'Balance check'),
+
+  /// Ben's photos, 29 Dec: *171# > 7 My Wallet > 2 Commissions > 1 Check
+  /// Commission Balance > PIN. Reads the commission, never the float.
+  commission('commission', 'Commission check');
 
   const TxnType(this.id, this.label);
+
+  /// A balance or commission check: no customer, no money moved, and left
+  /// out of totals.
+  bool get isCheck => this == balance || this == commission;
 
   /// Also the id of the flow script that runs it.
   final String id;

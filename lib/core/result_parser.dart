@@ -61,9 +61,24 @@ class ResultParser {
   /// MTN: "Current Balance: GHS 4,776.03, Available Balance: GHS 4,776.03".
   /// The float shown on Home is the current balance (Ben, 2026-12-18).
   static final _current = RegExp(
-    r'current\s+balance\s*(?:is|:|of)?\s*(?:GHS|GH₵|GHC|₵|cedis?)?\s*(\d[\d,]*(?:\.\d{1,2})?)',
+    r'current\s+balance\s*(?:is|:|of)?\s*(?:(?:GHS|GH₵|GHC|₵|cedis?)\s*)*(\d[\d,]*(?:\.\d{1,2})?)',
     caseSensitive: false,
   );
+
+  /// MTN: "Current Commission Balance: GHS GHS 83.08, Available Commission
+  /// Balance: GHS 83.08" (yes, GHS twice). The current one is shown, as for
+  /// the float.
+  static final _commission = RegExp(
+    r'current\s+commission\s+balance\s*(?:is|:|of)?\s*(?:(?:GHS|GH₵|GHC|₵|cedis?)\s*)*(\d[\d,]*(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  );
+  static final _availableCommission = RegExp(
+    r'available\s+commission\s+balance\s*(?:is|:|of)?\s*(?:(?:GHS|GH₵|GHC|₵|cedis?)\s*)*(\d[\d,]*(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  );
+
+  /// The available commission in a commission check reply, when MTN sends it.
+  int? availableCommission(String message) => _matchAmount(_availableCommission, message);
 
   static final _amount = RegExp(r'(?:GHS|GH₵|GHC|₵)\s*(\d[\d,]*(?:\.\d{1,2})?)', caseSensitive: false);
 
@@ -73,7 +88,8 @@ class ResultParser {
     final text = message.trim();
     if (text.isEmpty) return const ParsedResult(status: TxnStatus.needsCheck);
 
-    final balance = _matchAmount(_current, text) ?? _matchAmount(_balance, text);
+    // A commission reply also says "Balance": that is not the float.
+    final balance = type == TxnType.commission ? null : _matchAmount(_current, text) ?? _matchAmount(_balance, text);
     final txnId = _findTxnId(text);
     final amounts = _amount.allMatches(text).map((m) => parseNetworkAmount(m.group(1)!)).whereType<int>().toList();
     final amount = amounts.isEmpty ? null : amounts.first;
@@ -83,6 +99,14 @@ class ResultParser {
       if (e.key.hasMatch(text)) {
         return ParsedResult(status: TxnStatus.failed, reason: e.value, balance: balance);
       }
+    }
+
+    // Commission first, and with no balance: it must never change the float.
+    if (type == TxnType.commission) {
+      final commission = _matchAmount(_commission, text) ?? _matchAmount(_availableCommission, text);
+      return commission != null
+          ? ParsedResult(status: TxnStatus.done, amount: commission)
+          : const ParsedResult(status: TxnStatus.needsCheck);
     }
 
     if (type == TxnType.balance) {

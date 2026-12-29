@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
+import 'package:pay_buddy/core/txn_repository.dart';
 import 'package:pay_buddy/ui/result/result_page.dart';
 import 'package:pay_buddy/ui/run/run_page.dart';
 
@@ -222,6 +223,47 @@ void main() {
     await t.pumpAndSettle();
     expect(app.float, 477603);
     expect(find.text('GH₵ 4,776.03'), findsWidgets);
+  });
+
+  testWidgets('commission check: real MTN screens, PIN hand-off, float untouched', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final floatBefore = app.float;
+    await tapOn(t, find.byKey(const Key('home-commission')));
+    final d = phone.lastDriver!;
+    // Screens as in Ben's photos, 29 Dec.
+    await show(
+      t,
+      d,
+      'MainMenuAgent\n1) Pay To\n2) Cash Out\n3) Cash In\n4) Pay Bill\n5) Airtime&Bundles\n6) Financial Services\n7) My Wallet',
+    );
+    await show(
+      t,
+      d,
+      'My Wallet\n1) Check Balance\n2) Commissions\n3) Statements\n4) Report Fraud\n5) Load E-Fee\n6) MoMoPin\n7) Check Wallet Limits\n8) POS\n9) My Info\n# for next',
+    );
+    await show(
+      t,
+      d,
+      'Commissions\n1) Check Commission Balance\n2) Transfer Commission to Wallet\n3) View Cash In Commission\n0) Back',
+    );
+    await show(t, d, 'Enter MM PIN');
+    expect(d.replies, ['7', '2', '1']);
+    expect(find.text('Your turn: enter your PIN'), findsOneWidget);
+    d.closed();
+    await t.runAsync(() async {
+      d.show('Current Commission Balance: GHS GHS 83.08, Available Commission Balance: GHS 83.08', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Commission checked'), findsOneWidget);
+    expect(find.text('GH₵ 83.08'), findsWidgets);
+    expect(app.float, floatBefore); // the Home balance is not the commission
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
+    expect(saved.type, TxnType.commission);
+    expect(saved.amount, 8308);
+    expect(saved.balanceAfter, isNull);
   });
 
   testWidgets('airtime: whole cedis only, one dial, number check, saved with the transaction ID', (t) async {

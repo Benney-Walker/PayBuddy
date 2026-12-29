@@ -86,7 +86,7 @@ class Report {
     var cashIn = 0, cashInCount = 0, cashOut = 0, cashOutCount = 0;
     var total = 0, done = 0, failed = 0, check = 0;
     for (final t in records) {
-      if (t.type == TxnType.balance) continue;
+      if (t.type.isCheck) continue;
       if (t.createdAt.isBefore(r.from) || !t.createdAt.isBefore(r.to)) continue;
       total++;
       switch (t.status) {

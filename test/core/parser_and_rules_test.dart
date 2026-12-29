@@ -71,6 +71,21 @@ void main() {
       expect(r.status, TxnStatus.done);
       expect(r.balance, 465000);
     });
+
+    test('reads the commission, with MTN\'s doubled GHS, and never as the float', () {
+      const msg = 'Current Commission Balance: GHS GHS 83.08, Available Commission Balance: GHS 83.08';
+      final r = p.parse(msg, type: TxnType.commission);
+      expect(r.status, TxnStatus.done);
+      expect(r.amount, 8308);
+      expect(r.balance, isNull);
+      expect(p.availableCommission(msg), 8308);
+      expect(p.parse('Wrong PIN', type: TxnType.commission).status, TxnStatus.failed);
+      expect(p.parse('Something else', type: TxnType.commission).status, TxnStatus.needsCheck);
+    });
+
+    test('a doubled GHS in a balance reply still reads', () {
+      expect(p.parse('Current Balance: GHS GHS 4,650.00', type: TxnType.balance).balance, 465000);
+    });
   });
 
   group('rules', () {
@@ -112,7 +127,7 @@ void main() {
 
   group('flow scripts', () {
     test('built-in scripts load and end with the pause step', () {
-      for (final id in ['cash_in', 'cash_out', 'airtime', 'balance']) {
+      for (final id in ['cash_in', 'cash_out', 'airtime', 'to_agent', 'balance', 'commission']) {
         final s = FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
         expect(s.id, id);
         expect(s.steps.last.pause, isTrue);
