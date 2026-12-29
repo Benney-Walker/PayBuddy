@@ -65,6 +65,10 @@ class SettingsStore {
   set lockReminderSnoozedUntil(DateTime? v) =>
       v == null ? _p.remove('lock_reminder_until') : _p.setInt('lock_reminder_until', v.millisecondsSinceEpoch);
 
+  /// Ids of the ready-made transactions on Home, in the order added.
+  List<String> get shortcuts => _p.getStringList('shortcuts') ?? const [];
+  set shortcuts(List<String> v) => _p.setStringList('shortcuts', v);
+
   /// Last time a flow ran, and whether it went through the menus fine.
   String? flowLastRun(String id) => _p.getString('flow_run_$id');
   void setFlowLastRun(String id, String note) => _p.setString('flow_run_$id', note);

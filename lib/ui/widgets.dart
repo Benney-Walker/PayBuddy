@@ -30,6 +30,23 @@ class SurfaceCard extends StatelessWidget {
   );
 }
 
+/// Small capitals heading above a group of buttons.
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: text,
+    excludeSemantics: true,
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: context.c.muted),
+    ),
+  );
+}
+
 /// Round 40 px icon badge.
 class IconBadge extends StatelessWidget {
   const IconBadge({super.key, required this.icon, required this.bg, required this.fg, this.size = 40});

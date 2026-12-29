@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/flow_repository.dart';
 import '../core/models.dart';
+import '../core/ready_made.dart';
 import '../core/result_parser.dart';
 import '../core/settings_store.dart';
 import '../core/txn_repository.dart';
@@ -62,6 +63,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     required this.repo,
     required this.flows,
     required this.phone,
+    this.readyMade = kReadyMade,
     DateTime Function()? clock,
   }) : now = clock ?? DateTime.now;
 
@@ -69,6 +71,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final TxnRepository repo;
   final FlowRepository flows;
   final Phone phone;
+
+  /// Everything More offers.
+  final List<ReadyMade> readyMade;
   final DateTime Function() now;
   final parser = const ResultParser();
 
@@ -76,7 +81,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool callPermission = false;
   List<SimCard> sims = const [];
   DayStats today = const DayStats();
-  List<TxnRecord> recent = const [];
 
   /// Version name from pubspec.yaml, read from the installed app.
   String version = '';
@@ -173,6 +177,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The ready-made transactions the agent added, in the order added.
+  List<ReadyMade> get shortcuts => [
+    for (final id in settings.shortcuts) ...readyMade.where((r) => r.id == id && r.ready),
+  ];
+
+  bool isShortcut(ReadyMade r) => settings.shortcuts.contains(r.id);
+
+  void setShortcut(ReadyMade r, bool on) {
+    settings.shortcuts = [...settings.shortcuts.where((id) => id != r.id), if (on) r.id];
+    notifyListeners();
+  }
+
   void setStepTimeout(int seconds) {
     settings.stepTimeoutSeconds = seconds;
     notifyListeners();
@@ -183,13 +199,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Reloads today's totals and the recent list.
+  /// Reloads today's totals.
   Future<void> refresh() async {
     final t = now();
     final start = DateTime(t.year, t.month, t.day);
     final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
     today = DayStats.of(rows);
-    recent = (await repo.list(const TxnQuery(limit: 4)));
     historyVersion++;
     notifyListeners();
   }

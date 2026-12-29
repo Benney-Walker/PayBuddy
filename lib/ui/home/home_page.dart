@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
+import '../../core/ready_made.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
-import '../history/history_detail_page.dart';
 import '../run/run_page.dart';
 import '../settings/security.dart';
 import '../widgets.dart';
-import 'shell.dart';
+import 'more_page.dart';
 
-/// Page 2: Home.
+/// Page 2: Home. Layout B with labelled sections (Ben, 29 Dec): balance card,
+/// today's tiles, Money, Airtime & data, then the agent's own shortcuts.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -32,7 +33,7 @@ class HomePage extends StatelessWidget {
 
     Widget tile(String label, String value, String sub) => Expanded(
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(14)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +48,7 @@ class HomePage extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 2),
             Text(sub, style: TextStyle(fontSize: 12, color: c.muted)),
@@ -56,54 +57,83 @@ class HomePage extends StatelessWidget {
       ),
     );
 
-    // Option C (Ben, 2026-12-18): Cash-in and Cash-out are the big main
-    // buttons; Airtime and To agent share a slimmer outlined row below.
-    Widget action(Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 84),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(icon, color: fg, size: 28),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.text),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+    Widget main(Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
+      child: FilledButton.icon(
+        key: key,
+        onPressed: onTap,
+        icon: Icon(icon, color: fg, size: 24),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+        style: FilledButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: c.text,
+          minimumSize: const Size(0, 64),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
       ),
     );
 
-    Widget minor(Key key, String label, IconData icon, Color fg, VoidCallback onTap) => Expanded(
-      child: OutlinedButton.icon(
+    final outlined = OutlinedButton.styleFrom(
+      foregroundColor: c.text,
+      side: BorderSide(color: c.line, width: 1.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+    );
+
+    Widget square(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg}) => Expanded(
+      child: OutlinedButton(
         key: key,
         onPressed: onTap,
-        icon: Icon(icon, size: 20),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: fg,
-          minimumSize: const Size(0, 52),
-          side: BorderSide(color: fg, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        style: outlined.copyWith(
+          backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 72)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: fg, size: 24),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: const TextStyle(fontSize: 13)),
+            ),
+          ],
         ),
       ),
     );
+
+    Widget shortcut(ReadyMade r) => OutlinedButton(
+      key: Key('shortcut-${r.id}'),
+      onPressed: () => openForm(r.type!),
+      style: outlined.copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(0, 56)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+      ),
+      child: Row(
+        children: [
+          IconBadge(icon: kBundleIcon, bg: c.dataBg, fg: c.dataFg, size: 36),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                Text(
+                  r.tag,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final shortcuts = app.shortcuts;
 
     return SafeArea(
       child: RefreshIndicator(
@@ -114,34 +144,52 @@ class HomePage extends StatelessWidget {
             SizedBox(
               height: 44,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Text(greeting(app.now()), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        greeting(app.now()),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                  Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(app.simLabel, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      ],
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Container(
+                      height: 32,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              app.simLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             _FloatCard(app: app, onCheck: balance),
             if (app.showLockReminder) ...[const SizedBox(height: 10), _LockReminder(app: app)],
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -153,18 +201,13 @@ class HomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            const SectionLabel('Money'),
+            const SizedBox(height: 8),
             Row(
               children: [
-                action(
-                  const Key('home-cashin'),
-                  'Cash-in',
-                  Icons.south,
-                  c.inBg,
-                  c.inFg,
-                  () => openForm(TxnType.cashIn),
-                ),
+                main(const Key('home-cashin'), 'Cash-in', Icons.south, c.inBg, c.inFg, () => openForm(TxnType.cashIn)),
                 const SizedBox(width: 10),
-                action(
+                main(
                   const Key('home-cashout'),
                   'Cash-out',
                   Icons.north,
@@ -174,50 +217,57 @@ class HomePage extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('home-toagent'),
+              onPressed: () => openForm(TxnType.toAgent),
+              icon: Icon(Icons.swap_horiz, color: c.agFg, size: 22),
+              label: const Text('To agent'),
+              style: outlined.copyWith(minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 56))),
+            ),
+            const SizedBox(height: 14),
+            const SectionLabel('Airtime & data'),
+            const SizedBox(height: 8),
             Row(
               children: [
-                minor(
+                square(
                   const Key('home-airtime'),
                   'Airtime',
                   Icons.phone_android,
                   c.airFg,
                   () => openForm(TxnType.airtime),
                 ),
-                const SizedBox(width: 10),
-                minor(
-                  const Key('home-toagent'),
-                  'To agent',
-                  Icons.storefront_outlined,
-                  c.agFg,
-                  () => openForm(TxnType.toAgent),
+                const SizedBox(width: 8),
+                square(
+                  const Key('home-mashup'),
+                  'Mashup',
+                  Icons.star_outline_rounded,
+                  c.mashFg,
+                  () => _comingSoon(context, 'Mashup'),
+                ),
+                const SizedBox(width: 8),
+                square(
+                  const Key('home-more'),
+                  'More',
+                  Icons.grid_view_rounded,
+                  c.text,
+                  () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
+                  bg: c.surface,
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('Recent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                ),
-                TextButton(onPressed: () => HomeShell.goTo(context, HomeShell.history), child: const Text('See all')),
-              ],
-            ),
-            if (app.recent.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'No transactions yet. Tap Cash-in, Cash-out, Airtime or To agent to start.',
-                  style: TextStyle(fontSize: 14, color: c.muted),
-                ),
+            const SectionLabel('Your shortcuts'),
+            // Two per row; just the label until the agent adds one in More.
+            for (var i = 0; i < shortcuts.length; i += 2) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: shortcut(shortcuts[i])),
+                  const SizedBox(width: 8),
+                  Expanded(child: i + 1 < shortcuts.length ? shortcut(shortcuts[i + 1]) : const SizedBox()),
+                ],
               ),
-            for (final r in app.recent) ...[
-              TxnRow(
-                r,
-                onTap: () =>
-                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => HistoryDetailPage(record: r))),
-              ),
-              const Divider(),
             ],
           ],
         ),
@@ -227,6 +277,11 @@ class HomePage extends StatelessWidget {
 
   static String _today(int n) => '$n today';
 }
+
+/// For the buttons whose MTN menu steps aren't built in yet.
+void _comingSoon(BuildContext context, String name) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text('$name is coming soon.'), duration: const Duration(seconds: 2)));
 
 class _FloatCard extends StatelessWidget {
   const _FloatCard({required this.app, required this.onCheck});
@@ -246,46 +301,75 @@ class _FloatCard extends StatelessWidget {
       updated = 'Updated ${sameDay ? DateFormat('HH:mm').format(at) : DateFormat('d MMM, HH:mm').format(at)}';
     }
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Current balance',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kOnYellow),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        f == null ? 'GH₵ —' : formatCedis(f),
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: kOnYellow),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(
+                key: const Key('home-balance'),
+                onPressed: onCheck,
+                style: FilledButton.styleFrom(
+                  backgroundColor: kOnYellow,
+                  foregroundColor: kYellow,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Check'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          // Wraps on small phones or with large text.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
-                const Text(
-                  'Current balance',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kOnYellow),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    f == null ? 'GH₵ —' : formatCedis(f),
-                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: kOnYellow),
-                  ),
-                ),
-                const SizedBox(height: 4),
                 Text(updated, style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00))),
+                OutlinedButton.icon(
+                  key: const Key('home-commission'),
+                  onPressed: () => _comingSoon(context, 'Check commission'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: kOnYellow,
+                    side: const BorderSide(color: kOnYellow, width: 1.5),
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  icon: const Icon(Icons.monetization_on_outlined, size: 18),
+                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check commission')),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          FilledButton.icon(
-            key: const Key('home-balance'),
-            onPressed: onCheck,
-            style: FilledButton.styleFrom(
-              backgroundColor: kOnYellow,
-              foregroundColor: kYellow,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              shape: const StadiumBorder(),
-              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-            icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Check'),
           ),
         ],
       ),

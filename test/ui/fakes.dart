@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/app.dart';
 import 'package:pay_buddy/core/flow_repository.dart';
 import 'package:pay_buddy/core/models.dart';
+import 'package:pay_buddy/core/ready_made.dart';
 import 'package:pay_buddy/core/settings_store.dart';
 import 'package:pay_buddy/core/txn_repository.dart';
 import 'package:pay_buddy/core/ussd_engine.dart';
@@ -106,7 +107,12 @@ class _DiskBundle extends CachingAssetBundle {
 }
 
 /// Builds an [AppState] on a fresh in-memory database.
-Future<AppState> makeApp(FakePhone phone, {Map<String, Object> prefs = const {}, DateTime? now}) async {
+Future<AppState> makeApp(
+  FakePhone phone, {
+  Map<String, Object> prefs = const {},
+  DateTime? now,
+  List<ReadyMade> readyMade = kReadyMade,
+}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final settings = SettingsStore(await SharedPreferences.getInstance());
   final flows = FlowRepository(bundle: _DiskBundle());
@@ -122,6 +128,7 @@ Future<AppState> makeApp(FakePhone phone, {Map<String, Object> prefs = const {},
     repo: repo,
     flows: flows,
     phone: phone,
+    readyMade: readyMade,
     clock: now == null ? null : () => now,
   );
   await app.checkPhone();
