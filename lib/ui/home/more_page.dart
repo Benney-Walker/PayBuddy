@@ -17,6 +17,7 @@ class MorePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final c = context.c;
+    bool byAirtime(ReadyMade r) => r.type?.paidByAirtime ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: SafeArea(
@@ -27,12 +28,23 @@ class MorePage extends StatelessWidget {
             const Text('Ready-made transactions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(
-              'Built into PayBuddy. Tap Add and it shows on Home, next to Airtime. Nothing to type or set up.',
+              'Add one group or both. What you add shows on Home, next to Airtime.',
               style: TextStyle(fontSize: 14, height: 1.45, color: c.muted),
             ),
             const SizedBox(height: 16),
-            const SectionLabel('Data bundles'),
-            for (final r in app.readyMade) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
+            // Ben's pick, 30 Dec: two sections in one list.
+            const _GroupTitle(
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'Paid by MoMo',
+              about: 'You approve with your MoMo PIN',
+            ),
+            for (final r in app.readyMade.where((r) => !byAirtime(r))) ...[
+              const SizedBox(height: 8),
+              _ReadyMadeRow(r, app: app),
+            ],
+            const SizedBox(height: 22),
+            const _GroupTitle(icon: Icons.phone_android, title: 'Paid by airtime', about: "Uses this SIM's airtime"),
+            for (final r in app.readyMade.where(byAirtime)) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
             const SizedBox(height: 14),
             Text(
               'Each one gets its own button, so add only the bundles you sell. Remove one any time from here.',
@@ -41,6 +53,33 @@ class MorePage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle({required this.icon, required this.title, required this.about});
+  final IconData icon;
+  final String title;
+  final String about;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: c.accentText),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(about, style: TextStyle(fontSize: 13, color: c.muted)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -71,7 +110,11 @@ class _ReadyMadeRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconBadge(icon: kBundleIcon, bg: c.dataBg, fg: c.dataFg),
+          IconBadge(
+            icon: item.type?.isMidnight ?? false ? Icons.nightlight_outlined : kBundleIcon,
+            bg: c.dataBg,
+            fg: c.dataFg,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

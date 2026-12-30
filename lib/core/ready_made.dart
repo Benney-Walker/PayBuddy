@@ -19,18 +19,26 @@ class ReadyMade {
   bool get ready => type != null;
 }
 
-/// The data bundles Ben named (29 Dec). Each is its own item.
+/// The data bundles Ben named (29 Dec), each paid by MoMo or by airtime (30
+/// Dec). Each is its own item: agents add either way of paying, or both.
 const kReadyMade = [
-  ReadyMade(
-    id: 'data_bundle',
-    name: 'Data bundle',
-    about: 'Any amount (Flexi) for a customer, paid by Mobile Money',
-    type: TxnType.dataBundle,
-  ),
+  ReadyMade(id: 'data_bundle', name: 'Data bundle', about: 'Any amount, GH₵ 0.03 to 399', type: TxnType.dataBundle),
   ReadyMade(
     id: 'midnight_bundle',
     name: 'Midnight bundle',
-    about: 'Night data for a customer, up to GH₵ 3, paid by Mobile Money',
+    about: 'Night data, up to GH₵ 3',
     type: TxnType.midnightBundle,
+  ),
+  ReadyMade(
+    id: 'data_bundle_airtime',
+    name: 'Data bundle',
+    about: 'Any amount, GH₵ 0.03 to 399',
+    type: TxnType.dataBundleAirtime,
+  ),
+  ReadyMade(
+    id: 'midnight_bundle_airtime',
+    name: 'Midnight bundle',
+    about: 'Night data, up to GH₵ 3',
+    type: TxnType.midnightBundleAirtime,
   ),
 ];

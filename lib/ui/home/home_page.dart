@@ -82,29 +82,41 @@ class HomePage extends StatelessWidget {
 
     // One button of the Airtime & data grid. Two-word labels take two
     // lines, and shrink rather than break inside a word.
-    Widget cell(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg}) => OutlinedButton(
-      key: key,
-      onPressed: onTap,
-      style: outlined.copyWith(
-        backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
-        minimumSize: const WidgetStatePropertyAll(Size(0, 76)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: fg, size: 22),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label.replaceFirst(' ', '\n'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, height: 1.2),
-            ),
+    Widget cell(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg, Widget? tag}) =>
+        OutlinedButton(
+          key: key,
+          onPressed: onTap,
+          style: outlined.copyWith(
+            backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+            minimumSize: const WidgetStatePropertyAll(Size(0, 76)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-        ],
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: fg, size: 22),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label.replaceFirst(' ', '\n'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, height: 1.2),
+                ),
+              ),
+              if (tag != null) ...[const SizedBox(height: 3), FittedBox(fit: BoxFit.scaleDown, child: tag)],
+            ],
+          ),
+        );
+
+    // Ben's pick, 30 Dec: a coloured tag says how a bundle is paid.
+    Widget payTag(TxnType t) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: t.paidByAirtime ? c.airBg : kYellow, borderRadius: BorderRadius.circular(9)),
+      child: Text(
+        t.paidByAirtime ? 'Airtime' : 'MoMo',
+        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: t.paidByAirtime ? c.airFg : kOnYellow),
       ),
     );
 
@@ -117,10 +129,12 @@ class HomePage extends StatelessWidget {
       for (final r in app.shortcuts)
         cell(
           Key('shortcut-${r.id}'),
-          r.name,
+          // The tag takes the second line: "Data", "Midnight".
+          r.type!.isBundle ? r.name.replaceFirst(' bundle', '') : r.name,
           typeLook(context, r.type!).icon,
           typeLook(context, r.type!).fg,
           () => openForm(r.type!),
+          tag: r.type!.isBundle ? payTag(r.type!) : null,
         ),
     ];
     final more = cell(

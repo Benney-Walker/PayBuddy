@@ -86,15 +86,21 @@ void main() {
     expect(app.showLockReminder, isFalse);
   });
 
-  testWidgets('no Mashup (Ben, 29 Dec); both bundles can be added from More', (t) async {
+  testWidgets('More has both bundles twice: paid by MoMo, then paid by airtime (Ben, 30 Dec)', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
     expect(find.text('Mashup'), findsNothing);
     await tapOn(t, find.byKey(const Key('home-more')));
-    expect(find.text('Data bundle'), findsOneWidget);
-    expect(find.text('Midnight bundle'), findsOneWidget);
+    expect(find.text('Data bundle'), findsNWidgets(2));
+    expect(find.text('Midnight bundle'), findsNWidgets(2));
+    final airtime = t.getTopLeft(find.text('Paid by airtime')).dy;
+    double y(String id) => t.getTopLeft(find.byKey(Key('ready-$id'))).dy;
+    expect(t.getTopLeft(find.text('Paid by MoMo')).dy, lessThan(y('data_bundle')));
+    expect(y('midnight_bundle'), lessThan(airtime));
+    expect(y('data_bundle_airtime'), greaterThan(airtime));
+    expect(y('midnight_bundle_airtime'), greaterThan(airtime));
     expect(find.text('Coming soon'), findsNothing);
-    expect(find.text('Add'), findsNWidgets(2));
+    expect(find.text('Add'), findsNWidgets(4));
   });
 
   testWidgets('added ones join Airtime\'s row, four to a row; More fills what is left', (t) async {
@@ -155,13 +161,34 @@ void main() {
     expect(find.byKey(const Key('shortcut-midnight_bundle')), findsNothing);
   });
 
+  testWidgets('bundles on Home carry a MoMo or Airtime tag (Ben, 30 Dec)', (t) async {
+    final app = await t.runAsync(
+      () => makeApp(
+        readyPhone(),
+        prefs: {
+          ...readyPrefs,
+          'shortcuts': ['data_bundle', 'data_bundle_airtime'],
+        },
+      ),
+    );
+    await pumpApp(t, app!);
+    Finder inside(String id, String text) =>
+        find.descendant(of: find.byKey(Key('shortcut-$id')), matching: find.text(text));
+    expect(inside('data_bundle', 'Data'), findsOneWidget);
+    expect(inside('data_bundle', 'MoMo'), findsOneWidget);
+    expect(inside('data_bundle_airtime', 'Data'), findsOneWidget);
+    expect(inside('data_bundle_airtime', 'Airtime'), findsOneWidget);
+    await tapOn(t, find.byKey(const Key('shortcut-data_bundle_airtime')));
+    expect(find.text('Data bundle (airtime)'), findsOneWidget);
+  });
+
   testWidgets('home fits a small phone with large text', (t) async {
     final app = await t.runAsync(
       () => makeApp(
         readyPhone(),
         prefs: {
           ...readyPrefs,
-          'shortcuts': ['data_bundle', 'midnight_bundle'],
+          'shortcuts': ['data_bundle', 'midnight_bundle', 'data_bundle_airtime', 'midnight_bundle_airtime'],
         },
       ),
     );
