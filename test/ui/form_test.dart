@@ -143,37 +143,131 @@ void main() {
     expect(find.text('New transaction'), findsOneWidget);
   });
 
-  testWidgets('Continue stays above the open keyboard; all four type tiles fit', (t) async {
+  Finder tile(TxnType type) => find.byKey(Key('type-${type.id}'));
+
+  String text(WidgetTester t, String key) => t.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+  /// Cancels the run so no timer is left behind.
+  Future<void> cancelRun(WidgetTester t) async {
+    await t.runAsync(() async {
+      await t.tap(find.text('Cancel'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('Continue stays above the open keyboard; the money page has its three tiles, no Airtime', (t) async {
     await openForm(t);
     t.view.viewInsets = const FakeViewPadding(bottom: 900);
     await t.pumpAndSettle();
     expect(find.text('Continue').hitTestable(), findsOneWidget);
-    for (final label in ['Cash-in', 'Cash-out', 'Airtime', 'To agent']) {
-      expect(
-        find.descendant(
-          of: find.byKey(Key('type-${TxnType.values.firstWhere((x) => x.label == label).id}')),
-          matching: find.text(label),
-        ),
-        findsOneWidget,
-      );
+    for (final type in [TxnType.cashIn, TxnType.cashOut, TxnType.toAgent]) {
+      expect(find.descendant(of: tile(type), matching: find.text(type.label)), findsOneWidget);
     }
-    await tapOn(t, find.byKey(Key('type-${TxnType.toAgent.id}')));
+    expect(tile(TxnType.airtime), findsNothing);
+    await tapOn(t, tile(TxnType.toAgent));
     expect(find.text('Agent number'), findsOneWidget);
   });
 
-  testWidgets('only To agent has the optional reference: no special characters, 30 at most', (t) async {
+  testWidgets('Airtime & data has its own page: Airtime and what the agent added, no money types', (t) async {
+    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-airtime')));
+    expect(find.widgetWithText(AppBar, 'Airtime & data'), findsOneWidget);
+    expect(find.text('Airtime'), findsOneWidget); // a heading: nothing to choose between yet
+    expect(tile(TxnType.airtime), findsNothing);
+    await tapOn(t, find.byType(BackButton));
+
+    app.setShortcut(app.readyMade.firstWhere((r) => r.type == TxnType.midnightBundle), true);
+    await t.pumpAndSettle();
+    await tapOn(t, find.byKey(const Key('home-airtime')));
+    expect(tile(TxnType.airtime), findsOneWidget);
+    expect(tile(TxnType.midnightBundle), findsOneWidget);
+    expect(tile(TxnType.dataBundle), findsNothing); // not added
+    for (final type in [TxnType.cashIn, TxnType.cashOut, TxnType.toAgent]) {
+      expect(tile(type), findsNothing);
+    }
+    await tapOn(t, tile(TxnType.midnightBundle));
+    await t.enterText(find.byKey(const Key('amount')), '2.50');
+    await t.pump();
+    expect(text(t, 'amount'), '2.50'); // bundles take decimals
+
+    // Switching keeps the amount but says why it can't go, and it can be deleted.
+    await tapOn(t, tile(TxnType.airtime));
+    expect(find.text('Airtime is sent in whole cedis, like 5 or 10.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '2.5');
+    await t.pump();
+    expect(text(t, 'amount'), '2.5');
+    await t.enterText(find.byKey(const Key('amount')), '2');
+    await t.pump();
+    expect(find.text('Airtime is sent in whole cedis, like 5 or 10.'), findsNothing);
+  });
+
+  testWidgets('airtime takes no decimals: only digits go in', (t) async {
+    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-airtime')));
+    final field = t.widget<TextField>(find.byKey(const Key('amount')));
+    expect(field.keyboardType, const TextInputType.numberWithOptions());
+    await t.enterText(find.byKey(const Key('amount')), '5');
+    await t.enterText(find.byKey(const Key('amount')), '5.');
+    await t.pump();
+    expect(text(t, 'amount'), '5');
+    // Pasted: refused whole, never turned into 1050.
+    await t.enterText(find.byKey(const Key('amount')), '10.50');
+    await t.pump();
+    expect(text(t, 'amount'), '5');
+  });
+
+  testWidgets('only To agent has the reference: no special characters, 30 at most', (t) async {
     await openForm(t);
     expect(find.byKey(const Key('reference')), findsNothing);
-    await tapOn(t, find.byKey(Key('type-${TxnType.toAgent.id}')));
-    expect(find.text('Reference (optional)'), findsOneWidget);
-    expect(find.text('Leave it empty and PayBuddy sends 00.'), findsOneWidget);
+    await tapOn(t, tile(TxnType.toAgent));
+    expect(find.text('Reference'), findsOneWidget);
     await t.enterText(find.byKey(const Key('reference')), 'Kofi #shop! 12');
     await t.pump();
-    expect(t.widget<TextField>(find.byKey(const Key('reference'))).controller!.text, 'Kofi shop 12');
+    expect(text(t, 'reference'), 'Kofi shop 12');
     await t.enterText(find.byKey(const Key('reference')), 'A' * 40);
     await t.pump();
-    expect(t.widget<TextField>(find.byKey(const Key('reference'))).controller!.text.length, 30);
-    await tapOn(t, find.byKey(Key('type-${TxnType.cashIn.id}')));
+    expect(text(t, 'reference').length, 30);
+    await tapOn(t, tile(TxnType.cashIn));
     expect(find.byKey(const Key('reference')), findsNothing);
+  });
+
+  testWidgets('To agent without a reference: Continue asks for it and focuses the field', (t) async {
+    const ask = 'Type a reference to continue.';
+    await openForm(t);
+    await tapOn(t, tile(TxnType.toAgent));
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.enterText(find.byKey(const Key('amount')), '100');
+    await t.pump();
+    expect(find.text(ask), findsNothing);
+    expect(focused(t, 'reference'), isFalse);
+
+    await tapOn(t, find.text('Continue'));
+    expect(find.byType(RunPage), findsNothing);
+    expect(find.text(ask), findsOneWidget);
+    expect(focused(t, 'reference'), isTrue);
+
+    // Spaces are not a reference; the tick key asks too and stays in the field.
+    await t.enterText(find.byKey(const Key('reference')), '   ');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(find.byType(RunPage), findsNothing);
+    expect(find.text(ask), findsOneWidget);
+    expect(focused(t, 'reference'), isTrue);
+
+    // Asked again with the keyboard closed: it opens again.
+    t.testTextInput.hide();
+    await tapOn(t, find.text('Continue'));
+    expect(t.testTextInput.isVisible, isTrue);
+
+    await t.enterText(find.byKey(const Key('reference')), 'INV 204');
+    await t.pump();
+    expect(find.text(ask), findsNothing);
+    await tapOn(t, find.text('Continue'));
+    expect(find.byType(RunPage), findsOneWidget);
+    await cancelRun(t);
+    expect(text(t, 'reference'), 'INV 204');
   });
 }

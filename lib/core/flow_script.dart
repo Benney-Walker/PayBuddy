@@ -151,7 +151,7 @@ class FlowStep {
     return switch (reply) {
       '{number}' => 'Send the customer number',
       '{amount}' => 'Send the amount',
-      '{reference}' => 'Send the reference (00 if left empty)',
+      '{reference}' => 'Send the reference',
       _ => 'Send $reply',
     };
   }

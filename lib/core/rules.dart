@@ -86,10 +86,6 @@ String? cleanReference(String? typed) {
   return s.isEmpty ? null : s;
 }
 
-/// What to type at MTN's "Enter Reference": the agent's own, else 00 (what
-/// agents type when they don't track one).
-String referenceForUssd(String? typed) => cleanReference(typed) ?? '00';
-
 /// Parses an amount the network wrote, e.g. "GHS 4,050.00" -> 405000.
 int? parseNetworkAmount(String s) {
   final m = RegExp(r'(\d[\d,]*)(?:\.(\d{1,2}))?').firstMatch(s);

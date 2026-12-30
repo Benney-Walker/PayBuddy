@@ -39,7 +39,7 @@ agent SIM:
 |-----|---------|
 | `label` | Shown in the running overlay. |
 | `dial` | The code to dial. It may contain `{number}` and `{amount}`, like airtime's `*171*22*{amount}*{number}#`. |
-| `reply` | What to send on this screen: a fixed menu number (`"3"`), `{number}` (the customer number, `0241234567`), `{amount}` (`200` or `200.50`) or `{reference}` (the agent's reference from the To agent form, or `00` when left empty). |
+| `reply` | What to send on this screen: a fixed menu number (`"3"`), `{number}` (the customer number, `0241234567`), `{amount}` (`200` or `200.50`) or `{reference}` (the agent's reference from the To agent form, which requires one). |
 | `expect` | A safety check, not a search: text that must be on the screen before the reply is sent (case and spacing are ignored). If it isn't, the app presses Cancel and stops, so a number is never typed into the wrong menu. An empty list means no check. |
 | `pause` | Stop sending. The app shows the customer name and the agent types the PIN. This must be the **last** step, there must be exactly one, and it needs `expect`. |
 | `name` | A regular expression with a `(?<name>...)` group that finds the customer name on the pause screen. |

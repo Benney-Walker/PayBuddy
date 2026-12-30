@@ -9,7 +9,10 @@ import '../../theme/app_theme.dart';
 import '../run/run_page.dart';
 import '../widgets.dart';
 
-/// Page 3: cash-in / cash-out form with the confirm sheet.
+/// Page 3: the transaction form. Ben, 30 Dec: it is two separate pages, like
+/// the two groups on Home. Money has Cash-in, Cash-out and To agent at the
+/// top; Airtime & data has Airtime and whatever the agent added from More.
+/// [initialType] decides which one opens.
 class TxnFormPage extends StatefulWidget {
   const TxnFormPage({super.key, required this.initialType, this.number, this.amount, this.reference});
   final TxnType initialType;
@@ -28,8 +31,11 @@ class _TxnFormPageState extends State<TxnFormPage> {
   late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
   late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
 
-  /// Only on To agent: the agent's own reference. Empty sends 00.
+  /// Only on To agent: the agent's own reference, required (Ben, 30 Dec).
   late final _reference = TextEditingController(text: widget.reference ?? '');
+
+  /// Continue was tapped without a reference: the field says it is needed.
+  bool _referenceAsked = false;
 
   /// Numbers used before that match what was typed.
   List<KnownNumber> _known = const [];
@@ -55,6 +61,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
       }
     });
     _amount.addListener(() => setState(() {}));
+    _reference.addListener(() => setState(() {}));
   }
 
   int _digitCount() => normalizeNumber(_number.text).length;
@@ -99,10 +106,34 @@ class _TxnFormPageState extends State<TxnFormPage> {
     }
   }
 
+  /// The types on this page, in the order of their tiles.
+  List<TxnType> _pageTypes(AppState app) {
+    if (widget.initialType.isMoney || widget.initialType.isCheck) {
+      return const [TxnType.cashIn, TxnType.cashOut, TxnType.toAgent];
+    }
+    // A Repeat may open a bundle the agent has since taken off Home.
+    return {TxnType.airtime, for (final r in app.shortcuts) r.type!, widget.initialType}.toList();
+  }
+
+  /// Puts the agent in the Reference field, with the keyboard open.
+  void _askReference() {
+    setState(() => _referenceAsked = true);
+    // Always asked for: after the keyboard's tick key the field still counts
+    // as focused, but is about to lose it.
+    final had = _referenceFocus.hasFocus;
+    _referenceFocus.requestFocus();
+    // Focused already, but the keyboard may have been closed.
+    if (had) SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+  }
+
   /// Continue starts the run straight away (agents asked for no second
   /// "Start" tap). The agent still checks the name before the PIN.
   /// An amount at or above the agent's limit asks first (see [kLimitBlocks]).
   Future<void> _confirm(String number, int amount) async {
+    if (_type == TxnType.toAgent && cleanReference(_reference.text) == null) {
+      _askReference();
+      return;
+    }
     final limit = context.read<AppState>().limitFor(_type);
     if (reachesLimit(amount, limit) && !await _limitAlert(amount, limit!)) return;
     if (!mounted) return;
@@ -157,7 +188,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type.isBundle;
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
-    final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
+    final airtime = _type == TxnType.airtime;
+    final notWhole = airtime && amount != null && amount % 100 != 0;
     // MTN's Flexi bundles: GH₵ 0.03 to 399; midnight bundles up to GH₵ 3
     // (Ben's photos, 29 Dec).
     final bundle = _type.isBundle;
@@ -232,12 +264,19 @@ class _TxnFormPageState extends State<TxnFormPage> {
       amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
+    final types = _pageTypes(app);
+    final moneyPage = types.contains(TxnType.cashIn);
+    final needsReference = toAgent && _referenceAsked && cleanReference(_reference.text) == null;
+
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
     final amtBorder = overFloat || notWhole || outOfRange ? c.err : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New transaction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        title: Text(
+          moneyPage ? 'New transaction' : 'Airtime & data',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
       ),
       // The Column sits above the keyboard (the Scaffold shrinks the body
       // when it opens), so Continue stays visible and tappable while typing.
@@ -251,8 +290,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // A ready-made transaction has its own form, without the four tabs.
-                    if (bundle)
+                    // Nothing to choose between until the agent adds a bundle.
+                    if (types.length == 1)
                       Row(
                         children: [
                           Icon(typeLook(context, _type).icon, color: typeLook(context, _type).fg),
@@ -261,7 +300,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         ],
                       )
                     else
-                      _TypeTabs(selected: _type, onPick: (t) => setState(() => _type = t)),
+                      _TypeTabs(types: types, selected: _type, onPick: (t) => setState(() => _type = t)),
                     const SizedBox(height: 22),
                     Text(
                       _type == TxnType.toAgent ? 'Agent number' : 'Customer number',
@@ -295,7 +334,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       key: const Key('amount'),
                       controller: _amount,
                       focusNode: _amountFocus,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: TextInputType.numberWithOptions(decimal: !airtime),
                       // The keyboard's tick key works as Continue (on To agent
                       // it moves on to Reference first).
                       textInputAction: toAgent ? TextInputAction.next : TextInputAction.done,
@@ -306,7 +345,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
                           _confirm(number, amount);
                         }
                       },
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                      inputFormatters: [
+                        if (airtime) const _WholeCedis() else FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
                       decoration: _fieldDecoration(c, amtBorder).copyWith(
                         prefixIcon: Padding(
@@ -317,7 +358,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                           ),
                         ),
                         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                        hintText: '0.00',
+                        hintText: airtime ? '0' : '0.00',
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -342,7 +383,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                     if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
                     if (toAgent) ...[
                       const SizedBox(height: 22),
-                      const Text('Reference (optional)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const Text('Reference', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 6),
                       TextField(
                         key: const Key('reference'),
@@ -359,10 +400,15 @@ class _TxnFormPageState extends State<TxnFormPage> {
                           LengthLimitingTextInputFormatter(kMaxReference),
                         ],
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500),
-                        decoration: _fieldDecoration(c, null).copyWith(hintText: 'e.g. INV 204'),
+                        decoration: _fieldDecoration(
+                          c,
+                          needsReference ? c.err : null,
+                        ).copyWith(hintText: 'e.g. INV 204'),
                       ),
-                      const SizedBox(height: 6),
-                      Text('Leave it empty and PayBuddy sends 00.', style: TextStyle(fontSize: 13, color: c.muted)),
+                      if (needsReference) ...[
+                        const SizedBox(height: 6),
+                        Text('Type a reference to continue.', style: TextStyle(fontSize: 13, color: c.err)),
+                      ],
                     ],
                   ],
                 ),
@@ -411,22 +457,42 @@ class _MaxDigits extends TextInputFormatter {
   }
 }
 
-/// Option B: one row of four tiles, icon above the label, so every label fits.
+/// Airtime is sent in whole cedis: only digits go in. An edit that adds
+/// anything else is refused whole, so a pasted "5.50" never becomes 550.
+/// Deleting always works, for an amount typed before switching to Airtime.
+class _WholeCedis extends TextInputFormatter {
+  const _WholeCedis();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final deleting = newValue.text.length < oldValue.text.length && oldValue.text.contains(RegExp(r'[^0-9]'));
+    return deleting || !newValue.text.contains(RegExp(r'[^0-9]')) ? newValue : oldValue;
+  }
+}
+
+/// The page's types as tiles, icon above the label, at most three to a row.
 class _TypeTabs extends StatelessWidget {
-  const _TypeTabs({required this.selected, required this.onPick});
+  const _TypeTabs({required this.types, required this.selected, required this.onPick});
+  final List<TxnType> types;
   final TxnType selected;
   final ValueChanged<TxnType> onPick;
-
-  static const _types = [TxnType.cashIn, TxnType.cashOut, TxnType.airtime, TxnType.toAgent];
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Row(
+    final perRow = types.length < 3 ? types.length : 3;
+    return Column(
       children: [
-        for (final t in _types) ...[
-          if (t != _types.first) const SizedBox(width: 6),
-          Expanded(child: _tile(context, c, t)),
+        for (var i = 0; i < types.length; i += perRow) ...[
+          if (i > 0) const SizedBox(height: 6),
+          Row(
+            children: [
+              for (var n = i; n < i + perRow; n++) ...[
+                if (n > i) const SizedBox(width: 6),
+                Expanded(child: n < types.length ? _tile(context, c, types[n]) : const SizedBox()),
+              ],
+            ],
+          ),
         ],
       ],
     );

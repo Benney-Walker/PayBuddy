@@ -103,7 +103,7 @@ class TxnRecord {
   final String? note;
 
   /// The agent's own reference for an agent-to-agent payment, as typed on
-  /// the form. Null when they left it empty (the network then got 00).
+  /// the form. Null on older payments sent without one (the network got 00).
   final String? reference;
 
   TxnRecord copyWith({TxnStatus? status, String? note, int? id, int? balanceAfter}) => TxnRecord(
