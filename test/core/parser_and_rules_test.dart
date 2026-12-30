@@ -38,24 +38,45 @@ void main() {
       expect(r.txnId, '96359700231');
     });
 
-    test('reads a successful cash-in', () {
+    test('only MTN\'s own success words make a transaction done (Ben, 30 Dec)', () {
+      const ok = ['Receive Cash In made from'];
+      // General success words, or an ID with a balance, are not enough.
       final r = p.parse(
         'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
         'Your new balance: GHS 4,050.00.',
         type: TxnType.cashIn,
+        success: ok,
       );
-      expect(r.status, TxnStatus.done);
-      expect(r.txnId, '7412369852');
-      expect(r.amount, 20000);
-      expect(r.balance, 405000);
+      expect(r.status, TxnStatus.needsCheck);
+      expect(r.balance, 405000); // MTN's balance is still read
+      // A success message whose reference or name holds a failure word is still done.
+      final ref = p.parse(
+        'Payment made for GHS 100.00 to 233247371267. Current Balance: GHS 4,376.03,Available Balance: '
+        'GHS 4,376.03 Reference: failed error. Transaction ID: 96376401624',
+        type: TxnType.toAgent,
+        success: const ['Payment made for'],
+      );
+      expect(ref.status, TxnStatus.done);
+      expect(ref.balance, 437603);
+      expect(
+        p.parse('Your request has been received and completed', type: TxnType.airtime).status,
+        TxnStatus.needsCheck,
+      );
     });
 
-    test('a failure word wins', () {
-      final r = p.parse('Transaction failed. Invalid PIN. You have 2 attempts left.', type: TxnType.cashIn);
-      expect(r.status, TxnStatus.failed);
-      expect(r.reason, 'wrong PIN');
-      expect(p.parse('Payment not successful', type: TxnType.cashOut).status, TxnStatus.failed);
-      expect(p.parse('Insufficient balance', type: TxnType.cashIn).reason, 'not enough balance');
+    test('after the PIN a failure message is a check, not a failure; checks still fail', () {
+      for (final type in [TxnType.cashIn, TxnType.toAgent, TxnType.airtime, TxnType.cashOut]) {
+        expect(
+          p
+              .parse('Transaction failed. Invalid PIN. You have 2 attempts left.', type: type, success: const ['x y z'])
+              .status,
+          TxnStatus.needsCheck,
+        );
+      }
+      expect(p.parse('Insufficient balance', type: TxnType.cashIn).status, TxnStatus.needsCheck);
+      final wrong = p.parse('Wrong PIN', type: TxnType.balance);
+      expect(wrong.status, TxnStatus.failed);
+      expect(wrong.reason, 'wrong PIN');
     });
 
     test('unclear messages need a check', () {

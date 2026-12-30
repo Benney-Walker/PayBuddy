@@ -59,8 +59,8 @@ void main() {
 
     await t.runAsync(() async {
       d.show(
-        'Cash In of GHS 200.00 to AMA MENSAH successful. Transaction ID: 7412369852. '
-        'Your new balance: GHS 4,050.00.',
+        'Receive Cash In made from BENNYFAUST ENTERPRISE for GHS 200.00 to 233241234567. '
+        'Current Balance: GHS 4,050.00. Transaction ID: 7412369852.',
       );
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -99,13 +99,18 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('failed result shows the network reason', (t) async {
-    final (phone, _) = await startCashIn(t);
+  testWidgets('after the PIN, even a failure message is Needs check: the agent decides (Ben, 30 Dec)', (t) async {
+    final (phone, app) = await startCashIn(t);
+    final before = app.float;
     await finishWith(t, phone.lastDriver!, 'Transaction failed. Invalid PIN. You have 2 attempts left.');
-    expect(find.text('Cash-in failed'), findsOneWidget);
-    expect(find.text('The network said: wrong PIN. No money moved.'), findsOneWidget);
-    await tapOn(t, find.text('Try again'));
-    expect(find.text('New transaction'), findsOneWidget);
+    expect(find.text('Result not confirmed'), findsOneWidget);
+    expect(find.textContaining('No money moved'), findsNothing);
+    expect(find.text('Transaction failed. Invalid PIN. You have 2 attempts left.'), findsOneWidget); // raw message
+    expect(app.float, before);
+    await tapOn(t, find.text('It failed'));
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.single;
+    expect(saved.status, TxnStatus.failed);
+    expect(app.float, before);
   });
 
   testWidgets('unreadable result needs a check until the agent settles it', (t) async {

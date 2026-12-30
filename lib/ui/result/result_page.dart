@@ -185,7 +185,8 @@ class _ResultPageState extends State<ResultPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              RawMessage(r.rawMessage),
+              // Needs check: MTN's own words help the agent decide, so show them open.
+              RawMessage(r.rawMessage, initiallyExpanded: r.status == TxnStatus.needsCheck),
               const SizedBox(height: 32),
               Row(
                 children: [
