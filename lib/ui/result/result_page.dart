@@ -86,7 +86,7 @@ class _ResultPageState extends State<ResultPage> {
         icon = waiting ? Icons.hourglass_top : Icons.priority_high;
         iconBg = c.warnBg;
         iconFg = c.warn;
-        note = waiting || r.note == kBundleUnclearNote || r.note == kLostAfterPinNote
+        note = waiting || r.note == kBundleUnclearNote || r.note == kAirtimeBundleNote || r.note == kLostAfterPinNote
             ? r.note
             : balance
             ? 'The app could not read the ${commission ? 'commission' : 'balance'} from the network message.'

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
+import 'package:pay_buddy/core/ready_made.dart';
 import 'package:pay_buddy/core/txn_repository.dart';
 import 'package:pay_buddy/state/app_state.dart';
 import 'package:pay_buddy/state/txn_run.dart';
@@ -465,6 +466,59 @@ void main() {
     expect(saved.status, TxnStatus.failed);
     expect(app.float, floatBefore);
     expect(app.openBundles, isEmpty); // nothing to ask about
+  });
+
+  testWidgets('bundle paid by airtime: more than the float is fine, and the float never moves', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(
+      () => makeApp(
+        phone,
+        prefs: {
+          ...readyPrefs,
+          'shortcuts': ['data_bundle_airtime'],
+        },
+        readyMade: const [
+          ReadyMade(id: 'data_bundle_airtime', name: 'Data', about: '', type: TxnType.dataBundleAirtime),
+        ],
+      ),
+    ))!;
+    app.settings.setFloat(100, DateTime(2026, 12, 30));
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('shortcut-data_bundle_airtime')));
+    await t.enterText(find.byKey(const Key('number')), '0248704080');
+    await t.enterText(find.byKey(const Key('amount')), '2');
+    await t.pump();
+    expect(find.text("Paid with this SIM's airtime. Your MoMo balance stays the same."), findsOneWidget);
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    await show(t, d, 'Bundle Portal\n1. Data Bundle');
+    await show(t, d, '1. Buy For Self\n2. Buy For Others');
+    await show(t, d, 'Enter Phone Number');
+    await show(t, d, 'Repeat  Phone Number');
+    await show(t, d, 'Select Data Bundle\n1. Buy any amount');
+    await show(t, d, 'Enter amount to buy preferred bundle');
+    await show(t, d, 'GHC2.0 Data Bundle\nChoose a payment mode:\n1. Airtime\n2. Mobile Money');
+    expect(d.replies.last, '1');
+    await t.runAsync(() async {
+      // An airtime balance in the message must not become the float.
+      d.show('Successful. Current Balance: GHS 7.50', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text(kAirtimeBundleNote), findsOneWidget);
+    expect(app.float, 100);
+    expect(app.openBundles.single.type, TxnType.dataBundleAirtime);
+    await t.ensureVisible(find.text('It went through'));
+    await t.pumpAndSettle();
+    await t.runAsync(() async {
+      await t.tap(find.text('It went through'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(app.float, 100);
+    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.single;
+    expect(saved.status, TxnStatus.done);
+    expect(saved.balanceAfter, isNull);
   });
 
   testWidgets('Home keeps asking about a data bundle until the agent answers; a yes takes it off the float', (t) async {

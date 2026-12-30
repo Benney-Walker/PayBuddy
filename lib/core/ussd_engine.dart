@@ -226,7 +226,11 @@ class UssdEngine {
       // A short-cut dial code (e.g. *171*3*1#) lets the network skip the
       // first menus, so the first screen may be a later step. Only the
       // first screen may skip ahead, and only to a step it matches.
-      final later = script.steps.indexWhere((s) => screenMatches(screen.text, s.expect), _next + 1);
+      // A step that takes any screen is never skipped to.
+      final later = script.steps.indexWhere(
+        (s) => s.expect.isNotEmpty && screenMatches(screen.text, s.expect),
+        _next + 1,
+      );
       if (later > 0) _next = later;
     }
     final step = script.steps[_next];
@@ -261,7 +265,7 @@ class UssdEngine {
     }
 
     if (step.ends) {
-      // MTN took the request and will send its own PIN prompt. Close this
+      // MTN took the request, and may send its own PIN prompt. Close this
       // message and let go of the phone before that prompt comes.
       await driver.dismiss();
       _finish(screen.text);

@@ -386,6 +386,52 @@ void main() {
     });
   });
 
+  group('bundles paid by airtime (Ben, 30 Dec)', () {
+    const portal = UssdScreen(text: 'Bundle Portal\n1.  Data Bundle\n2.  Midnight Bundles', hasInput: true);
+    const number = UssdScreen(text: 'Enter Phone Number', hasInput: true);
+    const repeat = UssdScreen(text: 'Repeat  Phone Number', hasInput: true);
+    const forWho = UssdScreen(text: '12am and 5am\n1.  Buy For Self\n2.  Buy For Others', hasInput: true);
+    const pick = UssdScreen(text: '1.  Buy any amount(Flexi)\n2.  GHC3 (8.48 GB)', hasInput: true);
+    const amount = UssdScreen(text: 'Enter amount to buy your preferred bundle', hasInput: true);
+    UssdScreen pay(String what) => UssdScreen(
+      text: "You're about to purchase $what.\nChoose a payment mode:\n1.  Airtime\n2.  Mobile Money",
+      hasInput: true,
+    );
+    const answer = UssdScreen(text: 'Any answer from MTN');
+    final v = {'number': '0248704080', 'amount': '2'};
+    Future<EngineState> go(String id, FakeDriver d) => UssdEngine(script: load(id), driver: d, values: v).run();
+
+    test('picks 1 Airtime at the payment step; any answer ends the flow', () async {
+      const forOthers = UssdScreen(text: '1.  Buy For Self\n2.  Buy For Others', hasInput: true);
+      const flexi = UssdScreen(text: 'Select Data Bundle\n1.  Buy any amount', hasInput: true);
+      final data = FakeDriver(portal, [forOthers, number, repeat, flexi, amount, pay('GHC2.0 Data Bundle'), answer]);
+      expect((await go('data_bundle_airtime', data) as EngineFinished).message, answer.text);
+      expect(data.replies, ['1', '2', '0248704080', '0248704080', '1', '2', '1']);
+
+      final night = FakeDriver(portal, [forWho, number, repeat, pick, amount, pay('GHC2.0 Midnight Bundle'), answer]);
+      expect(await go('midnight_bundle_airtime', night), isA<EngineFinished>());
+      expect(night.replies, ['2', '2', '0248704080', '0248704080', '1', '2', '1']);
+
+      final fixed = FakeDriver(portal, [forWho, number, repeat, pick, pay('GHC 3 Midnight Bundle'), answer]);
+      expect(await go('midnight_bundle_airtime_fixed', fixed), isA<EngineFinished>());
+      expect(fixed.replies, ['2', '2', '0248704080', '0248704080', '2', '1']);
+    });
+
+    test('nothing is typed on an unknown menu after Airtime; it is kept for checking', () async {
+      const menu = UssdScreen(text: 'Some new menu\n1. Yes\n2. No', hasInput: true);
+      final d = FakeDriver(portal, [forWho, number, repeat, pick, pay('GHC 3 Midnight Bundle'), menu]);
+      expect((await go('midnight_bundle_airtime_fixed', d) as EngineFinished).message, menu.text);
+      expect(d.replies.length, 6);
+      expect(d.dismissed, greaterThan(0));
+    });
+
+    test('a first screen that is not the menu never counts as the last step', () async {
+      final lost = await go('data_bundle_airtime', FakeDriver(const UssdScreen(text: 'Connection problem')));
+      expect((lost as EngineStopped).networkProblem, isTrue);
+      expect(await go('data_bundle_airtime', FakeDriver(const UssdScreen(text: 'Odd'))), isA<EngineStopped>());
+    });
+  });
+
   group('network problems (Ben, 29 Dec)', () {
     const lost = UssdScreen(text: 'Connection problem or invalid MMI code.');
 

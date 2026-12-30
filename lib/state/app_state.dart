@@ -239,14 +239,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final rows = await repo.list(TxnQuery(from: start, to: start.add(const Duration(days: 1))));
     today = DayStats.of(rows);
     openBundles = await repo.list(
-      const TxnQuery(types: {TxnType.dataBundle, TxnType.midnightBundle}, statuses: {TxnStatus.needsCheck}, limit: 10),
+      TxnQuery(types: {...TxnType.values.where((t) => t.isBundle)}, statuses: const {TxnStatus.needsCheck}, limit: 10),
     );
     historyVersion++;
     notifyListeners();
   }
 
-  /// Data bundles still waiting for the agent to say whether MTN's Mobile
-  /// Money prompt went through (Ben, 29 Dec: keep asking until they answer).
+  /// Data bundles still waiting for the agent to say whether they
+  /// went through (Ben, 29 Dec: keep asking until they answer).
   List<TxnRecord> openBundles = const [];
 
   /// "Not yet" on the question: ask again after this, or when the app comes
@@ -307,6 +307,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       // A data bundle is paid by Mobile Money: once the agent says it went
       // through, it comes off the float (Ben, 29 Dec).
       TxnType.dataBundle || TxnType.midnightBundle => f - amount,
+      // Paid with the SIM's airtime, not from the float (Ben, 30 Dec).
+      TxnType.dataBundleAirtime || TxnType.midnightBundleAirtime => null,
       TxnType.balance || TxnType.commission => null,
     };
   }

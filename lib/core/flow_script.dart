@@ -110,8 +110,8 @@ class FlowStep {
     if ([reply != null, pause, ends].where((b) => b).length != 1) {
       throw FormatException('Step "$label" needs exactly one of reply, pause or ends');
     }
-    if ((pause || ends) && expect.isEmpty) {
-      throw FormatException('The last step "$label" needs the text of its screen');
+    if (pause && expect.isEmpty) {
+      throw FormatException('The PIN step "$label" needs the text of its screen');
     }
     if (namePattern != null) RegExp(namePattern!); // throws if invalid
   }
@@ -134,7 +134,8 @@ class FlowStep {
   /// The network's message on this screen ends the flow, and the app lets
   /// go of the phone. Used where MTN asks for the PIN later in its own
   /// Mobile Money prompt (data bundles, Ben 29 Dec): the app never touches
-  /// that prompt.
+  /// that prompt. With no [expect], any message ends the flow and the agent
+  /// checks it (bundles paid by airtime).
   final bool ends;
 
   /// Regular expression with a group named `name` that finds the customer's
@@ -147,6 +148,7 @@ class FlowStep {
   /// Words shown in Settings for the "action" column.
   String get actionText {
     if (pause) return 'Stop. Agent checks name and types PIN';
+    if (ends && expect.isEmpty) return "Done. Agent checks MTN's answer";
     if (ends) return 'Done. Agent approves the Mobile Money prompt with their PIN';
     return switch (reply) {
       '{number}' => 'Send the customer number',

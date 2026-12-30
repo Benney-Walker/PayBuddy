@@ -8,6 +8,7 @@ import 'rules.dart';
 /// exactly GH₵ 3 picks MTN's fixed bundle, which has no amount screen.
 const kExtraFlows = {
   TxnType.midnightBundle: ['midnight_bundle_fixed'],
+  TxnType.midnightBundleAirtime: ['midnight_bundle_airtime_fixed'],
 };
 
 /// The fixed flow scripts, built into the app. Agents can't edit or import
@@ -30,7 +31,7 @@ class FlowRepository {
 
   /// The script that runs [t] for [amount].
   FlowScript forRun(TxnType t, {int? amount}) =>
-      t == TxnType.midnightBundle && amount == kMidnightFixed ? _builtIn['midnight_bundle_fixed']! : forType(t);
+      t.isMidnight && amount == kMidnightFixed ? _builtIn[kExtraFlows[t]!.first]! : forType(t);
 
   /// Every script of [t]: the main one first.
   List<FlowScript> allFor(TxnType t) => [

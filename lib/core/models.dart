@@ -19,7 +19,13 @@ enum TxnType {
   /// number x2 > then GH₵ 3 exactly picks 2 (the fixed GHC3 bundle), less
   /// picks 1 (Flexi, GHC 0 - 2.99) and the amount > 2 Mobile Money. Two
   /// scripts: midnight_bundle (Flexi) and midnight_bundle_fixed.
-  midnightBundle('midnight_bundle', 'Midnight bundle');
+  midnightBundle('midnight_bundle', 'Midnight bundle'),
+
+  /// The same two bundles, but 1 Airtime at MTN's payment step (Ben, 30 Dec):
+  /// the SIM's airtime pays, not the Mobile Money wallet, so the float
+  /// is never touched.
+  dataBundleAirtime('data_bundle_airtime', 'Data bundle (airtime)'),
+  midnightBundleAirtime('midnight_bundle_airtime', 'Midnight bundle (airtime)');
 
   const TxnType(this.id, this.label);
 
@@ -30,10 +36,14 @@ enum TxnType {
   /// out of totals.
   bool get isCheck => this == balance || this == commission;
 
-  /// A data bundle bought for a customer with Mobile Money: MTN sends its
-  /// own PIN prompt afterwards, so the agent is asked later whether it went
-  /// through.
-  bool get isBundle => this == dataBundle || this == midnightBundle;
+  /// A data bundle bought for a customer. MTN's last message doesn't confirm
+  /// it, so the agent is asked whether it went through.
+  bool get isBundle => this == dataBundle || isMidnight || this == dataBundleAirtime;
+
+  bool get isMidnight => this == midnightBundle || this == midnightBundleAirtime;
+
+  /// Paid with the SIM's airtime instead of Mobile Money.
+  bool get paidByAirtime => this == dataBundleAirtime || this == midnightBundleAirtime;
 
   /// Also the id of the flow script that runs it.
   final String id;

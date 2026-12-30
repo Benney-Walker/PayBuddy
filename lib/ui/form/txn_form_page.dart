@@ -152,9 +152,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
-    // Cash-in, airtime, agent-to-agent and data bundles are paid from the float.
+    // Cash-in, airtime, agent-to-agent and bundles paid by MoMo come off the float.
     final toAgent = _type == TxnType.toAgent;
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type.isBundle;
+    final fromFloat =
+        _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || (_type.isBundle && !_type.paidByAirtime);
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
@@ -189,7 +190,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
       amountNote = Text('Airtime is sent in whole cedis, like 5 or 10.', style: TextStyle(fontSize: 13, color: c.err));
     } else if (outOfRange) {
       amountNote = Text(
-        _type == TxnType.midnightBundle ? 'Midnight bundles are up to GH₵ 3.' : 'Data bundles are GH₵ 0.03 to GH₵ 399.',
+        _type.isMidnight ? 'Midnight bundles are up to GH₵ 3.' : 'Data bundles are GH₵ 0.03 to GH₵ 399.',
         style: TextStyle(fontSize: 13, color: c.err),
       );
     } else if (overFloat) {
@@ -222,9 +223,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
       );
     } else if (bundle) {
       amountNote = Text(
-        _type == TxnType.midnightBundle && amount == kMidnightFixed
-            ? "MTN's GH₵ 3 midnight bundle. MTN sends a Mobile Money prompt for your PIN after this."
-            : 'MTN sends a Mobile Money prompt for your PIN after this.',
+        '${_type.isMidnight && amount == kMidnightFixed ? "MTN's GH₵ 3 midnight bundle. " : ''}'
+        '${_type.paidByAirtime ? "Paid with this SIM's airtime. Your MoMo balance stays the same." : 'MTN sends a Mobile Money prompt for your PIN after this.'}',
         style: TextStyle(fontSize: 13, color: c.muted),
       );
     } else if (amount != null && float != null) {
@@ -257,7 +257,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         children: [
                           Icon(typeLook(context, _type).icon, color: typeLook(context, _type).fg),
                           const SizedBox(width: 8),
-                          Text(_type.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                          Expanded(
+                            child: Text(_type.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                          ),
                         ],
                       )
                     else

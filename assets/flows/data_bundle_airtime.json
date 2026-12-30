@@ -1,0 +1,17 @@
+{
+  "id": "data_bundle_airtime",
+  "name": "Data bundle (airtime)",
+  "version": 1,
+  "updated": "2026-12-30",
+  "dial": "*138#",
+  "steps": [
+    { "label": "Choosing Data Bundle", "expect": ["Bundle Portal", "1. Data Bundle"], "reply": "1" },
+    { "label": "Choosing Buy For Others", "expect": ["Buy For Others"], "reply": "2" },
+    { "label": "Entering customer number", "expect": ["Enter Phone Number"], "reply": "{number}" },
+    { "label": "Repeating customer number", "expect": ["Repeat", "Phone Number"], "reply": "{number}" },
+    { "label": "Choosing any amount (Flexi)", "expect": ["Select Data Bundle", "Buy any amount"], "reply": "1" },
+    { "label": "Entering amount", "expect": ["Enter amount to buy"], "reply": "{amount}" },
+    { "label": "Paying by airtime", "expect": ["Choose a payment mode", "1. Airtime"], "reply": "1" },
+    { "label": "Waiting for MTN's answer", "ends": true }
+  ]
+}

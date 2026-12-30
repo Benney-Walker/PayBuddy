@@ -145,6 +145,9 @@ void main() {
         'data_bundle',
         'midnight_bundle',
         'midnight_bundle_fixed',
+        'data_bundle_airtime',
+        'midnight_bundle_airtime',
+        'midnight_bundle_airtime_fixed',
       ]) {
         final s = FlowScript.parse(File('assets/flows/$id.json').readAsStringSync());
         expect(s.id, id);

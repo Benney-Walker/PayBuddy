@@ -66,7 +66,7 @@ Future<void> askBundle(BuildContext context, TxnRecord r) async {
       title: Text('Did the ${r.type.label.toLowerCase()} go through?'),
       content: Text(
         '${r.amount == null ? r.type.label : formatCedis(r.amount!)} for ${formatNumber(r.number)} at '
-        '${timeOf(r.createdAt)}. Check for the Mobile Money SMS before you answer.',
+        '${timeOf(r.createdAt)}. Check for the ${r.type.paidByAirtime ? 'MTN' : 'Mobile Money'} SMS before you answer.',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Not yet')),
