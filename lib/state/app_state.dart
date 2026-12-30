@@ -349,6 +349,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return until == null || now().isAfter(until);
   }
 
+  /// The Home card asking to set limits (Ben chose option A, 30 Dec): while
+  /// a limit is missing, back a day after each "Later".
+  bool get showLimitsReminder {
+    if (!limitsMissing || !showHome) return false;
+    final until = settings.limitsReminderSnoozedUntil;
+    return until == null || now().isAfter(until);
+  }
+
+  void snoozeLimitsReminder() {
+    settings.limitsReminderSnoozedUntil = now().add(const Duration(days: 1));
+    notifyListeners();
+  }
+
   void snoozeLockReminder() {
     settings.lockReminderSnoozedUntil = now().add(const Duration(days: 1));
     notifyListeners();

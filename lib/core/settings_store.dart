@@ -61,6 +61,15 @@ class SettingsStore {
   set lockReminderSnoozedUntil(DateTime? v) =>
       v == null ? _p.remove('lock_reminder_until') : _p.setInt('lock_reminder_until', v.millisecondsSinceEpoch);
 
+  /// The "set your limits" card on Home is hidden until then ("Later").
+  DateTime? get limitsReminderSnoozedUntil {
+    final ms = _p.getInt('limits_reminder_until');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  set limitsReminderSnoozedUntil(DateTime? v) =>
+      v == null ? _p.remove('limits_reminder_until') : _p.setInt('limits_reminder_until', v.millisecondsSinceEpoch);
+
   /// Ids of the ready-made transactions on Home, in the order added.
   List<String> get shortcuts => _p.getStringList('shortcuts') ?? const [];
   set shortcuts(List<String> v) => _p.setStringList('shortcuts', v);
