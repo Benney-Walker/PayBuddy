@@ -69,7 +69,7 @@ void main() {
     expect(TxnType.cashOut.label, 'Cash-out');
   });
 
-  testWidgets('from 5 digits, numbers used before show up and a tap fills the number', (t) async {
+  testWidgets('from 3 digits, numbers used before show up and a tap fills the number', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await t.runAsync(
       () => app!.repo.insert(
@@ -93,9 +93,9 @@ void main() {
       await t.pump();
     }
 
-    await type('0241');
+    await type('02');
     expect(find.byKey(const Key('known-numbers')), findsNothing);
-    await type('02412');
+    await type('024');
     expect(find.byKey(const Key('known-numbers')), findsOneWidget);
     expect(find.text('AMA MENSAH'), findsOneWidget);
 
@@ -112,6 +112,57 @@ void main() {
       .widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)))
       .focusNode
       .hasFocus;
+
+  testWidgets('many matches: a short list that scrolls to every one and leaves with the number field', (t) async {
+    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    await t.runAsync(() async {
+      for (var i = 0; i < 40; i++) {
+        await app.repo.insert(
+          TxnRecord(
+            type: TxnType.cashIn,
+            status: TxnStatus.done,
+            createdAt: DateTime(2026, 12, 1, 0, i),
+            number: '02400000${10 + i}',
+          ),
+        );
+      }
+    });
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-cashin')));
+    final amountTop = t.getRect(find.byKey(const Key('amount'))).top;
+    await t.runAsync(() async {
+      await t.enterText(find.byKey(const Key('number')), '024');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    final list = find.byKey(const Key('known-numbers'));
+    expect(find.text('024 000 0049'), findsOneWidget); // the latest first
+    expect(t.getRect(find.byKey(const Key('amount'))).top - amountTop, lessThan(160));
+
+    // The oldest is at the end.
+    final oldest = find.text('024 000 0010');
+    expect(oldest, findsNothing);
+    await t.scrollUntilVisible(
+      oldest,
+      200,
+      scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
+    );
+    await t.tap(oldest);
+    await t.pumpAndSettle();
+    expect(focused(t, 'amount'), isTrue);
+    expect(list, findsNothing);
+    expect(find.text('MTN number'), findsOneWidget);
+
+    // Not in the way when the agent goes to the amount early.
+    await t.runAsync(() async {
+      await t.enterText(find.byKey(const Key('number')), '0240');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(list, findsOneWidget);
+    await tapOn(t, find.byKey(const Key('amount')));
+    expect(list, findsNothing);
+  });
 
   testWidgets('number stops at 10 digits and moves on to Amount; the tick key continues', (t) async {
     await openForm(t);

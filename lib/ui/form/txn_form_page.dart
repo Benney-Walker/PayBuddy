@@ -61,6 +61,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
       }
     });
     _amount.addListener(() => setState(() {}));
+    _numberFocus.addListener(() => setState(() {}));
     _reference.addListener(() => setState(() {}));
   }
 
@@ -77,13 +78,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
     super.dispose();
   }
 
-  /// From 5 typed digits on, look up numbers used before so the agent can
+  /// From 3 typed digits on (Ben, 30 Dec), look up numbers used before so the agent can
   /// tap one instead of typing it all.
   Future<void> _findKnown() async {
     final digits = _number.text.replaceAll(RegExp(r'[^0-9]'), '');
     final ticket = ++_lookup;
     var found = const <KnownNumber>[];
-    if (digits.length >= 5) {
+    if (digits.length >= 3) {
       found = await context.read<AppState>().knownNumbers(digits);
       // Already typed in full: nothing left to pick.
       if (found.length == 1 && found.first.number == digits) found = const [];
@@ -325,7 +326,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         ),
                       ),
                     ),
-                    if (_known.isNotEmpty) ...[const SizedBox(height: 8), _KnownList(known: _known, onTap: _useKnown)],
+                    // Only while the number is being typed, so it never stands
+                    // between the agent and the amount.
+                    if (_known.isNotEmpty && _numberFocus.hasFocus) ...[
+                      const SizedBox(height: 8),
+                      // A new list for each search starts at the top.
+                      _KnownList(key: ObjectKey(_known), known: _known, onTap: _useKnown),
+                    ],
                     if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
                     const SizedBox(height: 22),
                     const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
@@ -589,10 +596,26 @@ class _Note extends StatelessWidget {
 }
 
 /// Numbers used before that match what was typed; tap one to use it.
-class _KnownList extends StatelessWidget {
-  const _KnownList({required this.known, required this.onTap});
+/// Three digits can match very many, so the box stays two and a half rows
+/// high (the half row shows there is more) and scrolls to all of them.
+class _KnownList extends StatefulWidget {
+  const _KnownList({super.key, required this.known, required this.onTap});
   final List<KnownNumber> known;
   final ValueChanged<KnownNumber> onTap;
+
+  @override
+  State<_KnownList> createState() => _KnownListState();
+}
+
+class _KnownListState extends State<_KnownList> {
+  static const _maxHeight = 146.0;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -604,46 +627,51 @@ class _KnownList extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final k in known) ...[
-            if (k != known.first) Divider(height: 1, color: c.line),
-            InkWell(
-              onTap: () => onTap(k),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.history, size: 20, color: c.muted),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              formatNumber(k.number),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                            ),
-                            if (k.name != null)
-                              Text(
-                                k.name!,
-                                style: TextStyle(fontSize: 13, color: c.muted),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.north_west, size: 18, color: c.muted),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+      constraints: const BoxConstraints(maxHeight: _maxHeight),
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: ListView.separated(
+          controller: _scroll,
+          // The page around it already leaves room for the system bars.
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          itemCount: widget.known.length,
+          separatorBuilder: (_, _) => Divider(height: 1, color: c.line),
+          itemBuilder: (_, i) => _row(c, widget.known[i]),
+        ),
       ),
     );
   }
+
+  Widget _row(AppColors c, KnownNumber k) => InkWell(
+    onTap: () => widget.onTap(k),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            Icon(Icons.history, size: 20, color: c.muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(formatNumber(k.number), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  if (k.name != null)
+                    Text(
+                      k.name!,
+                      style: TextStyle(fontSize: 13, color: c.muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.north_west, size: 18, color: c.muted),
+          ],
+        ),
+      ),
+    ),
+  );
 }
