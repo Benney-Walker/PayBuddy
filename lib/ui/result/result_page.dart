@@ -103,7 +103,7 @@ class _ResultPageState extends State<ResultPage> {
       if (r.status == TxnStatus.done && r.balanceAfter != null)
         (balance ? 'Balance' : 'New balance', formatCedis(r.balanceAfter!)),
       if (r.status != TxnStatus.done && app.float != null && !commission) ('Balance', formatCedis(app.float!)),
-      if (r.status == TxnStatus.needsCheck) ('Status in History', 'Needs check'),
+      if (r.status == TxnStatus.needsCheck && !balance) ('Status in History', 'Needs check'),
       ('Time', _when(r.createdAt, app.now())),
       ('Dialled from', r.simLabel),
     ];

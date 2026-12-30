@@ -236,7 +236,6 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     var cashIn = 0, cashOut = 0, n = 0;
     for (final r in rows) {
-      if (r.type.isCheck) continue;
       n++;
       if (r.status != TxnStatus.done) continue;
       if (r.type == TxnType.cashIn) cashIn += r.amount ?? 0;
@@ -359,7 +358,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ),
             ]),
             group('Type', [
-              for (final t in TxnType.values)
+              for (final t in TxnType.values.where((t) => !t.isCheck))
                 opt(t.label, _f.types.contains(t), () => _set(_f.copyWith(types: toggle(_f.types, t)))),
             ]),
             group('Status', [

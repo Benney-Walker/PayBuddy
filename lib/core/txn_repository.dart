@@ -75,9 +75,15 @@ class TxnRepository {
     return rows.isEmpty ? null : TxnRecord.fromMap(rows.first);
   }
 
+  /// Balance and commission checks saved by older versions stay in the
+  /// database but are never listed: they are not transactions (Ben, 30 Dec).
   Future<List<TxnRecord>> list([TxnQuery q = const TxnQuery()]) async {
-    final where = <String>[];
-    final args = <Object?>[];
+    final checks = [
+      for (final t in TxnType.values)
+        if (t.isCheck) t.id,
+    ];
+    final where = <String>['type NOT IN (${List.filled(checks.length, '?').join(',')})'];
+    final args = <Object?>[...checks];
     if (q.from != null) {
       where.add('created_at >= ?');
       args.add(q.from!.millisecondsSinceEpoch);
@@ -104,7 +110,7 @@ class TxnRepository {
     }
     final rows = await _db.query(
       _table,
-      where: where.isEmpty ? null : where.join(' AND '),
+      where: where.join(' AND '),
       whereArgs: args,
       orderBy: 'created_at DESC',
       limit: q.limit,

@@ -69,6 +69,26 @@ void main() {
     await repo.close();
   });
 
+  test('checks saved by older versions are kept but never listed', () async {
+    final repo = await TxnRepository.open(
+      path: inMemoryDatabasePath,
+      factory: databaseFactoryFfi,
+      singleInstance: false,
+    );
+    final at = DateTime(2026, 12, 29, 10);
+    TxnRecord rec(TxnType type) => TxnRecord(type: type, status: TxnStatus.done, createdAt: at, amount: 8308);
+    final balance = await repo.insert(rec(TxnType.balance));
+    final commission = await repo.insert(rec(TxnType.commission));
+    final cashIn = await repo.insert(rec(TxnType.cashIn));
+
+    expect((await repo.list()).single.id, cashIn.id);
+    expect((await repo.list(const TxnQuery(limit: 1))).single.id, cashIn.id);
+    expect(await repo.list(const TxnQuery(types: {TxnType.balance})), isEmpty);
+    expect(await repo.byId(balance.id!), isNotNull);
+    expect(await repo.byId(commission.id!), isNotNull);
+    await repo.close();
+  });
+
   test('an older database gains the reference column and keeps its records', () async {
     final path = '${Directory.systemTemp.createTempSync('pb').path}/old.db';
     final old = await databaseFactoryFfi.openDatabase(

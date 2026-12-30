@@ -282,13 +282,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     )..start();
   }
 
-  /// Saves a finished run and updates the float.
+  /// Saves a finished run and updates the float. A balance or commission check
+  /// is not a transaction: it updates the float (balance only) but is not saved
+  /// (Ben, 30 Dec), so the returned record has no id.
   Future<TxnRecord> record(TxnRecord r) async {
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
       if (after != null) r = r.copyWith(balanceAfter: after);
     }
-    final saved = await repo.insert(r);
+    final saved = r.type.isCheck ? r : await repo.insert(r);
     if (r.balanceAfter != null) settings.setFloat(r.balanceAfter!, r.createdAt);
     await refresh();
     return saved;

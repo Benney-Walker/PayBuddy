@@ -351,10 +351,10 @@ class _HandoffCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'No answer? Close and check it in History.',
-                        style: TextStyle(fontSize: 13, height: 1.4),
+                        balance ? 'No answer? Close and try again.' : 'No answer? Close and check it in History.',
+                        style: const TextStyle(fontSize: 13, height: 1.4),
                       ),
                     ),
                     const SizedBox(width: 8),
