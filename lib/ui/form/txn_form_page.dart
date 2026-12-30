@@ -470,70 +470,93 @@ class _WholeCedis extends TextInputFormatter {
   }
 }
 
-/// The page's types as tiles, icon above the label, at most three to a row.
-class _TypeTabs extends StatelessWidget {
+/// The page's types as tabs with a line under the chosen one (Ben chose this
+/// look, 30 Dec). They share the width, and scroll sideways once the agent
+/// has added more than fit.
+class _TypeTabs extends StatefulWidget {
   const _TypeTabs({required this.types, required this.selected, required this.onPick});
   final List<TxnType> types;
   final TxnType selected;
   final ValueChanged<TxnType> onPick;
 
   @override
+  State<_TypeTabs> createState() => _TypeTabsState();
+}
+
+class _TypeTabsState extends State<_TypeTabs> {
+  final _selectedTab = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _showSelected();
+  }
+
+  @override
+  void didUpdateWidget(_TypeTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _showSelected();
+  }
+
+  /// Scrolls the chosen tab into view, sideways only: the page itself stays.
+  void _showSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final tab = _selectedTab.currentContext;
+    if (!mounted || tab == null) return;
+    Scrollable.of(tab).position.ensureVisible(tab.findRenderObject()!, alignment: 0.5);
+  });
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final perRow = types.length < 3 ? types.length : 3;
-    return Column(
-      children: [
-        for (var i = 0; i < types.length; i += perRow) ...[
-          if (i > 0) const SizedBox(height: 6),
-          Row(
-            children: [
-              for (var n = i; n < i + perRow; n++) ...[
-                if (n > i) const SizedBox(width: 6),
-                Expanded(child: n < types.length ? _tile(context, c, types[n]) : const SizedBox()),
-              ],
-            ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          key: const Key('type-tabs'),
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [for (final t in widget.types) _tab(context, c, t)],
+            ),
           ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 
-  Widget _tile(BuildContext context, AppColors c, TxnType t) {
-    final on = t == selected;
+  Widget _tab(BuildContext context, AppColors c, TxnType t) {
+    final on = t == widget.selected;
     final look = typeLook(context, t);
     return Semantics(
+      key: on ? _selectedTab : null,
       selected: on,
       button: true,
-      child: Material(
+      child: InkWell(
         key: Key('type-${t.id}'),
-        color: on ? c.tint : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: on ? c.selBorder : c.outline, width: on ? 2 : 1),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onPick(t),
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(look.icon, size: 22, color: look.fg),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      t.label,
-                      maxLines: 1,
-                      style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: c.text),
-                    ),
-                  ),
+        onTap: () => widget.onPick(t),
+        child: Container(
+          height: 50,
+          padding: EdgeInsets.symmetric(horizontal: widget.types.length > 3 ? 12 : 6),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: on ? c.selBorder : Colors.transparent, width: 3)),
+          ),
+          child: Row(
+            children: [
+              Icon(look.icon, size: 18, color: look.fg),
+              const SizedBox(width: 5),
+              Text(
+                t.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                  color: on ? c.text : c.muted,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
