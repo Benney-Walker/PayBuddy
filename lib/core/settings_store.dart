@@ -69,6 +69,12 @@ class SettingsStore {
   /// (cash-in, cash-out, to agent).
   int? get airtimeLimit => _p.getInt('limit_airtime');
   set airtimeLimit(int? v) => v == null ? _p.remove('limit_airtime') : _p.setInt('limit_airtime', v);
+
+  /// The agent tapped "Skip for now" on the limits step (Ben, 30 Dec:
+  /// limits are no longer required to use the app).
+  bool get limitsSkipped => _p.getBool('limits_skipped') ?? false;
+  set limitsSkipped(bool v) => _p.setBool('limits_skipped', v);
+
   int? get moneyLimit => _p.getInt('limit_money');
   set moneyLimit(int? v) => v == null ? _p.remove('limit_money') : _p.setInt('limit_money', v);
 

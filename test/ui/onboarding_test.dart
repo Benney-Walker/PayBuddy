@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pay_buddy/core/models.dart';
 import 'package:flutter/material.dart';
 
 import 'fakes.dart';
@@ -76,6 +77,21 @@ void main() {
     await t.pump();
     await tapOn(t, find.text('Continue'));
     expect(find.text('Current balance'), findsOneWidget);
+  });
+
+  testWidgets('limits are not required: Skip for now goes to Home and stays skipped (Ben, 30 Dec)', (t) async {
+    final prefs = {...readyPrefs}
+      ..remove('limit_airtime')
+      ..remove('limit_money');
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: prefs));
+    await pumpApp(t, app!);
+    expect(find.text('Set your limits'), findsOneWidget);
+    await tapOn(t, find.byKey(const Key('setup-limits-skip')));
+    expect(find.text('Current balance'), findsOneWidget); // Home, usable
+    expect(app.settings.limitsSkipped, isTrue);
+    expect(app.limitsMissing, isTrue);
+    expect(app.needsLimits, isFalse);
+    expect(app.limitFor(TxnType.cashIn), isNull); // no limit, no warning
   });
 
   testWidgets('Settings has no guide and no Help section', (t) async {

@@ -5,9 +5,9 @@ import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../widgets.dart';
 
-/// Last setup step (Ben, 29 Dec): the agent sets both limits before using
-/// the app. An amount at or above a limit only warns; it never blocks.
-/// Agents updating from an older version see this once too.
+/// Last setup step: the agent sets both limits. An amount at or above a limit
+/// only warns; it never blocks. Ben, 30 Dec: no longer required, so the agent
+/// may skip it and still use the app.
 class LimitsSetupPage extends StatefulWidget {
   const LimitsSetupPage({super.key});
 
@@ -75,6 +75,13 @@ class _LimitsSetupPageState extends State<LimitsSetupPage> {
                         app.setAirtimeLimit(airtime);
                         app.setMoneyLimit(money);
                       },
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                key: const Key('setup-limits-skip'),
+                onPressed: app.skipLimits,
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                child: const Text('Skip for now'),
               ),
             ],
           ),

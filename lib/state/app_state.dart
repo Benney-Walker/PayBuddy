@@ -124,7 +124,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Both limits must be set before Home (Ben, 29 Dec), also for agents
   /// who set up an older version.
-  bool get needsLimits => settings.airtimeLimit == null || settings.moneyLimit == null;
+  bool get limitsMissing => settings.airtimeLimit == null || settings.moneyLimit == null;
+
+  /// Show the limits step: once, until the agent sets both or skips it.
+  bool get needsLimits => limitsMissing && !settings.limitsSkipped;
+
+  void skipLimits() {
+    settings.limitsSkipped = true;
+    notifyListeners();
+  }
 
   void confirmSetup() {
     settings.setupConfirmed = true;
