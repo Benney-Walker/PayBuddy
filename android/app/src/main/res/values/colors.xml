@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash background. Same as the app's page background, so the opening
+         animation (lib/ui/opening_intro.dart) starts on an identical picture. -->
+    <color name="splash_background">#FFFFFF</color>
+</resources>
