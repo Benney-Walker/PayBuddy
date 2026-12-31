@@ -286,14 +286,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<TxnRecord> record(TxnRecord r) async {
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
+      _forgetWrongFloat(r);
       if (after != null) r = r.copyWith(balanceAfter: after);
     }
     final saved = await repo.insert(r);
-    if (r.balanceAfter != null) {
-      settings.setFloat(r.balanceAfter!, r.createdAt);
-    } else if (r.status == TxnStatus.done) {
-      _forgetWrongFloat(r);
-    }
+    if (r.balanceAfter != null) settings.setFloat(r.balanceAfter!, r.createdAt);
     await refresh();
     return saved;
   }
@@ -306,10 +303,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return after == null || after < 0 ? null : after;
   }
 
-  /// A payment above the float went through, so the float was out of date
-  /// and what is left is unknown: Home asks for a balance check again.
+  /// [r] went through. If it cost more than the float, the float was out of
+  /// date and what is left is unknown: Home asks for a balance check again.
   void _forgetWrongFloat(TxnRecord r) {
-    if ((_moved(r) ?? 0) < 0) settings.clearFloat();
+    if (r.balanceAfter == null && (_moved(r) ?? 0) < 0) settings.clearFloat();
   }
 
   int? _moved(TxnRecord r) {
@@ -336,12 +333,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     );
     final after = wasOpen && wentThrough && r.balanceAfter == null ? floatAfter(r) : null;
     if (after != null) updated = updated.copyWith(balanceAfter: after);
+    if (wasOpen && wentThrough) _forgetWrongFloat(r);
     await repo.update(updated);
-    if (after != null) {
-      settings.setFloat(after, now());
-    } else if (wasOpen && wentThrough && r.balanceAfter == null) {
-      _forgetWrongFloat(r);
-    }
+    if (after != null) settings.setFloat(after, now());
     await refresh();
     return updated;
   }

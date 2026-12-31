@@ -42,14 +42,15 @@ class SettingsStore {
     return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  void setFloat(int pesewas, DateTime at) {
-    _p.setInt('float', pesewas);
-    _p.setInt('float_at', at.millisecondsSinceEpoch);
-  }
-
+  /// The balance turned out wrong: unknown until the next check.
   void clearFloat() {
     _p.remove('float');
     _p.remove('float_at');
+  }
+
+  void setFloat(int pesewas, DateTime at) {
+    _p.setInt('float', pesewas);
+    _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
   /// Deleting or exporting history asks for the phone's fingerprint, face

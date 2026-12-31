@@ -100,7 +100,7 @@ int? parseNetworkAmount(String s) {
 /// Never blocked (Ben, 31 Dec), since that float can be out of date: the
 /// agent is warned and offered a balance check. An unknown float warns of
 /// nothing.
-bool exceedsFloat(int amount, int? float) => float != null && amount > float;
+bool cashInExceedsFloat(int amount, int? float) => float != null && amount > float;
 
 /// Agent-set limits (Ben, 29 Dec): an amount AT or above the limit gets an
 /// alert before the run, to catch typing mistakes. Null = no limit.

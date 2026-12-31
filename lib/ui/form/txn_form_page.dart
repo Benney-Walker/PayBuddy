@@ -117,10 +117,6 @@ class _TxnFormPageState extends State<TxnFormPage> {
     return {TxnType.airtime, for (final r in app.shortcuts) r.type!, widget.initialType}.toList();
   }
 
-  /// Cash-in, airtime, agent-to-agent and data bundles are paid from the
-  /// float; cash-out adds to it.
-  bool get _fromFloat => _type != TxnType.cashOut;
-
   /// Puts the agent in the Reference field, with the keyboard open.
   void _askReference() {
     setState(() => _referenceAsked = true);
@@ -135,13 +131,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
   /// Continue starts the run straight away (agents asked for no second
   /// "Start" tap). The agent still checks the name before the PIN.
   /// An amount at or above the agent's limit asks first (see [kLimitBlocks]).
-  Future<void> _confirm(String number, int amount) async {
+  Future<void> _confirm(String number, int amount, {required bool overFloat}) async {
     if (_type == TxnType.toAgent && cleanReference(_reference.text) == null) {
       _askReference();
       return;
     }
     final app = context.read<AppState>();
-    if (_fromFloat && exceedsFloat(amount, app.float)) {
+    if (overFloat) {
       final choice = await showLowBalanceWarning(context, float: app.float!);
       if (!mounted) return;
       if (choice == LowBalanceChoice.check) {
@@ -199,9 +195,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
+    // Cash-in, airtime, agent-to-agent and data bundles are paid from the float.
     final toAgent = _type == TxnType.toAgent;
-    // Allowed, with a warning after Continue: the float may be out of date.
-    final overFloat = _fromFloat && amount != null && exceedsFloat(amount, float);
+    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type.isBundle;
+    final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final airtime = _type == TxnType.airtime;
     final notWhole = airtime && amount != null && amount % 100 != 0;
@@ -239,6 +236,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
         _type == TxnType.midnightBundle ? 'Midnight bundles are up to GH₵ 3.' : 'Data bundles are GH₵ 0.03 to GH₵ 399.',
         style: TextStyle(fontSize: 13, color: c.err),
       );
+    } else if (overFloat) {
+      // Allowed: the warning after Continue says it.
+      amountNote = null;
     } else if (amount != null && reachesLimit(amount, app.limitFor(_type))) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,8 +260,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
             : 'MTN sends a Mobile Money prompt for your PIN after this.',
         style: TextStyle(fontSize: 13, color: c.muted),
       );
-    } else if (amount != null && float != null && !overFloat) {
-      final after = _fromFloat ? float - amount : float + amount;
+    } else if (amount != null && float != null) {
+      final after = fromFloat ? float - amount : float + amount;
       amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
@@ -349,7 +349,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         if (toAgent) {
                           _referenceFocus.requestFocus();
                         } else if (canContinue) {
-                          _confirm(number, amount);
+                          _confirm(number, amount, overFloat: overFloat);
                         }
                       },
                       inputFormatters: [
@@ -400,7 +400,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         // are blocked (Ben, 22 Dec).
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) {
-                          if (canContinue) _confirm(number, amount);
+                          if (canContinue) _confirm(number, amount, overFloat: overFloat);
                         },
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 ]')),
@@ -427,7 +427,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 color: Theme.of(context).scaffoldBackgroundColor,
                 border: Border(top: BorderSide(color: c.line)),
               ),
-              child: BigButton('Continue', onPressed: canContinue ? () => _confirm(number, amount) : null),
+              child: BigButton(
+                'Continue',
+                onPressed: canContinue ? () => _confirm(number, amount, overFloat: overFloat) : null,
+              ),
             ),
           ],
         ),

@@ -127,9 +127,9 @@ void main() {
     });
 
     test('an amount over the float is noticed', () {
-      expect(exceedsFloat(500000, 425000), isTrue);
-      expect(exceedsFloat(20000, 425000), isFalse);
-      expect(exceedsFloat(20000, null), isFalse);
+      expect(cashInExceedsFloat(500000, 425000), isTrue);
+      expect(cashInExceedsFloat(20000, 425000), isFalse);
+      expect(cashInExceedsFloat(20000, null), isFalse);
     });
   });
 
