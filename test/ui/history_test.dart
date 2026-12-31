@@ -67,6 +67,8 @@ void main() {
     await seeded(t);
     await tapOn(t, find.text('Today').first);
     expect(find.text('Filter'), findsOneWidget);
+    expect(find.text('Balance check'), findsNothing);
+    expect(find.text('Commission check'), findsNothing);
     await t.runAsync(() async {
       await t.tap(find.text('Last 7 days'));
       await Future<void>.delayed(const Duration(milliseconds: 50));

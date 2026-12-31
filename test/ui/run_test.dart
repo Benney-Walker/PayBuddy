@@ -263,6 +263,33 @@ void main() {
     await t.pumpAndSettle();
     expect(app.float, 477603);
     expect(find.text('GH₵ 4,776.03'), findsWidgets);
+    expect(find.text('Balance checked'), findsOneWidget);
+    // A check is not a transaction: nothing is saved (Ben, 30 Dec).
+    expect(await t.runAsync(() => app.repo.byId(1)), isNull);
+  });
+
+  testWidgets('balance check without an answer: nothing saved, no mention of History', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final floatBefore = app.float;
+    await tapOn(t, find.byKey(const Key('home-balance')));
+    final d = phone.lastDriver!;
+    await show(t, d, 'MainMenuAgent\n7) My Wallet');
+    await show(t, d, 'My Wallet\n1) Check Balance');
+    await show(t, d, 'Fee is GHS 0.00. Enter MM PIN');
+    d.closed();
+    await t.pump();
+    expect(find.text('No answer? Close and try again.'), findsOneWidget);
+    await t.runAsync(() async {
+      await t.tap(find.text('Close'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Result not confirmed'), findsOneWidget);
+    expect(find.text('Status in History'), findsNothing);
+    expect(app.float, floatBefore);
+    expect(await t.runAsync(() => app.repo.byId(1)), isNull);
   });
 
   testWidgets('commission check: real MTN screens, PIN hand-off, float untouched', (t) async {
@@ -300,10 +327,7 @@ void main() {
     expect(find.text('Commission checked'), findsOneWidget);
     expect(find.text('GH₵ 83.08'), findsWidgets);
     expect(app.float, floatBefore); // the Home balance is not the commission
-    final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
-    expect(saved.type, TxnType.commission);
-    expect(saved.amount, 8308);
-    expect(saved.balanceAfter, isNull);
+    expect(await t.runAsync(() => app.repo.byId(1)), isNull); // not a transaction
   });
 
   testWidgets('airtime check: *124# answers at once, no PIN, back on Home with the airtime left', (t) async {
@@ -327,6 +351,7 @@ void main() {
     expect(app.float, floatBefore);
     expect(find.text('Airtime low'), findsOneWidget);
     expect(find.text('Airtime left: GH₵ 3.48'), findsOneWidget);
+    expect(await t.runAsync(() => app.repo.list(const TxnQuery())), isEmpty); // not in History
     expect(find.byKey(const Key('home-cashin')), findsOneWidget);
   });
 
