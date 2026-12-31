@@ -26,10 +26,10 @@ const kMomoPromptNote =
 const kBundleUnclearNote =
     "MTN's last message was not the usual one. Check for MTN's Mobile Money prompt and SMS, then mark it here.";
 
-/// Note on a bundle paid by airtime: MTN's answer is shown for the agent to
-/// read, because its exact success wording isn't confirmed yet.
+/// Note on a bundle paid by airtime when MTN's answer is not its exact success
+/// wording (Ben's photo, 31 Dec: data bundle only): the agent reads and marks it.
 const kAirtimeBundleNote =
-    "This was paid with this SIM's airtime, not your MoMo balance. Read MTN's message or SMS, then mark it here.";
+    "This uses this SIM's airtime, not your MoMo balance. Read MTN's message or SMS, then mark it here.";
 
 /// Note when the connection dropped after the PIN or a bundle's payment.
 const kLostAfterPinNote =
@@ -108,9 +108,11 @@ class TxnRun extends ChangeNotifier {
       // After the PIN (or a bundle's payment) the request may already have
       // reached MTN, so a lost connection is never called a failure.
       final lost = isConnectionProblem(end.message);
-      // A bundle paid by airtime is always checked by the agent. Its message is
-      // not parsed: a balance in it would be airtime, never the float.
-      final p = lost || type.paidByAirtime
+      // A bundle paid by airtime is done only on MTN's exact words. The rest of
+      // its message is not parsed: a balance in it would be airtime, never the float.
+      final p = !lost && type.paidByAirtime && script.isSuccess(end.message)
+          ? const ParsedResult(status: TxnStatus.done)
+          : lost || type.paidByAirtime
           ? const ParsedResult(status: TxnStatus.needsCheck)
           : app.parser.parse(end.message, type: type, success: script.success);
       parsed = p;

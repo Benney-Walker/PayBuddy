@@ -598,6 +598,60 @@ void main() {
     expect(saved.balanceAfter, isNull);
   });
 
+  testWidgets('data bundle paid by airtime: done on MTN\'s exact words, nothing left to ask', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    final floatBefore = app.float;
+    Future<TxnRecord> buy(TxnType type, List<String> menus, String answer) async {
+      late TxnRun run;
+      await t.runAsync(() async {
+        run = app.start(type, number: '0241234567', amount: 200);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        for (final m in menus) {
+          phone.lastDriver!.show(m);
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        phone.lastDriver!.show(answer, input: false);
+        await run.saved.future;
+      });
+      return run.record!;
+    }
+
+    const data = [
+      'Bundle Portal\n1. Data Bundle',
+      '1. Buy For Self\n2. Buy For Others',
+      'Enter Phone Number',
+      'Repeat  Phone Number',
+      'Select Data Bundle\n1. Buy any amount',
+      'Enter amount to buy preferred bundle',
+      'GHC2.0 Data Bundle\nChoose a payment mode:\n1. Airtime\n2. Mobile Money',
+    ];
+    const ok =
+        "Y'ello AMA! You have purchased GHC 2 Data bundle for 99.32 MB to 233241234567. This bundle does not expire.";
+    final done = await buy(TxnType.dataBundleAirtime, data, ok);
+    expect(done.status, TxnStatus.done);
+    expect(done.balanceAfter, isNull);
+    expect(app.float, floatBefore);
+    expect(app.openBundles, isEmpty);
+
+    // Any other wording, even a general success word, is for the agent to check.
+    final other = await buy(TxnType.dataBundleAirtime, data, 'Successful. Your request was completed.');
+    expect(other.status, TxnStatus.needsCheck);
+    expect(other.note, kAirtimeBundleNote);
+
+    // The midnight bundle's success message hasn't been seen, so it is always checked.
+    const night = [
+      'Bundle Portal\n2. Midnight Bundles',
+      '12am and 5am\n1. Buy For Self\n2. Buy For Others',
+      'Enter Phone Number',
+      'Repeat  Phone Number',
+      '1. Buy any amount(Flexi)\n2. GHC3 (8.48 GB)',
+      'Enter amount to buy your preferred bundle',
+      'GHC2.0 Midnight Bundle\nChoose a payment mode:\n1. Airtime\n2. Mobile Money',
+    ];
+    expect((await buy(TxnType.midnightBundleAirtime, night, ok)).status, TxnStatus.needsCheck);
+  });
+
   testWidgets('Home keeps asking about a data bundle until the agent answers; a yes takes it off the float', (t) async {
     final now = DateTime(2026, 12, 29, 15, 40);
     final app = (await t.runAsync(() async {

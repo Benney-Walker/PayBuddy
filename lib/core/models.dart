@@ -40,8 +40,8 @@ enum TxnType {
   /// out of totals.
   bool get isCheck => this == balance || this == commission || this == airtimeLeft;
 
-  /// A data bundle bought for a customer. MTN's last message doesn't confirm
-  /// it, so the agent is asked whether it went through.
+  /// A data bundle bought for a customer. Unless MTN's last message confirms
+  /// it, the agent is asked whether it went through.
   bool get isBundle => this == dataBundle || isMidnight || this == dataBundleAirtime;
 
   bool get isMidnight => this == midnightBundle || this == midnightBundleAirtime;
