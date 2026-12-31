@@ -27,7 +27,7 @@ const kBundleUnclearNote =
     "MTN's last message was not the usual one. Check for MTN's Mobile Money prompt and SMS, then mark it here.";
 
 /// Note on a bundle paid by airtime when MTN's answer is not its exact success
-/// wording (Ben's photo, 31 Dec: data bundle only): the agent reads and marks it.
+/// wording (Ben's photos, 31 Dec): the agent reads and marks it.
 const kAirtimeBundleNote =
     "This uses this SIM's airtime, not your MoMo balance. Read MTN's message or SMS, then mark it here.";
 
