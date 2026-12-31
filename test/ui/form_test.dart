@@ -145,7 +145,10 @@ void main() {
     await t.pumpAndSettle();
     expect(t.getRect(card).left, 12);
     expect(t.getRect(card).top, lessThan(100));
-    expect(find.text('The last balance PayBuddy saw was GH₵\u00A04,250.00. It may have changed.'), findsOneWidget);
+    expect(
+      find.text('The last balance PayBuddy saw was GH₵\u00A04,250.00. Continue if you have enough balance.'),
+      findsOneWidget,
+    );
 
     // A tap outside only closes it.
     await t.tapAt(const Offset(195, 700));

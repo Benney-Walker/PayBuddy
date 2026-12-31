@@ -80,7 +80,7 @@ class _Card extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'The last balance PayBuddy saw was $amount. It may have changed.',
+                'The last balance PayBuddy saw was $amount. Continue if you have enough balance.',
                 style: TextStyle(fontSize: 14, height: 1.4, color: c.warn),
               ),
               const SizedBox(height: 14),
