@@ -415,6 +415,8 @@ class _StoppedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    // Paid by airtime: there is no PIN to speak of.
+    final airtimeLow = stop.reason == kAirtimeTooLowReason;
     return Semantics(
       liveRegion: true,
       child: _Card(
@@ -428,7 +430,11 @@ class _StoppedCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    stop.networkProblem ? 'Network problem' : 'Stopped at step ${stop.step + 1}',
+                    stop.networkProblem
+                        ? 'Network problem'
+                        : airtimeLow
+                        ? 'Airtime too low'
+                        : 'Stopped at step ${stop.step + 1}',
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -436,7 +442,7 @@ class _StoppedCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '${stop.reason} It stopped before your PIN, so no money moved.',
+              airtimeLow ? stop.reason : '${stop.reason} It stopped before your PIN, so no money moved.',
               style: TextStyle(fontSize: 14, height: 1.5, color: c.muted),
             ),
             if (stop.screenText.isNotEmpty) ...[const SizedBox(height: 10), RawMessage(stop.screenText)],

@@ -417,6 +417,31 @@ void main() {
       expect(fixed.replies, ['2', '2', '0248704080', '0248704080', '2', '1']);
     });
 
+    test('airtime too low: cancels, never picks Mobile Money, nothing bought (Ben, 31 Dec)', () async {
+      const tooLow = UssdScreen(
+        text:
+            'Your Airtime balance is insufficient to buy this bundle press 1 to pay with Mobile Money\n'
+            '1. Mobile Money\n0. Cancel',
+        hasInput: true,
+      );
+      const forOthers = UssdScreen(text: '1.  Buy For Self\n2.  Buy For Others', hasInput: true);
+      const flexi = UssdScreen(text: 'Select Data Bundle\n1.  Buy any amount', hasInput: true);
+      final runs = {
+        'data_bundle_airtime': [forOthers, number, repeat, flexi, amount, pay('GHC2.0 Data Bundle')],
+        'midnight_bundle_airtime': [forWho, number, repeat, pick, amount, pay('GHC2.0 Midnight Bundle')],
+        'midnight_bundle_airtime_fixed': [forWho, number, repeat, pick, pay('GHC 3 Midnight Bundle')],
+      };
+      for (final MapEntry(key: id, value: screens) in runs.entries) {
+        final d = FakeDriver(portal, [...screens, tooLow]);
+        final end = await go(id, d) as EngineStopped;
+        expect(end.reason, kAirtimeTooLowReason);
+        expect(end.networkProblem, isFalse);
+        expect(d.replies.length, screens.length + 1); // nothing typed on MTN's offer
+        expect(d.dismissed, greaterThan(0));
+        expect(d.ended, isTrue);
+      }
+    });
+
     test('nothing is typed on an unknown menu after Airtime; it is kept for checking', () async {
       const menu = UssdScreen(text: 'Some new menu\n1. Yes\n2. No', hasInput: true);
       final d = FakeDriver(portal, [forWho, number, repeat, pick, pay('GHC 3 Midnight Bundle'), menu]);

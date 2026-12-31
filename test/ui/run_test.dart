@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pay_buddy/core/models.dart';
 import 'package:pay_buddy/core/ready_made.dart';
 import 'package:pay_buddy/core/txn_repository.dart';
+import 'package:pay_buddy/core/ussd_engine.dart';
 import 'package:pay_buddy/state/app_state.dart';
 import 'package:pay_buddy/state/txn_run.dart';
 import 'package:pay_buddy/ui/result/result_page.dart';
@@ -521,6 +522,45 @@ void main() {
     expect(saved.balanceAfter, isNull);
   });
 
+  testWidgets('airtime too low: the agent is told and the run stops (Ben, 31 Dec)', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(
+      () => makeApp(
+        phone,
+        prefs: {
+          ...readyPrefs,
+          'shortcuts': ['midnight_bundle_airtime'],
+        },
+      ),
+    ))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('shortcut-midnight_bundle_airtime')));
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.enterText(find.byKey(const Key('amount')), '3');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    final d = phone.lastDriver!;
+    await show(t, d, 'Bundle Portal\n2. Midnight Bundles');
+    await show(t, d, '12am and 5am\n1. Buy For Self\n2. Buy For Others');
+    await show(t, d, 'Enter Phone Number');
+    await show(t, d, 'Repeat  Phone Number');
+    await show(t, d, '1. Buy any amount(Flexi)\n2. GHC3 (8.48 GB)');
+    await show(t, d, 'GHC 3 Midnight Bundle\nChoose a payment mode:\n1. Airtime\n2. Mobile Money');
+    final typed = [...d.replies];
+    await show(
+      t,
+      d,
+      'Your Airtime balance is insufficient to buy this bundle press 1 to pay with Mobile Money\n1. Mobile Money\n0. Cancel',
+    );
+    await t.pumpAndSettle();
+    expect(d.replies, typed); // never "1" for Mobile Money
+    expect(d.dismissed, greaterThan(0));
+    expect(find.text('Airtime too low'), findsOneWidget);
+    expect(find.text(kAirtimeTooLowReason), findsOneWidget);
+    expect(find.textContaining('PIN'), findsNothing);
+    expect(app.openBundles, isEmpty);
+  });
+
   testWidgets('bundles paid by airtime: done on MTN\'s exact words, nothing left to ask', (t) async {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
@@ -581,6 +621,17 @@ void main() {
     fixed.last = fixed.last.replaceFirst('GHC2.0', 'GHC 3');
     final three = nightOk.replaceFirst('GHc0.4', 'GHC 3');
     expect((await buy(TxnType.midnightBundleAirtime, fixed, three, amount: 300)).status, TxnStatus.done);
+
+    // Airtime too low: failed, with nothing for the agent to check later.
+    final openBefore = app.openBundles.length;
+    final low = await buy(
+      TxnType.dataBundleAirtime,
+      data,
+      'Your Airtime balance is insufficient to buy this bundle press 1 to pay with Mobile Money\n1. Mobile Money\n0. Cancel',
+    );
+    expect(low.status, TxnStatus.failed);
+    expect(low.note, kAirtimeTooLowReason);
+    expect(app.openBundles.length, openBefore);
     expect(app.float, floatBefore);
   });
 

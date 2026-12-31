@@ -264,6 +264,13 @@ class UssdEngine {
       return;
     }
 
+    if (step.ends && isAirtimeTooLowReply(screen.text)) {
+      // Nothing was bought. Cancel closes MTN's menu; "1" would pay by MoMo.
+      await driver.dismiss();
+      _stop(kAirtimeTooLowReason, screenText: screen.text);
+      return;
+    }
+
     if (step.ends) {
       // MTN took the request, and may send its own PIN prompt. Close this
       // message and let go of the phone before that prompt comes.
@@ -429,6 +436,16 @@ bool isMomoTooLowReply(String text) {
   final t = normalizeScreen(text);
   return t.contains('balance is insufficient') || (t.contains('insufficient') && t.contains('airtime'));
 }
+
+/// Shown when a bundle is paid by airtime but the SIM doesn't hold enough
+/// (Ben's photo, 31 Dec: the same for data and midnight bundles).
+const kAirtimeTooLowReason =
+    'Your airtime is too low to buy this bundle. MTN offered to take Mobile Money instead, '
+    'but the app cancelled, so nothing was bought.';
+
+/// MTN's "Your Airtime balance is insufficient to buy this bundle press 1 to
+/// pay with Mobile Money 1. Mobile Money 0. Cancel", after Airtime is chosen.
+bool isAirtimeTooLowReply(String text) => normalizeScreen(text).contains('airtime balance is insufficient');
 
 /// Shown when the phone couldn't reach MTN before the PIN.
 const kNetworkProblemReason = "The phone couldn't reach MTN (bad or no network). Nothing was saved. Try again.";
