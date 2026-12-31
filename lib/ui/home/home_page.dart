@@ -281,9 +281,9 @@ class _FloatCard extends StatelessWidget {
       updated = 'Updated ${sameDay ? DateFormat('HH:mm').format(at) : DateFormat('d MMM, HH:mm').format(at)}';
     }
     return Container(
-      key: balanceCardKey, // the opening animation lands here
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+      key: balanceCardKey, // the opening animation lands here
       child: Column(
         children: [
           Row(
