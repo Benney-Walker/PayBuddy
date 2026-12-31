@@ -122,6 +122,20 @@ void main() {
     await app.settle(await bundle(TxnType.dataBundleAirtime, now), wentThrough: false);
     await app.settle(await bundle(TxnType.dataBundle, now), wentThrough: true); // MoMo paid
     expect(app.airtimeLeft, 2000);
+    // Confirmed by MTN at once: comes off when saved, and never again.
+    final done = await app.record(
+      TxnRecord(
+        type: TxnType.dataBundleAirtime,
+        status: TxnStatus.done,
+        amount: 300,
+        number: '0241234567',
+        createdAt: now,
+      ),
+    );
+    expect(app.airtimeLeft, 1700);
+    await app.settle(done, wentThrough: true);
+    expect(app.airtimeLeft, 1700);
+    app.settings.setAirtimeLeft(2000, app.settings.airtimeLeftAt!);
     // Bought before the last check, which already shows it.
     await app.settle(
       await bundle(TxnType.dataBundleAirtime, now.subtract(const Duration(hours: 2))),

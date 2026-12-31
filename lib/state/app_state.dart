@@ -296,6 +296,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (r.type == TxnType.airtimeLeft && r.status == TxnStatus.done && r.amount != null) {
       settings.setAirtimeLeft(r.amount!, r.createdAt);
     }
+    // MTN confirmed it at once; one saved as Needs check comes off in settle.
+    if (r.status == TxnStatus.done) _takeOffAirtime(r);
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
       if (after != null) r = r.copyWith(balanceAfter: after);
