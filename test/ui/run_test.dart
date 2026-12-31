@@ -521,14 +521,14 @@ void main() {
     expect(saved.balanceAfter, isNull);
   });
 
-  testWidgets('data bundle paid by airtime: done on MTN\'s exact words, nothing left to ask', (t) async {
+  testWidgets('bundles paid by airtime: done on MTN\'s exact words, nothing left to ask', (t) async {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
     final floatBefore = app.float;
-    Future<TxnRecord> buy(TxnType type, List<String> menus, String answer) async {
+    Future<TxnRecord> buy(TxnType type, List<String> menus, String answer, {int amount = 200}) async {
       late TxnRun run;
       await t.runAsync(() async {
-        run = app.start(type, number: '0241234567', amount: 200);
+        run = app.start(type, number: '0241234567', amount: amount);
         await Future<void>.delayed(const Duration(milliseconds: 20));
         for (final m in menus) {
           phone.lastDriver!.show(m);
@@ -562,7 +562,7 @@ void main() {
     expect(other.status, TxnStatus.needsCheck);
     expect(other.note, kAirtimeBundleNote);
 
-    // The midnight bundle's success message hasn't been seen, so it is always checked.
+    // The midnight bundle's reply writes the amount differently: "GHc0.4".
     const night = [
       'Bundle Portal\n2. Midnight Bundles',
       '12am and 5am\n1. Buy For Self\n2. Buy For Others',
@@ -572,7 +572,16 @@ void main() {
       'Enter amount to buy your preferred bundle',
       'GHC2.0 Midnight Bundle\nChoose a payment mode:\n1. Airtime\n2. Mobile Money',
     ];
-    expect((await buy(TxnType.midnightBundleAirtime, night, ok)).status, TxnStatus.needsCheck);
+    const nightOk =
+        "Y'ello AMA! You have purchased GHc0.4 Midnight Bundle for 823.72MB to 233241234567. This bundle does not expire.";
+    expect((await buy(TxnType.midnightBundleAirtime, night, nightOk, amount: 40)).status, TxnStatus.done);
+    expect((await buy(TxnType.midnightBundleAirtime, night, 'Successful.')).status, TxnStatus.needsCheck);
+    // GH₵ 3, the fixed bundle: no amount screen.
+    final fixed = [...night]..removeAt(5);
+    fixed.last = fixed.last.replaceFirst('GHC2.0', 'GHC 3');
+    final three = nightOk.replaceFirst('GHc0.4', 'GHC 3');
+    expect((await buy(TxnType.midnightBundleAirtime, fixed, three, amount: 300)).status, TxnStatus.done);
+    expect(app.float, floatBefore);
   });
 
   testWidgets('Home keeps asking about a data bundle until the agent answers; a yes takes it off the float', (t) async {

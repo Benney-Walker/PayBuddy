@@ -2,7 +2,7 @@
   "id": "midnight_bundle_airtime_fixed",
   "name": "Midnight bundle, airtime (GH₵ 3)",
   "version": 1,
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "dial": "*138#",
   "steps": [
     { "label": "Choosing Midnight Bundles", "expect": ["Bundle Portal", "2. Midnight Bundles"], "reply": "2" },
@@ -12,5 +12,6 @@
     { "label": "Choosing the GH₵ 3 bundle", "expect": ["1. Buy any amount", "2. GHC3"], "reply": "2" },
     { "label": "Paying by airtime", "expect": ["GHC 3 Midnight Bundle", "Choose a payment mode", "1. Airtime"], "reply": "1" },
     { "label": "Waiting for MTN's answer", "ends": true }
-  ]
+  ],
+  "success": ["You have purchased GHC"]
 }
