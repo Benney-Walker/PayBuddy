@@ -68,6 +68,13 @@ class _RunPageState extends State<RunPage> {
       await run.saved.future;
       if (!mounted) return;
       final r = run.record!;
+      if (r.type == TxnType.airtimeLeft && r.status == TxnStatus.done) {
+        // Nothing for the agent to do: Home shows the airtime left.
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger.showSnackBar(SnackBar(content: Text('Airtime left: ${formatCedis(r.amount!)}')));
+        return;
+      }
       if (r.note == kMomoPromptNote) {
         // Data bundle (Ben, 29 Dec): back to normal straight away. MTN's own
         // prompt takes the PIN, and Home asks later whether it went through.
@@ -436,7 +443,9 @@ class _StoppedCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '${stop.reason} It stopped before your PIN, so no money moved.',
+              run.type == TxnType.airtimeLeft
+                  ? stop.reason
+                  : '${stop.reason} It stopped before your PIN, so no money moved.',
               style: TextStyle(fontSize: 14, height: 1.5, color: c.muted),
             ),
             if (stop.screenText.isNotEmpty) ...[const SizedBox(height: 10), RawMessage(stop.screenText)],

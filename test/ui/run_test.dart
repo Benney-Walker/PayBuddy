@@ -306,6 +306,53 @@ void main() {
     expect(saved.balanceAfter, isNull);
   });
 
+  testWidgets('airtime check: *124# answers at once, no PIN, back on Home with the airtime left', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final floatBefore = app.float;
+    await t.tap(find.byKey(const Key('home-airtime-left')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    final d = phone.lastDriver!;
+    expect(d.dialled, '*124#');
+    await t.runAsync(() async {
+      d.show('Your a/c is GHC3.48,SMS: 3229Units,J4u:0.00GHC,BOR a/c 0.00GHC', input: false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+    expect(d.dismissed, 1); // OK pressed for the agent
+    expect(d.replies, isEmpty);
+    expect(app.airtimeLeft, 348);
+    expect(app.float, floatBefore);
+    expect(find.text('Airtime low'), findsOneWidget);
+    expect(find.text('Airtime left: GH₵ 3.48'), findsOneWidget);
+    expect(find.byKey(const Key('home-cashin')), findsOneWidget);
+  });
+
+  for (final (message, title, reason) in [
+    ('Connection problem or invalid MMI code.', 'Network problem', "couldn't reach MTN"),
+    ('Service not available', 'Stopped at step 1', 'The network said: Service not available'),
+  ]) {
+    testWidgets('airtime check: "$message" keeps the old amount', (t) async {
+      final phone = readyPhone();
+      final app = (await t.runAsync(() => makeApp(phone, prefs: {...readyPrefs, 'airtime_left': 3850})))!;
+      await pumpApp(t, app);
+      await t.tap(find.byKey(const Key('home-airtime-left')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.runAsync(() async {
+        phone.lastDriver!.show(message, input: false);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await t.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.textContaining(reason), findsWidgets);
+      expect(find.textContaining('no money moved'), findsNothing);
+      expect(app.airtimeLeft, 3850);
+    });
+  }
+
   testWidgets('data bundle: *138# screens from Ben, then MTN\'s own Mobile Money prompt is left alone', (t) async {
     final phone = readyPhone();
     final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
@@ -484,6 +531,11 @@ void main() {
     ))!;
     app.settings.setFloat(100, DateTime(2026, 12, 30));
     await pumpApp(t, app);
+    await t.scrollUntilVisible(
+      find.byKey(const Key('shortcut-data_bundle_airtime')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapOn(t, find.byKey(const Key('shortcut-data_bundle_airtime')));
     await t.enterText(find.byKey(const Key('number')), '0248704080');
     await t.enterText(find.byKey(const Key('amount')), '2');

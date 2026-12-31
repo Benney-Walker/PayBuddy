@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Good morning'), findsOneWidget);
     expect(find.text('SIM 1 · MTN'), findsOneWidget);
     expect(find.text('GH₵ 4,250.00'), findsOneWidget);
-    expect(find.text('Updated 10:42'), findsOneWidget);
+    expect(find.text('10:42'), findsOneWidget);
     expect(find.text('₵200'), findsOneWidget); // cash-in today (failed one not counted)
     expect(find.text('₵500'), findsOneWidget);
     expect(find.text('₵10'), findsOneWidget); // airtime today
@@ -67,6 +67,67 @@ void main() {
     // Recent moved off Home: History has it.
     expect(find.text('Recent'), findsNothing);
     expect(find.text('Ama Mensah'), findsNothing);
+  });
+
+  testWidgets('airtime left: shown on the balance card, low from GH₵ 20 down', (t) async {
+    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    String shown() => t.widget<Text>(find.byKey(const Key('airtime-left'))).data!;
+    expect(shown(), 'GH₵ —');
+    expect(find.byKey(const Key('airtime-low')), findsNothing); // not known is not low
+    Future<void> set(int pesewas) async {
+      app.settings.setAirtimeLeft(pesewas, DateTime(2026, 12, 31));
+      await t.runAsync(app.refresh);
+      await t.pump();
+    }
+
+    await set(2001);
+    expect(shown(), 'GH₵ 20.01');
+    expect(find.text('Airtime left'), findsOneWidget);
+    // One line: beside Check commission, which keeps the card short. Also on
+    // the common 360-wide phones.
+    for (final width in [1170.0, 1080.0]) {
+      t.view.physicalSize = Size(width, 2532);
+      await t.pumpAndSettle();
+      expect(
+        t.getCenter(find.byKey(const Key('home-airtime-left'))).dy,
+        moreOrLessEquals(t.getCenter(find.byKey(const Key('home-commission'))).dy, epsilon: 1),
+      );
+    }
+    await set(2000);
+    expect(find.text('Airtime low'), findsOneWidget);
+
+    // Another SIM has its own airtime.
+    app.chooseSim(app.sims.last);
+    await t.pump();
+    expect(shown(), 'GH₵ —');
+  });
+
+  test('a bundle paid by airtime comes off the airtime left once it went through', () async {
+    final now = DateTime(2026, 12, 31, 12);
+    final app = await makeApp(readyPhone(), prefs: readyPrefs, now: now);
+    Future<TxnRecord> bundle(TxnType type, DateTime at) => app.record(
+      TxnRecord(type: type, status: TxnStatus.needsCheck, amount: 500, number: '0241234567', createdAt: at),
+    );
+    app.settings.setAirtimeLeft(3000, now.subtract(const Duration(hours: 1)));
+    final first = await bundle(TxnType.dataBundleAirtime, now);
+    final second = await bundle(TxnType.midnightBundleAirtime, now);
+    expect(app.airtimeLeft, 3000); // not answered yet
+    final settled = await app.settle(first, wentThrough: true);
+    expect(app.airtimeLeft, 2500);
+    await app.settle(settled, wentThrough: true); // only once
+    expect(app.airtimeLeft, 2500);
+    await app.settle(second, wentThrough: true);
+    expect(app.airtimeLeft, 2000);
+    await app.settle(await bundle(TxnType.dataBundleAirtime, now), wentThrough: false);
+    await app.settle(await bundle(TxnType.dataBundle, now), wentThrough: true); // MoMo paid
+    expect(app.airtimeLeft, 2000);
+    // Bought before the last check, which already shows it.
+    await app.settle(
+      await bundle(TxnType.dataBundleAirtime, now.subtract(const Duration(hours: 2))),
+      wentThrough: true,
+    );
+    expect(app.airtimeLeft, 2000);
   });
 
   testWidgets('reminds to protect history until it is on; Later hides it for a day', (t) async {

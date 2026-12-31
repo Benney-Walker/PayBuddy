@@ -6,6 +6,7 @@ import '../core/flow_repository.dart';
 import '../core/models.dart';
 import '../core/ready_made.dart';
 import '../core/result_parser.dart';
+import '../core/rules.dart';
 import '../core/settings_store.dart';
 import '../core/txn_repository.dart';
 import '../native/phone.dart';
@@ -99,6 +100,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool get simChosen => settings.simSlot != null;
   int? get float => settings.float;
   DateTime? get floatUpdatedAt => settings.floatUpdatedAt;
+
+  /// The SIM's airtime as last read, or null before the first check.
+  int? get airtimeLeft => settings.airtimeLeft;
+  bool get airtimeIsLow => airtimeLeft != null && airtimeLeft! <= kAirtimeLow;
   List<String> get mtnPrefixes => settings.mtnPrefixes;
   ThemeMode get themeMode => settings.themeMode;
 
@@ -185,6 +190,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void chooseSim(SimCard sim) {
+    // The airtime belongs to the other SIM.
+    if (settings.simSlot != sim.slot) settings.clearAirtimeLeft();
     settings.simSlot = sim.slot;
     settings.simLabel = sim.label;
     notifyListeners();
@@ -284,6 +291,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Saves a finished run and updates the float.
   Future<TxnRecord> record(TxnRecord r) async {
+    if (r.type == TxnType.airtimeLeft && r.status == TxnStatus.done && r.amount != null) {
+      settings.setAirtimeLeft(r.amount!, r.createdAt);
+    }
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
       if (after != null) r = r.copyWith(balanceAfter: after);
@@ -309,7 +319,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       TxnType.dataBundle || TxnType.midnightBundle => f - amount,
       // Paid with the SIM's airtime, not from the float (Ben, 30 Dec).
       TxnType.dataBundleAirtime || TxnType.midnightBundleAirtime => null,
-      TxnType.balance || TxnType.commission => null,
+      TxnType.balance || TxnType.commission || TxnType.airtimeLeft => null,
     };
   }
 
@@ -325,8 +335,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (after != null) updated = updated.copyWith(balanceAfter: after);
     await repo.update(updated);
     if (after != null) settings.setFloat(after, now());
+    if (wasOpen && wentThrough) _takeOffAirtime(r);
     await refresh();
     return updated;
+  }
+
+  /// A bundle paid by airtime went through: take it off the airtime left,
+  /// unless the airtime was checked after the bundle and already shows it.
+  void _takeOffAirtime(TxnRecord r) {
+    final left = airtimeLeft, at = settings.airtimeLeftAt;
+    if (!r.type.paidByAirtime || r.amount == null || left == null || at == null) return;
+    if (at.isAfter(r.createdAt)) return;
+    // Keep the check's own time, so a second bundle is taken off too.
+    settings.setAirtimeLeft(left > r.amount! ? left - r.amount! : 0, at);
   }
 
   /// Numbers used before that start with what the agent typed.

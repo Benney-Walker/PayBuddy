@@ -49,6 +49,7 @@ class _ResultPageState extends State<ResultPage> {
     final r = _r;
     final balance = r.type.isCheck;
     final commission = r.type == TxnType.commission;
+    final airtimeLeft = r.type == TxnType.airtimeLeft;
     final what = r.type.label;
 
     late final String title;
@@ -89,7 +90,11 @@ class _ResultPageState extends State<ResultPage> {
         note = waiting || r.note == kBundleUnclearNote || r.note == kAirtimeBundleNote || r.note == kLostAfterPinNote
             ? r.note
             : balance
-            ? 'The app could not read the ${commission ? 'commission' : 'balance'} from the network message.'
+            ? 'The app could not read the ${airtimeLeft
+                  ? 'airtime left'
+                  : commission
+                  ? 'commission'
+                  : 'balance'} from the network message.'
             : 'The app could not read the final message. Check your SMS from the network before you try again, so the customer is not served twice.';
         noteBg = c.warnBg;
         noteFg = c.warn;
@@ -102,7 +107,8 @@ class _ResultPageState extends State<ResultPage> {
       if (commission && available != null && available != r.amount) ('Available commission', formatCedis(available)),
       if (r.status == TxnStatus.done && r.balanceAfter != null)
         (balance ? 'Balance' : 'New balance', formatCedis(r.balanceAfter!)),
-      if (r.status != TxnStatus.done && app.float != null && !commission) ('Balance', formatCedis(app.float!)),
+      if (r.status != TxnStatus.done && app.float != null && !commission && !airtimeLeft)
+        ('Balance', formatCedis(app.float!)),
       if (r.status == TxnStatus.needsCheck) ('Status in History', 'Needs check'),
       ('Time', _when(r.createdAt, app.now())),
       ('Dialled from', r.simLabel),

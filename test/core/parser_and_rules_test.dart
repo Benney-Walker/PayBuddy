@@ -72,6 +72,17 @@ void main() {
       expect(r.balance, 465000);
     });
 
+    test('reads the airtime left from *124#, and never as the float', () {
+      const msg = 'Your a/c is GHC3.48,SMS: 3229Units,J4u:0.00GHC,BOR a/c 0.00GHC'; // Ben's photo, 31 Dec
+      final r = p.parse(msg, type: TxnType.airtimeLeft);
+      expect(r.status, TxnStatus.done);
+      expect(r.amount, 348);
+      expect(r.balance, isNull);
+      expect(p.parse('Your a/c is GHC1,203.50,SMS: 0Units', type: TxnType.airtimeLeft).amount, 120350);
+      expect(p.parse('Your a/c is GHC20,SMS: 5Units', type: TxnType.airtimeLeft).amount, 2000);
+      expect(p.parse('Service unavailable', type: TxnType.airtimeLeft).status, TxnStatus.needsCheck);
+    });
+
     test('reads the commission, with MTN\'s doubled GHS, and never as the float', () {
       const msg = 'Current Commission Balance: GHS GHS 83.08, Available Commission Balance: GHS 83.08';
       final r = p.parse(msg, type: TxnType.commission);
@@ -142,6 +153,7 @@ void main() {
         'to_agent',
         'balance',
         'commission',
+        'airtime_left',
         'data_bundle',
         'midnight_bundle',
         'midnight_bundle_fixed',

@@ -80,6 +80,14 @@ class ResultParser {
   /// The available commission in a commission check reply, when MTN sends it.
   int? availableCommission(String message) => _matchAmount(_availableCommission, message);
 
+  /// MTN's reply to *124#: "Your a/c is GHC3.48,SMS: 3229Units,J4u:0.00GHC,BOR
+  /// a/c 0.00GHC" (Ben's photo, 31 Dec). Only the first amount is the main
+  /// airtime.
+  static final _airtimeLeft = RegExp(
+    r'your\s+a/c\s+is\s*:?\s*(?:(?:GHS|GH₵|GHC|₵)\s*)?(\d[\d,]*(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  );
+
   static final _amount = RegExp(r'(?:GHS|GH₵|GHC|₵)\s*(\d[\d,]*(?:\.\d{1,2})?)', caseSensitive: false);
 
   /// [success] holds the flow's own words for "it went through", e.g. MTN's
@@ -87,6 +95,15 @@ class ResultParser {
   ParsedResult parse(String message, {required TxnType type, List<String> success = const []}) {
     final text = message.trim();
     if (text.isEmpty) return const ParsedResult(status: TxnStatus.needsCheck);
+
+    // Before anything else: this reply holds nothing but the SIM's airtime,
+    // which must never change the float.
+    if (type == TxnType.airtimeLeft) {
+      final left = _matchAmount(_airtimeLeft, text);
+      return left != null
+          ? ParsedResult(status: TxnStatus.done, amount: left)
+          : const ParsedResult(status: TxnStatus.needsCheck);
+    }
 
     // A commission reply also says "Balance": that is not the float.
     final balance = type == TxnType.commission ? null : _matchAmount(_current, text) ?? _matchAmount(_balance, text);

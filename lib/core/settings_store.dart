@@ -47,6 +47,24 @@ class SettingsStore {
     _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
+  /// Airtime on the agent SIM at the last *124# check, in pesewas, less any
+  /// bundles paid with it since.
+  int? get airtimeLeft => _p.getInt('airtime_left');
+  DateTime? get airtimeLeftAt {
+    final ms = _p.getInt('airtime_left_at');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  void setAirtimeLeft(int pesewas, DateTime at) {
+    _p.setInt('airtime_left', pesewas);
+    _p.setInt('airtime_left_at', at.millisecondsSinceEpoch);
+  }
+
+  void clearAirtimeLeft() {
+    _p.remove('airtime_left');
+    _p.remove('airtime_left_at');
+  }
+
   /// Deleting or exporting history asks for the phone's fingerprint, face
   /// or screen-lock PIN.
   bool get historyLock => _p.getBool('history_lock') ?? false;

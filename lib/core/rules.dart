@@ -125,3 +125,6 @@ const kMidnightMax = 300;
 /// The amounts a bundle of [t] can be bought for, in pesewas.
 ({int min, int max}) bundleRange(TxnType t) =>
     t.isMidnight ? (min: 1, max: kMidnightMax) : (min: kBundleMin, max: kBundleMax);
+
+/// Home warns that airtime is getting finished from GH₵ 20 down (Ben, 31 Dec).
+const kAirtimeLow = 2000;

@@ -10,6 +10,10 @@ enum TxnType {
   /// Commission Balance > PIN. Reads the commission, never the float.
   commission('commission', 'Commission check'),
 
+  /// Ben's photo, 31 Dec: *124# answers "Your a/c is GHC3.48,SMS: ..." at
+  /// once, with no menu and no PIN. Reads the SIM's airtime, never the float.
+  airtimeLeft('airtime_left', 'Airtime check'),
+
   /// Ben's photos, 29 Dec: *138# > 1 Data Bundle > 2 Buy For Others >
   /// number x2 > 1 Flexi (GH₵ 0.03 to 399) > amount > 2 Mobile Money. MTN
   /// then sends its own Mobile Money prompt for the PIN.
@@ -32,9 +36,9 @@ enum TxnType {
   /// The Money section on Home. These share the money limit.
   bool get isMoney => this == cashIn || this == cashOut || this == toAgent;
 
-  /// A balance or commission check: no customer, no money moved, and left
+  /// A balance, commission or airtime check: no customer, no money moved, and left
   /// out of totals.
-  bool get isCheck => this == balance || this == commission;
+  bool get isCheck => this == balance || this == commission || this == airtimeLeft;
 
   /// A data bundle bought for a customer. MTN's last message doesn't confirm
   /// it, so the agent is asked whether it went through.

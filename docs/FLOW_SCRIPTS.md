@@ -75,3 +75,8 @@ when it is empty > hand-off at
 shows no agent or business name here, so the agent checks the number. The result
 reads "Payment made for GHS 100.00 to 233… Current Balance: GHS 4,376.03, …
 Transaction ID: 96376401624", and the current balance becomes the float.
+
+Airtime check (`airtime_left`): `*124#` answers at once, with no menu and no PIN:
+"Your a/c is GHC3.48,SMS: 3229Units,J4u:0.00GHC,BOR a/c 0.00GHC". The first
+amount is the airtime left shown on Home. It never touches the float. The step's
+optional `action` is the text Settings shows for it.

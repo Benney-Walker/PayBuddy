@@ -283,18 +283,20 @@ class _FloatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Many phones are 360 wide: there the commission button drops its icon, so
+    // it still fits beside the airtime left.
+    final narrow = MediaQuery.sizeOf(context).width < 385;
     final f = app.float;
     final at = app.floatUpdatedAt;
-    String updated;
-    if (at == null) {
-      updated = 'Tap Check to see it';
-    } else {
+    final left = app.airtimeLeft;
+    String? updated;
+    if (at != null) {
       final n = app.now();
       final sameDay = at.year == n.year && at.month == n.month && at.day == n.day;
-      updated = 'Updated ${sameDay ? DateFormat('HH:mm').format(at) : DateFormat('d MMM, HH:mm').format(at)}';
+      updated = DateFormat(sameDay ? 'HH:mm' : 'd MMM, HH:mm').format(at);
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
       child: Column(
         children: [
@@ -305,9 +307,21 @@ class _FloatCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Current balance',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kOnYellow),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text(
+                          'Current balance',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kOnYellow),
+                        ),
+                        if (updated != null)
+                          Text(
+                            updated,
+                            semanticsLabel: 'Updated $updated',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00)),
+                          ),
+                      ],
                     ),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -338,28 +352,73 @@ class _FloatCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          // Wraps on small phones or with large text.
+          const SizedBox(height: 6),
+          // Wraps on small phones or with large text. Option C (Ben, 30 Dec):
+          // airtime left beside Check commission, so the card stays short.
           SizedBox(
             width: double.infinity,
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
+              runSpacing: 6,
               children: [
-                Text(updated, style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00))),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        app.airtimeIsLow
+                            ? Container(
+                                key: const Key('airtime-low'),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                                child: const Text(
+                                  'Airtime low',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFB3261E)),
+                                ),
+                              )
+                            : const Text(
+                                'Airtime left',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kOnYellow),
+                              ),
+                        Text(
+                          left == null ? 'GH₵ —' : formatCedis(left),
+                          key: const Key('airtime-left'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kOnYellow),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      key: const Key('home-airtime-left'),
+                      tooltip: 'Check airtime left',
+                      onPressed: () => runTransaction(context, TxnType.airtimeLeft),
+                      style: IconButton.styleFrom(
+                        foregroundColor: kOnYellow,
+                        side: const BorderSide(color: kOnYellow, width: 1.5),
+                        fixedSize: const Size(40, 40),
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.refresh, size: 18),
+                    ),
+                  ],
+                ),
                 OutlinedButton.icon(
                   key: const Key('home-commission'),
                   onPressed: () => runTransaction(context, TxnType.commission),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: kOnYellow,
                     side: const BorderSide(color: kOnYellow, width: 1.5),
-                    minimumSize: const Size(0, 36),
+                    minimumSize: const Size(0, 40),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 12),
                     textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600),
                   ),
-                  icon: const Icon(Icons.monetization_on_outlined, size: 18),
+                  icon: narrow ? null : const Icon(Icons.monetization_on_outlined, size: 18),
                   label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check commission')),
                 ),
               ],

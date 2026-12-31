@@ -236,8 +236,8 @@ class UssdEngine {
     final step = script.steps[_next];
     final stepNo = _next + 1;
     if (!screenMatches(screen.text, step.expect)) {
-      if (step.ends && !screen.hasInput && !isMomoTooLowReply(screen.text)) {
-        // Mobile Money was already chosen, so MTN may still send its PIN
+      if (step.ends && _answered && !screen.hasInput && !isMomoTooLowReply(screen.text)) {
+        // The payment was already chosen, so MTN may still send its PIN
         // prompt. Never say "no money moved" here: save it for checking.
         await driver.dismiss();
         _finish(screen.text);

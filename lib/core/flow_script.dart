@@ -106,6 +106,7 @@ class FlowStep {
     this.pause = false,
     this.ends = false,
     this.namePattern,
+    this.action,
   }) {
     if ([reply != null, pause, ends].where((b) => b).length != 1) {
       throw FormatException('Step "$label" needs exactly one of reply, pause or ends');
@@ -142,11 +143,15 @@ class FlowStep {
   /// name on the pause screen.
   final String? namePattern;
 
+  /// Own words for Settings, where the usual ones for this step don't fit.
+  final String? action;
+
   /// Words shown in Settings for the "when" column.
   String get whenText => expect.isEmpty ? 'Next screen' : 'Screen shows "${expect.join('" + "')}"';
 
   /// Words shown in Settings for the "action" column.
   String get actionText {
+    if (action != null) return action!;
     if (pause) return 'Stop. Agent checks name and types PIN';
     if (ends && expect.isEmpty) return "Done. Agent checks MTN's answer";
     if (ends) return 'Done. Agent approves the Mobile Money prompt with their PIN';
@@ -167,6 +172,7 @@ class FlowStep {
       pause: j['pause'] == true,
       ends: j['ends'] == true,
       namePattern: j['name'] as String?,
+      action: j['action'] as String?,
     );
   }
 
@@ -177,6 +183,7 @@ class FlowStep {
     if (pause) 'pause': true,
     if (ends) 'ends': true,
     if (namePattern != null) 'name': namePattern,
+    if (action != null) 'action': action,
   };
 }
 
