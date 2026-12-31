@@ -16,6 +16,19 @@ void main() {
 
   FilledButton cont(WidgetTester t) => t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'));
 
+  Finder tab(TxnType type) => find.byKey(Key('type-${type.id}'));
+
+  String text(WidgetTester t, String key) => t.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+  /// Cancels the run so no timer is left behind.
+  Future<void> cancelRun(WidgetTester t) async {
+    await t.runAsync(() async {
+      await t.tap(find.text('Cancel'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+  }
+
   testWidgets('MTN number gets a tick; float after is shown; Continue starts the run', (t) async {
     await openForm(t);
     await t.enterText(find.byKey(const Key('number')), '0241234567');
@@ -37,18 +50,17 @@ void main() {
     expect(find.text('New transaction'), findsOneWidget);
   });
 
-  testWidgets('other prefix only warns; cash-in over float is blocked', (t) async {
+  testWidgets('other prefix only warns, and neither does the balance block', (t) async {
     await openForm(t);
     await t.enterText(find.byKey(const Key('number')), '0207654321');
     await t.enterText(find.byKey(const Key('amount')), '5,000.00');
     await t.pump();
     expect(find.textContaining('020 is not an MTN prefix'), findsOneWidget);
-    expect(find.text('More than your balance of GH₵ 4,250.00. Top up your balance first.'), findsOneWidget);
-    expect(cont(t).onPressed, isNull);
+    expect(find.textContaining('Balance after this'), findsNothing);
+    expect(cont(t).onPressed, isNotNull);
 
-    // Cash-out is not limited by the float, and the warning doesn't block.
+    // Cash-out adds to the balance.
     await tapOn(t, find.text('Cash-out').last);
-    expect(find.textContaining('More than your float'), findsNothing);
     expect(find.text('Balance after this: GH₵ 9,250.00'), findsOneWidget);
     expect(cont(t).onPressed, isNotNull);
   });
@@ -112,6 +124,82 @@ void main() {
       .widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)))
       .focusNode
       .hasFocus;
+
+  testWidgets('over the balance: the warning slides in from the right; closing, checking and sending all work', (
+    t,
+  ) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.byKey(const Key('home-cashin')));
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.enterText(find.byKey(const Key('amount')), '5000');
+    await t.pump();
+    final card = find.byKey(const Key('low-balance'));
+
+    await t.tap(find.text('Continue'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final onTheWay = t.getRect(card).left;
+    expect(onTheWay, greaterThan(12));
+    await t.pumpAndSettle();
+    expect(t.getRect(card).left, 12);
+    expect(t.getRect(card).top, lessThan(100));
+    expect(find.text('The last balance PayBuddy saw was GH₵\u00A04,250.00. It may have changed.'), findsOneWidget);
+
+    // A tap outside only closes it.
+    await t.tapAt(const Offset(195, 700));
+    await t.pumpAndSettle();
+    expect(card, findsNothing);
+    expect(find.byType(RunPage), findsNothing);
+    expect(phone.lastDriver, isNull);
+
+    // Check balance runs the check, then the form is back as it was typed.
+    await tapOn(t, find.text('Continue'));
+    await tapOn(t, find.byKey(const Key('low-balance-check')));
+    expect(find.byType(RunPage), findsOneWidget);
+    expect(phone.lastDriver!.dialled, '*171#');
+    await cancelRun(t);
+    expect(find.byType(TxnFormPage), findsOneWidget);
+    expect(text(t, 'number'), '0241234567');
+    expect(text(t, 'amount'), '5000');
+
+    // With the new balance there is nothing to warn about.
+    app.settings.setFloat(900000, DateTime(2026, 12, 31));
+    await t.runAsync(app.refresh);
+    await t.pumpAndSettle();
+    expect(find.text('Balance after this: GH₵ 4,000.00'), findsOneWidget);
+    app.settings.setFloat(425000, DateTime(2026, 12, 31));
+
+    await tapOn(t, find.text('Continue'));
+    await tapOn(t, find.byKey(const Key('low-balance-send')));
+    expect(find.byType(RunPage), findsOneWidget);
+    await cancelRun(t);
+  });
+
+  testWidgets('cash-out never warns about the balance; airtime does', (t) async {
+    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    final card = find.byKey(const Key('low-balance'));
+    await tapOn(t, find.byKey(const Key('home-airtime')));
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.enterText(find.byKey(const Key('amount')), '5000');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    expect(card, findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(card, findsNothing);
+    await tapOn(t, find.byType(BackButton));
+    await tapOn(t, find.byKey(const Key('home-cashout')));
+    await t.enterText(find.byKey(const Key('number')), '0241234567');
+    await t.enterText(find.byKey(const Key('amount')), '5000');
+    await t.pump();
+    await tapOn(t, find.text('Continue'));
+    expect(card, findsNothing);
+    expect(find.byType(RunPage), findsOneWidget);
+    await cancelRun(t);
+  });
 
   testWidgets('many matches: a short list that scrolls to every one and leaves with the number field', (t) async {
     final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
@@ -193,19 +281,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('New transaction'), findsOneWidget);
   });
-
-  Finder tab(TxnType type) => find.byKey(Key('type-${type.id}'));
-
-  String text(WidgetTester t, String key) => t.widget<TextField>(find.byKey(Key(key))).controller!.text;
-
-  /// Cancels the run so no timer is left behind.
-  Future<void> cancelRun(WidgetTester t) async {
-    await t.runAsync(() async {
-      await t.tap(find.text('Cancel'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await t.pumpAndSettle();
-  }
 
   testWidgets('Continue stays above the open keyboard; the money page has its three tabs, no Airtime', (t) async {
     await openForm(t);

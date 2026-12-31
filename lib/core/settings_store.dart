@@ -47,6 +47,11 @@ class SettingsStore {
     _p.setInt('float_at', at.millisecondsSinceEpoch);
   }
 
+  void clearFloat() {
+    _p.remove('float');
+    _p.remove('float_at');
+  }
+
   /// Deleting or exporting history asks for the phone's fingerprint, face
   /// or screen-lock PIN.
   bool get historyLock => _p.getBool('history_lock') ?? false;

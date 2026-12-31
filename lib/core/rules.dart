@@ -96,10 +96,11 @@ int? parseNetworkAmount(String s) {
   return cedis * 100 + pes;
 }
 
-/// Rule from the mockups: a cash-in above the current float is blocked
-/// (the agent's e-float pays for it). Cash-out adds to the float, so it is
-/// never blocked here. An unknown float blocks nothing.
-bool cashInExceedsFloat(int amount, int? float) => float != null && amount > float;
+/// An amount paid from the float that is above the last one PayBuddy saw.
+/// Never blocked (Ben, 31 Dec), since that float can be out of date: the
+/// agent is warned and offered a balance check. An unknown float warns of
+/// nothing.
+bool exceedsFloat(int amount, int? float) => float != null && amount > float;
 
 /// Agent-set limits (Ben, 29 Dec): an amount AT or above the limit gets an
 /// alert before the run, to catch typing mistakes. Null = no limit.

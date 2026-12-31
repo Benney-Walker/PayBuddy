@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../run/run_page.dart';
 import '../widgets.dart';
+import 'low_balance_warning.dart';
 
 /// Page 3: the transaction form. Ben, 30 Dec: it is two separate pages, like
 /// the two groups on Home. Money has Cash-in, Cash-out and To agent at the
@@ -116,6 +117,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
     return {TxnType.airtime, for (final r in app.shortcuts) r.type!, widget.initialType}.toList();
   }
 
+  /// Cash-in, airtime, agent-to-agent and data bundles are paid from the
+  /// float; cash-out adds to it.
+  bool get _fromFloat => _type != TxnType.cashOut;
+
   /// Puts the agent in the Reference field, with the keyboard open.
   void _askReference() {
     setState(() => _referenceAsked = true);
@@ -135,7 +140,17 @@ class _TxnFormPageState extends State<TxnFormPage> {
       _askReference();
       return;
     }
-    final limit = context.read<AppState>().limitFor(_type);
+    final app = context.read<AppState>();
+    if (_fromFloat && exceedsFloat(amount, app.float)) {
+      final choice = await showLowBalanceWarning(context, float: app.float!);
+      if (!mounted) return;
+      if (choice == LowBalanceChoice.check) {
+        // The form stays underneath, so the agent comes back to it as typed.
+        await runTransaction(context, TxnType.balance);
+      }
+      if (choice != LowBalanceChoice.sendAnyway) return;
+    }
+    final limit = app.limitFor(_type);
     if (reachesLimit(amount, limit) && !await _limitAlert(amount, limit!)) return;
     if (!mounted) return;
     await runTransaction(
@@ -184,10 +199,9 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final numCheck = checkNumber(number, app.mtnPrefixes);
     final amount = parseAmount(_amount.text);
     final float = app.float;
-    // Cash-in, airtime, agent-to-agent and data bundles are paid from the float.
     final toAgent = _type == TxnType.toAgent;
-    final fromFloat = _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || _type.isBundle;
-    final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
+    // Allowed, with a warning after Continue: the float may be out of date.
+    final overFloat = _fromFloat && amount != null && exceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
     final airtime = _type == TxnType.airtime;
     final notWhole = airtime && amount != null && amount % 100 != 0;
@@ -196,7 +210,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final bundle = _type.isBundle;
     final range = bundleRange(_type);
     final outOfRange = bundle && amount != null && (amount < range.min || amount > range.max);
-    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole && !outOfRange;
+    final canContinue = numCheck != NumberCheck.invalid && amount != null && !notWhole && !outOfRange;
 
     Widget? numberNote;
     if (number.length >= 3 && numCheck == NumberCheck.otherPrefix) {
@@ -225,20 +239,6 @@ class _TxnFormPageState extends State<TxnFormPage> {
         _type == TxnType.midnightBundle ? 'Midnight bundles are up to GH₵ 3.' : 'Data bundles are GH₵ 0.03 to GH₵ 399.',
         style: TextStyle(fontSize: 13, color: c.err),
       );
-    } else if (overFloat) {
-      amountNote = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline, size: 16, color: c.err),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'More than your balance of ${formatCedis(float!)}. Top up your balance first.',
-              style: TextStyle(fontSize: 13, height: 1.45, color: c.err),
-            ),
-          ),
-        ],
-      );
     } else if (amount != null && reachesLimit(amount, app.limitFor(_type))) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,8 +260,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
             : 'MTN sends a Mobile Money prompt for your PIN after this.',
         style: TextStyle(fontSize: 13, color: c.muted),
       );
-    } else if (amount != null && float != null) {
-      final after = fromFloat ? float - amount : float + amount;
+    } else if (amount != null && float != null && !overFloat) {
+      final after = _fromFloat ? float - amount : float + amount;
       amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
@@ -270,7 +270,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
     final needsReference = toAgent && _referenceAsked && cleanReference(_reference.text) == null;
 
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
-    final amtBorder = overFloat || notWhole || outOfRange ? c.err : null;
+    final amtBorder = notWhole || outOfRange ? c.err : null;
 
     return Scaffold(
       appBar: AppBar(

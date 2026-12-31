@@ -66,7 +66,7 @@ app is called PayBuddy).
 
 * MTN prefixes 024, 025, 053, 054, 055, 059 (editable in Settings). Other
   prefixes only warn (number portability).
-* A cash-in above the current float is blocked.
+* An amount above the last known float warns after Continue and offers a balance check. It is never blocked.
 * 30 s wait for the network per step (editable).
 * "Not made by or affiliated with MTN"; no MTN logo or brand.
 
