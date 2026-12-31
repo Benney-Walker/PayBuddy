@@ -170,6 +170,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Balance after this: GH₵ 4,000.00'), findsOneWidget);
     app.settings.setFloat(425000, DateTime(2026, 12, 31));
+    await t.runAsync(app.refresh);
+    await t.pumpAndSettle();
 
     await tapOn(t, find.text('Continue'));
     await tapOn(t, find.byKey(const Key('low-balance-send')));
