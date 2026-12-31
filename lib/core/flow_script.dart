@@ -55,6 +55,9 @@ class FlowScript {
   /// cash-out on their own phone. Saved as Needs check with that note.
   final List<String> pending;
 
+  /// True when [message] holds one of MTN's own [success] phrases.
+  bool isSuccess(String message) => success.any((w) => normalizeScreen(message).contains(normalizeScreen(w)));
+
   /// True when [message] holds one of the [pending] phrases.
   bool isPending(String message) => pending.any((w) => normalizeScreen(message).contains(normalizeScreen(w)));
 
