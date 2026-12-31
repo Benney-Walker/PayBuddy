@@ -99,7 +99,9 @@ class TxnRun extends ChangeNotifier {
             reference: cleanReference(reference),
             simLabel: app.simLabel,
             rawMessage: end.screenText,
-            note: 'Stopped at step ${end.step + 1} before the PIN, so no money moved. ${end.reason}',
+            note: end.reason == kAirtimeTooLowReason
+                ? end.reason
+                : 'Stopped at step ${end.step + 1} before the PIN, so no money moved. ${end.reason}',
           ),
         );
       }
