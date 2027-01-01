@@ -264,10 +264,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return null;
   }
 
-  void setTopUp(String number, int amount) {
-    settings.ownNumber = normalizeNumber(number);
+  /// Saves the agent's number and top up amount. The first save asks
+  /// nothing; any later change asks for the phone's fingerprint, face or
+  /// screen lock first (Ben, 1 Jan: someone who picks up the phone must not
+  /// be able to point Top up at their own number). Whatever isn't passed
+  /// keeps the saved values.
+  Future<TopUpSave> setTopUp(String number, int amount) async {
+    final clean = normalizeNumber(number);
+    final first = ownNumber == null && topUpAmount == null;
+    final same = clean == ownNumber && amount == topUpAmount;
+    if (!first && !same) {
+      if (!await phone.isDeviceSecure()) return TopUpSave.noScreenLock;
+      if (!await phone.authenticate('Change airtime top up')) return TopUpSave.notPassed;
+    }
+    settings.ownNumber = clean;
     settings.topUpAmount = amount;
     notifyListeners();
+    return TopUpSave.saved;
   }
 
   /// Ask for the number and amount over Home: until they are saved, a day
@@ -471,3 +484,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await refresh();
   }
 }
+
+/// How saving the airtime top up went.
+enum TopUpSave { saved, notPassed, noScreenLock }

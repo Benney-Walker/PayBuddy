@@ -109,7 +109,7 @@ class TopUpPage extends StatelessWidget {
         child: TopUpForm(
           note:
               'Top up airtime buys this amount for your own SIM, from your MoMo balance. '
-              'You still enter your PIN.',
+              'You still enter your PIN. Changing these asks for your fingerprint or phone PIN first.',
           onSaved: () => Navigator.pop(context),
         ),
       ),
@@ -141,6 +141,36 @@ class _TopUpFormState extends State<TopUpForm> {
     super.dispose();
   }
 
+  Future<void> _save(int amount) async {
+    final result = await _app.setTopUp(_number.text, amount);
+    if (!mounted) return;
+    switch (result) {
+      case TopUpSave.saved:
+        widget.onSaved();
+      case TopUpSave.notPassed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Not changed. Your fingerprint or phone PIN is needed to change these.')),
+        );
+      case TopUpSave.noScreenLock:
+        final open = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Set a screen lock first'),
+            content: const Text(
+              'Changing your top up number or amount asks for your fingerprint or phone PIN, so no one else '
+              'can change them. This phone has no screen lock yet. Set one in the phone\'s settings, then '
+              'come back and change them.',
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Open settings')),
+            ],
+          ),
+        );
+        if (open == true) await _app.phone.openSecuritySettings();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -160,12 +190,7 @@ class _TopUpFormState extends State<TopUpForm> {
 
     final save = BigButton(
       widget.saveLabel,
-      onPressed: check == NumberCheck.invalid || amount == null
-          ? null
-          : () {
-              _app.setTopUp(_number.text, amount);
-              widget.onSaved();
-            },
+      onPressed: check == NumberCheck.invalid || amount == null ? null : () => _save(amount),
     );
 
     return Column(

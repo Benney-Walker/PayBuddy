@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_buddy/core/models.dart';
+import 'package:pay_buddy/state/app_state.dart';
 import 'package:pay_buddy/ui/run/run_page.dart';
 
 import 'fakes.dart';
@@ -104,7 +105,8 @@ void main() {
   });
 
   testWidgets('can be changed in Settings; another SIM needs its own number', (t) async {
-    final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
     await pumpApp(t, app);
     await tapOn(t, find.text('Settings'));
     expect(find.text('024 111 4521 · ₵20'), findsOneWidget);
@@ -113,8 +115,52 @@ void main() {
     await t.pump();
     await tapOn(t, find.text('Save'));
     expect(app.topUpAmount, 5000);
+    expect(phone.authAsked, 1); // a change asks for the fingerprint first
     expect(find.text('024 111 4521 · ₵50'), findsOneWidget);
     app.chooseSim(app.sims.last);
     expect((app.ownNumber, app.topUpAmount), (null, 5000));
+    // The new SIM's number is a change too: the amount was saved before.
+    expect(await t.runAsync(() => app.setTopUp('0241230000', 5000)), TopUpSave.saved);
+    expect(phone.authAsked, 2);
+  });
+
+  testWidgets('the first save asks nothing; saving the same values asks nothing', (t) async {
+    final phone = readyPhone();
+    final app = (await t.runAsync(() => makeApp(phone, prefs: unset)))!;
+    expect(await t.runAsync(() => app.setTopUp('024 111 4521', 2000)), TopUpSave.saved);
+    expect(await t.runAsync(() => app.setTopUp('0241114521', 2000)), TopUpSave.saved);
+    expect(phone.authAsked, 0);
+  });
+
+  testWidgets('a change that fails the fingerprint keeps the old number and amount', (t) async {
+    final phone = readyPhone()..passAuth = false;
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.text('Settings'));
+    await tapOn(t, find.text('Airtime top up'));
+    await t.enterText(find.byKey(number), '0559998888');
+    await t.enterText(find.byKey(amount), '100');
+    await t.pump();
+    await tapOn(t, find.text('Save'));
+    expect(phone.authAsked, 1);
+    expect((app.ownNumber, app.topUpAmount), ('0241114521', 2000));
+    expect(find.textContaining('Not changed.'), findsOneWidget);
+    expect(find.byKey(amount), findsOneWidget); // still on the page, nothing saved
+  });
+
+  testWidgets('with no screen lock a change is refused and explained', (t) async {
+    final phone = readyPhone()..secure = false;
+    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    await pumpApp(t, app);
+    await tapOn(t, find.text('Settings'));
+    await tapOn(t, find.text('Airtime top up'));
+    await t.enterText(find.byKey(amount), '100');
+    await t.pump();
+    await tapOn(t, find.text('Save'));
+    expect(find.text('Set a screen lock first'), findsOneWidget);
+    expect(phone.authAsked, 0);
+    expect(app.topUpAmount, 2000);
+    await tapOn(t, find.text('Not now'));
+    expect(find.text('Set a screen lock first'), findsNothing);
   });
 }
