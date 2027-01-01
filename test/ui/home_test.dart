@@ -60,7 +60,7 @@ void main() {
     }
     app.snoozeLockReminder();
     await t.pumpAndSettle();
-    for (final label in ['MONEY', 'AIRTIME & DATA']) {
+    for (final label in ['MONEY', 'CUSTOM OPERATIONS']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('YOUR SHORTCUTS'), findsNothing); // removed (Ben, 29 Dec)

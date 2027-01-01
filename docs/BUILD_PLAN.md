@@ -53,7 +53,7 @@ app is called PayBuddy).
 | 1 | Core logic (pure Dart) | Models, flow script loader, USSD engine, result parser, number/amount rules, records repository, settings store; unit tests |
 | 2 | Native bridge (Kotlin) | Accessibility Service, dial on chosen SIM, SIM list, permission checks and pop-up, contact picker; Dart `Phone` interface + fake for tests |
 | 3 | Page 1 Onboarding | Welcome, setup checklist, accessibility step, SIM step (optional balance test). App returns here if a permission is turned off |
-| 4 | Page 2 Home | SIM chip, Balances card (money and airtime, a check for each, Top up airtime), today tiles, sections Money / Airtime & data (four per row: Airtime, those added from More, then More), bottom nav |
+| 4 | Page 2 Home | SIM chip, Balances card (money and airtime, a check for each, Top up airtime), today tiles, sections Money / Custom operations (four per row: Airtime, those added from More, then More), bottom nav |
 | 5 | Page 3 Transaction form | Type toggle, number + contacts, amount + chips, MTN prefix tick / warning, block cash-in over float, confirm sheet |
 | 6 | Page 4 Running overlay | Step list, hand-off card with customer name, stopped/error card, Cancel, 30 s timeout |
 | 7 | Page 5 Result | Success / failed / not confirmed (Needs check) with It went through / It failed |

@@ -15,7 +15,7 @@ import '../top_up.dart';
 import '../widgets.dart';
 import 'more_page.dart';
 
-/// Buttons in one row of Airtime & data.
+/// Buttons in one row of Custom operations.
 const kHomeRowSize = 4;
 
 class HomePage extends StatelessWidget {
@@ -83,7 +83,7 @@ class HomePage extends StatelessWidget {
       textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
     );
 
-    // One button of the Airtime & data grid. Two-word labels take two
+    // One button of the Custom operations grid. Two-word labels take two
     // lines, and shrink rather than break inside a word.
     Widget cell(Key key, String label, IconData icon, Color fg, VoidCallback onTap, {Color? bg, Widget? tag}) =>
         OutlinedButton(
@@ -255,7 +255,8 @@ class HomePage extends StatelessWidget {
               style: outlined.copyWith(minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 56))),
             ),
             const SizedBox(height: 14),
-            const SectionLabel('Airtime & data'),
+            // Ben, 1 Jan: it also holds checks like Commission now, not only airtime and data.
+            const SectionLabel('Custom operations'),
             const SizedBox(height: 8),
             LayoutBuilder(
               builder: (context, box) {
