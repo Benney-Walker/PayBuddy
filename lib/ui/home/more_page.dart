@@ -18,6 +18,7 @@ class MorePage extends StatelessWidget {
     final app = context.watch<AppState>();
     final c = context.c;
     bool byAirtime(ReadyMade r) => r.type?.paidByAirtime ?? false;
+    bool isCheck(ReadyMade r) => r.type?.isCheck ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: SafeArea(
@@ -28,7 +29,7 @@ class MorePage extends StatelessWidget {
             const Text('Ready-made transactions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(
-              'Add one group or both. What you add shows on Home, next to Airtime.',
+              'Add the ones you use. What you add shows on Home, next to Airtime.',
               style: TextStyle(fontSize: 14, height: 1.45, color: c.muted),
             ),
             const SizedBox(height: 16),
@@ -38,16 +39,20 @@ class MorePage extends StatelessWidget {
               title: 'Paid by MoMo',
               about: 'You approve with your MoMo PIN',
             ),
-            for (final r in app.readyMade.where((r) => !byAirtime(r))) ...[
+            for (final r in app.readyMade.where((r) => !byAirtime(r) && !isCheck(r))) ...[
               const SizedBox(height: 8),
               _ReadyMadeRow(r, app: app),
             ],
             const SizedBox(height: 22),
             const _GroupTitle(icon: Icons.phone_android, title: 'Paid by airtime', about: "Uses this SIM's airtime"),
             for (final r in app.readyMade.where(byAirtime)) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
+            const SizedBox(height: 22),
+            // Ben, 1 Jan: Check commission moved here from the balance card.
+            const _GroupTitle(icon: Icons.manage_search, title: 'Checks', about: 'Nothing is paid, no money moves'),
+            for (final r in app.readyMade.where(isCheck)) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
             const SizedBox(height: 14),
             Text(
-              'Each one gets its own button, so add only the bundles you sell. Remove one any time from here.',
+              'Each one gets its own button on Home, so add only what you use. Remove one any time from here.',
               style: TextStyle(fontSize: 13, height: 1.4, color: c.muted),
             ),
           ],
@@ -110,11 +115,18 @@ class _ReadyMadeRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconBadge(
-            icon: item.type?.isMidnight ?? false ? Icons.nightlight_outlined : kBundleIcon,
-            bg: c.dataBg,
-            fg: c.dataFg,
-          ),
+          if (item.type?.isCheck ?? false)
+            IconBadge(
+              icon: typeLook(context, item.type!).icon,
+              bg: typeLook(context, item.type!).bg,
+              fg: typeLook(context, item.type!).fg,
+            )
+          else
+            IconBadge(
+              icon: item.type?.isMidnight ?? false ? Icons.nightlight_outlined : kBundleIcon,
+              bg: c.dataBg,
+              fg: c.dataFg,
+            ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

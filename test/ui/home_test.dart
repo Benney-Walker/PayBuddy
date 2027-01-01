@@ -84,16 +84,9 @@ void main() {
     await set(2001);
     expect(shown(), 'GH₵ 20.01');
     expect(find.text('Airtime left'), findsOneWidget);
-    // One line: beside Check commission, which keeps the card short. Also on
-    // the common 360-wide phones.
-    for (final width in [1170.0, 1080.0]) {
-      t.view.physicalSize = Size(width, 2532);
-      await t.pumpAndSettle();
-      expect(
-        t.getCenter(find.byKey(const Key('home-airtime-left'))).dy,
-        moreOrLessEquals(t.getCenter(find.byKey(const Key('home-commission'))).dy, epsilon: 1),
-      );
-    }
+    // Check commission is no longer on the card (Ben, 1 Jan: it is in More).
+    expect(find.byKey(const Key('home-commission')), findsNothing);
+    expect(find.text('Check commission'), findsNothing);
     await set(2000);
     expect(find.text('Airtime low'), findsOneWidget);
 
@@ -175,7 +168,31 @@ void main() {
     expect(y('data_bundle_airtime'), greaterThan(airtime));
     expect(y('midnight_bundle_airtime'), greaterThan(airtime));
     expect(find.text('Coming soon'), findsNothing);
-    expect(find.text('Add'), findsNWidgets(4));
+    expect(find.text('Add'), findsNWidgets(5));
+  });
+
+  testWidgets('Check commission: off the card, added from More, then runs from Home (Ben, 1 Jan)', (t) async {
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
+    await pumpApp(t, app!);
+    expect(find.byKey(const Key('home-commission')), findsNothing);
+    expect(find.byKey(const Key('shortcut-commission')), findsNothing); // not there until added
+
+    await tapOn(t, find.byKey(const Key('home-more')));
+    // Its own "Checks" group, after the two bundle groups.
+    expect(t.getTopLeft(find.text('Checks')).dy, greaterThan(t.getTopLeft(find.text('Paid by airtime')).dy));
+    expect(
+      t.getTopLeft(find.byKey(const Key('ready-commission'))).dy,
+      greaterThan(t.getTopLeft(find.text('Checks')).dy),
+    );
+    await tapOn(t, find.byKey(const Key('ready-commission')));
+    expect(find.text('Added'), findsOneWidget);
+    await tapOn(t, find.byType(BackButton));
+
+    expect(find.byKey(const Key('shortcut-commission')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('shortcut-commission')), matching: find.text('Commission')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('added ones join Airtime\'s row, four to a row; More fills what is left', (t) async {
