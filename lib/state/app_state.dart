@@ -129,7 +129,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Both limits must be set before Home (Ben, 29 Dec), also for agents
   /// who set up an older version.
-  bool get needsLimits => settings.airtimeLimit == null || settings.moneyLimit == null;
+  bool get limitsMissing => settings.airtimeLimit == null || settings.moneyLimit == null;
+
+  /// Show the limits step: once, until the agent sets both or skips it.
+  bool get needsLimits => limitsMissing && !settings.limitsSkipped;
+
+  void skipLimits() {
+    settings.limitsSkipped = true;
+    notifyListeners();
+  }
 
   void confirmSetup() {
     settings.setupConfirmed = true;
@@ -379,6 +387,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (historyLock || !showHome) return false;
     final until = settings.lockReminderSnoozedUntil;
     return until == null || now().isAfter(until);
+  }
+
+  /// The Home card asking to set limits (Ben chose option A, 30 Dec): while
+  /// a limit is missing, back a day after each "Later".
+  bool get showLimitsReminder {
+    if (!limitsMissing || !showHome) return false;
+    final until = settings.limitsReminderSnoozedUntil;
+    return until == null || now().isAfter(until);
+  }
+
+  void snoozeLimitsReminder() {
+    settings.limitsReminderSnoozedUntil = now().add(const Duration(days: 1));
+    notifyListeners();
   }
 
   void snoozeLockReminder() {

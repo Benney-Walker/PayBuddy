@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
 import '../opening_intro.dart';
 import '../run/run_page.dart';
+import '../settings/limits_page.dart';
 import '../settings/security.dart';
 import '../widgets.dart';
 import 'more_page.dart';
@@ -200,7 +201,14 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _FloatCard(app: app, onCheck: balance),
-            if (app.showLockReminder) ...[const SizedBox(height: 10), _LockReminder(app: app)],
+            // One reminder at a time: limits first.
+            if (app.showLimitsReminder) ...[
+              const SizedBox(height: 10),
+              _LimitsReminder(app: app),
+            ] else if (app.showLockReminder) ...[
+              const SizedBox(height: 10),
+              _LockReminder(app: app),
+            ],
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,6 +474,64 @@ class _LockReminder extends StatelessWidget {
             children: [
               TextButton(onPressed: app.snoozeLockReminder, child: const Text('Later')),
               TextButton(onPressed: () => turnOnHistoryLock(context, app), child: const Text('Turn on')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Option A (Ben, 30 Dec): limits aren't required, so Home keeps asking.
+class _LimitsReminder extends StatelessWidget {
+  const _LimitsReminder({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      key: const Key('limits-reminder'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: c.warnBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.warn.withValues(alpha: 0.35), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.shield_outlined, size: 22, color: c.warn),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Set your limits', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                SizedBox(height: 2),
+                Text('They warn you before a mistyped amount goes out.', style: TextStyle(fontSize: 12, height: 1.35)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LimitsPage())),
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.text,
+                  foregroundColor: Theme.of(context).scaffoldBackgroundColor,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: const Text('Set now'),
+              ),
+              TextButton(
+                onPressed: app.snoozeLimitsReminder,
+                style: TextButton.styleFrom(minimumSize: const Size(0, 36), foregroundColor: c.muted),
+                child: const Text('Later'),
+              ),
             ],
           ),
         ],

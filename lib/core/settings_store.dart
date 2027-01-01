@@ -85,6 +85,15 @@ class SettingsStore {
   set lockReminderSnoozedUntil(DateTime? v) =>
       v == null ? _p.remove('lock_reminder_until') : _p.setInt('lock_reminder_until', v.millisecondsSinceEpoch);
 
+  /// The "set your limits" card on Home is hidden until then ("Later").
+  DateTime? get limitsReminderSnoozedUntil {
+    final ms = _p.getInt('limits_reminder_until');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  set limitsReminderSnoozedUntil(DateTime? v) =>
+      v == null ? _p.remove('limits_reminder_until') : _p.setInt('limits_reminder_until', v.millisecondsSinceEpoch);
+
   /// Ids of the ready-made transactions on Home, in the order added.
   List<String> get shortcuts => _p.getStringList('shortcuts') ?? const [];
   set shortcuts(List<String> v) => _p.setStringList('shortcuts', v);
@@ -93,6 +102,12 @@ class SettingsStore {
   /// (cash-in, cash-out, to agent).
   int? get airtimeLimit => _p.getInt('limit_airtime');
   set airtimeLimit(int? v) => v == null ? _p.remove('limit_airtime') : _p.setInt('limit_airtime', v);
+
+  /// The agent tapped "Skip for now" on the limits step (Ben, 30 Dec:
+  /// limits are no longer required to use the app).
+  bool get limitsSkipped => _p.getBool('limits_skipped') ?? false;
+  set limitsSkipped(bool v) => _p.setBool('limits_skipped', v);
+
   int? get moneyLimit => _p.getInt('limit_money');
   set moneyLimit(int? v) => v == null ? _p.remove('limit_money') : _p.setInt('limit_money', v);
 

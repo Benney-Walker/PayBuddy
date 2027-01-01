@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pay_buddy/core/models.dart';
 import 'package:flutter/material.dart';
 
 import 'fakes.dart';
@@ -76,6 +77,50 @@ void main() {
     await t.pump();
     await tapOn(t, find.text('Continue'));
     expect(find.text('Current balance'), findsOneWidget);
+  });
+
+  testWidgets('limits are not required: Skip for now goes to Home and stays skipped (Ben, 30 Dec)', (t) async {
+    final prefs = {...readyPrefs}
+      ..remove('limit_airtime')
+      ..remove('limit_money');
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: prefs));
+    await pumpApp(t, app!);
+    expect(find.text('Set your limits'), findsOneWidget);
+    await tapOn(t, find.byKey(const Key('setup-limits-skip')));
+    expect(find.text('Current balance'), findsOneWidget); // Home, usable
+    expect(app.settings.limitsSkipped, isTrue);
+    expect(app.limitsMissing, isTrue);
+    expect(app.needsLimits, isFalse);
+    expect(app.limitFor(TxnType.cashIn), isNull); // no limit, no warning
+  });
+
+  testWidgets('Home keeps reminding to set limits (option A): Later hides it for a day', (t) async {
+    final now = DateTime(2026, 12, 30, 10);
+    final prefs = {...readyPrefs, 'limits_skipped': true}
+      ..remove('limit_airtime')
+      ..remove('limit_money');
+    final app = await t.runAsync(() => makeApp(readyPhone(), prefs: prefs, now: now));
+    await pumpApp(t, app!);
+    expect(find.byKey(const Key('limits-reminder')), findsOneWidget);
+    expect(find.byKey(const Key('lock-reminder')), findsNothing); // one reminder at a time
+    await tapOn(t, find.text('Later'));
+    expect(find.byKey(const Key('limits-reminder')), findsNothing);
+    expect(app.settings.limitsReminderSnoozedUntil, now.add(const Duration(days: 1)));
+
+    // A day later it is back; Set now opens Limits.
+    app.settings.limitsReminderSnoozedUntil = now.subtract(const Duration(minutes: 1));
+    app.notifyListeners();
+    await t.pumpAndSettle();
+    await tapOn(t, find.text('Set now'));
+    expect(find.text('Limits'), findsWidgets);
+    await tapOn(t, find.byType(BackButton));
+
+    // Both set: no more reminder.
+    app.setAirtimeLimit(10000);
+    app.setMoneyLimit(2000000);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('limits-reminder')), findsNothing);
+    expect(app.showLimitsReminder, isFalse);
   });
 
   testWidgets('Settings has no guide and no Help section', (t) async {
