@@ -114,7 +114,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
       return const [TxnType.cashIn, TxnType.cashOut, TxnType.toAgent];
     }
     // A Repeat may open a bundle the agent has since taken off Home.
-    return {TxnType.airtime, for (final r in app.shortcuts) r.type!, widget.initialType}.toList();
+    // A check has no form, so it never gets a box here.
+    return {
+      TxnType.airtime,
+      for (final r in app.shortcuts)
+        if (!r.type!.isCheck) r.type!,
+      widget.initialType,
+    }.toList();
   }
 
   /// Puts the agent in the Reference field, with the keyboard open.
@@ -469,57 +475,70 @@ class _WholeCedis extends TextInputFormatter {
   }
 }
 
-/// The page's types as tabs with a line under the chosen one (Ben chose this
-/// look, 30 Dec). They share the width, and scroll sideways once the agent
-/// has added more than fit.
-class _TypeTabs extends StatefulWidget {
+/// The page's types as boxes, as in the 1.0.2 release (Ben, 1 Jan: back to
+/// the box tabs). Up to four share a row; once a row has four, the next box
+/// starts a new row, so every box keeps the same width and nothing scrolls.
+class _TypeTabs extends StatelessWidget {
   const _TypeTabs({required this.types, required this.selected, required this.onPick});
   final List<TxnType> types;
   final TxnType selected;
   final ValueChanged<TxnType> onPick;
 
-  @override
-  State<_TypeTabs> createState() => _TypeTabsState();
-}
-
-class _TypeTabsState extends State<_TypeTabs> {
-  final _selectedTab = GlobalKey();
-
-  @override
-  void initState() {
-    super.initState();
-    _showSelected();
-  }
-
-  @override
-  void didUpdateWidget(_TypeTabs old) {
-    super.didUpdateWidget(old);
-    if (old.selected != widget.selected) _showSelected();
-  }
-
-  /// Scrolls the chosen tab into view, sideways only: the page itself stays.
-  void _showSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final tab = _selectedTab.currentContext;
-    if (!mounted || tab == null) return;
-    Scrollable.of(tab).position.ensureVisible(tab.findRenderObject()!, alignment: 0.5);
-  });
+  static const perRow = 4;
+  static const _gap = 8.0;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.line)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
-          key: const Key('type-tabs'),
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: box.maxWidth),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [for (final t in widget.types) _tab(context, c, t)],
+    final across = types.length < perRow ? types.length : perRow;
+    // A bundle's box also says how it is paid, so the boxes are taller then.
+    final height = types.any((t) => t.isBundle) ? 80.0 : 64.0;
+    return LayoutBuilder(
+      key: const Key('type-tabs'),
+      builder: (context, box) {
+        final width = (box.maxWidth - _gap * (across - 1)) / across;
+        return Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [for (final t in types) SizedBox(width: width, height: height, child: _box(context, c, t))],
+        );
+      },
+    );
+  }
+
+  Widget _box(BuildContext context, AppColors c, TxnType t) {
+    final on = t == selected;
+    final look = typeLook(context, t);
+    return Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+        key: Key('type-${t.id}'),
+        color: on ? c.tint : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: on ? c.selBorder : c.outline, width: on ? 2 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onPick(t),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(look.icon, size: 22, color: look.fg),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _name(t),
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: c.text),
+                  ),
+                ),
+                if (t.isBundle) ...[const SizedBox(height: 4), FittedBox(fit: BoxFit.scaleDown, child: _payTag(c, t))],
+              ],
             ),
           ),
         ),
@@ -527,40 +546,17 @@ class _TypeTabsState extends State<_TypeTabs> {
     );
   }
 
-  Widget _tab(BuildContext context, AppColors c, TxnType t) {
-    final on = t == widget.selected;
-    final look = typeLook(context, t);
-    return Semantics(
-      key: on ? _selectedTab : null,
-      selected: on,
-      button: true,
-      child: InkWell(
-        key: Key('type-${t.id}'),
-        onTap: () => widget.onPick(t),
-        child: Container(
-          height: 50,
-          padding: EdgeInsets.symmetric(horizontal: widget.types.length > 3 ? 12 : 6),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: on ? c.selBorder : Colors.transparent, width: 3)),
-          ),
-          child: Row(
-            children: [
-              Icon(look.icon, size: 18, color: look.fg),
-              const SizedBox(width: 5),
-              Text(
-                t.label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                  color: on ? c.text : c.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  /// As on Home: a bundle is "Data" or "Midnight", and its tag says how it is paid.
+  static String _name(TxnType t) => t.isBundle ? t.label.split(' ').first : t.label;
+
+  static Widget _payTag(AppColors c, TxnType t) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(color: t.paidByAirtime ? c.airBg : kYellow, borderRadius: BorderRadius.circular(9)),
+    child: Text(
+      t.paidByAirtime ? 'Airtime' : 'MoMo',
+      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: t.paidByAirtime ? c.airFg : kOnYellow),
+    ),
+  );
 }
 
 class _Note extends StatelessWidget {

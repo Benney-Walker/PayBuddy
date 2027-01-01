@@ -398,8 +398,8 @@ void main() {
     await tapOn(t, find.byKey(const Key('ready-data_bundle')));
     await tapOn(t, find.byType(BackButton));
     await tapOn(t, find.byKey(const Key('shortcut-data_bundle')));
-    expect(find.text('Data bundle'), findsWidgets);
-    expect(find.byKey(const Key('type-cash_in')), findsNothing); // no tabs on this form
+    expect(find.byKey(const Key('type-data_bundle')), findsOneWidget); // its box, beside Airtime
+    expect(find.byKey(const Key('type-cash_in')), findsNothing); // no money types on this page
     await t.enterText(find.byKey(const Key('number')), '0248704080');
     await t.enterText(find.byKey(const Key('amount')), '400');
     await t.pump();
