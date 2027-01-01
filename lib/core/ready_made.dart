@@ -1,7 +1,7 @@
 import 'models.dart';
 
-/// A ready-made transaction listed in More. The agent adds the ones they use
-/// and each then shows next to Airtime on Home.
+/// A ready-made USSD code listed in More. The agent adds the ones they use and
+/// each then shows next to Airtime on Home.
 class ReadyMade {
   const ReadyMade({required this.id, required this.name, required this.about, this.type});
 
@@ -40,5 +40,12 @@ const kReadyMade = [
     name: 'Midnight bundle',
     about: 'Night data, up to GH₵ 3',
     type: TxnType.midnightBundleAirtime,
+  ),
+  // Ben, 1 Jan: moved off the balance card. Agents who want it add it here.
+  ReadyMade(
+    id: 'commission',
+    name: 'Check commission',
+    about: 'Shows your commission balance. No money moves.',
+    type: TxnType.commission,
   ),
 ];

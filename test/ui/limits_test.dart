@@ -61,12 +61,13 @@ void main() {
           ...readyPrefs,
           'limit_airtime': 200,
           'limit_money': 1000000,
-          'shortcuts': [for (final r in kReadyMade) r.id],
+          'shortcuts': [for (final r in kReadyMade.where((r) => !r.type!.isCheck)) r.id],
         },
       ),
     );
     await pumpApp(t, app!);
-    for (final r in kReadyMade) {
+    // Checks (Check commission) move no money, so no limit applies.
+    for (final r in kReadyMade.where((r) => !r.type!.isCheck)) {
       expect(app.limitFor(r.type!), 200, reason: r.name);
       await tapOn(t, find.byKey(Key('shortcut-${r.id}')));
       await t.enterText(find.byKey(const Key('number')), '0241234567');
