@@ -334,7 +334,7 @@ void main() {
     expect(find.text('Airtime is sent in whole cedis, like 5 or 10.'), findsNothing);
   });
 
-  testWidgets('on a narrow phone the tabs scroll, and the chosen one is in view', (t) async {
+  testWidgets('the types are boxes, four to a row, and more go on the next row', (t) async {
     final app = (await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs)))!;
     for (final r in app.readyMade) {
       app.setShortcut(r, true);
@@ -343,10 +343,37 @@ void main() {
     t.view.physicalSize = const Size(320 * 3, 1000 * 3);
     await t.pumpAndSettle();
     await tapOn(t, find.byKey(const Key('shortcut-midnight_bundle')));
-    expect(t.getRect(tab(TxnType.midnightBundle)).right, lessThanOrEqualTo(320));
-    expect(t.getRect(tab(TxnType.airtime)).left, lessThan(0));
-    await tapOn(t, tab(TxnType.airtime));
-    expect(t.getRect(tab(TxnType.airtime)).left, greaterThanOrEqualTo(0));
+    // Airtime and four bundles: Commission has no box, it has no form.
+    expect(find.byKey(const Key('type-commission')), findsNothing);
+    final first = t.getRect(tab(TxnType.airtime));
+    final fifth = t.getRect(tab(TxnType.midnightBundleAirtime));
+    expect(t.getRect(tab(TxnType.midnightBundle)).top, first.top);
+    expect(fifth.top, greaterThan(first.bottom));
+    expect(fifth.left, first.left);
+    expect(fifth.width, first.width);
+    for (final type in [TxnType.airtime, TxnType.midnightBundleAirtime]) {
+      expect(t.getRect(tab(type)).right, lessThanOrEqualTo(320));
+    }
+    expect(find.text('Midnight'), findsNWidgets(2));
+    await tapOn(t, tab(TxnType.midnightBundleAirtime));
+    expect(
+      t
+          .widget<Semantics>(
+            find.ancestor(of: tab(TxnType.midnightBundleAirtime), matching: find.byType(Semantics)).first,
+          )
+          .properties
+          .selected,
+      isTrue,
+    );
+  });
+
+  testWidgets('the money page has three boxes sharing the row', (t) async {
+    await openForm(t);
+    final inRect = t.getRect(tab(TxnType.cashIn));
+    final agentRect = t.getRect(tab(TxnType.toAgent));
+    expect(agentRect.top, inRect.top);
+    expect(agentRect.width, inRect.width);
+    expect(inRect.height, 64);
   });
 
   testWidgets('airtime takes no decimals: only digits go in', (t) async {
