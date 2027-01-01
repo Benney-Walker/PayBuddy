@@ -51,12 +51,12 @@
       PayBuddy
     </div>
     <h1>Privacy Policy</h1>
-    <p>Effective date: 29 December 2026</p>
+    <p>Effective date: 1 January 2027</p>
   </div>
 </header>
 
 <main class="wrap">
-  <p>This policy explains how the PayBuddy Android app ("PayBuddy", "the app") handles information. PayBuddy is made by <strong>Bynex Labs</strong> ("we", "us"). It helps mobile money agents run cash-in, cash-out, airtime, data bundle, balance and commission menus on their phone faster.</p>
+  <p>This policy explains how the PayBuddy Android app ("PayBuddy", "the app") handles information. PayBuddy is made by <strong>Bynex Labs</strong> ("we", "us"). It helps mobile money agents run cash-in, cash-out, airtime, data bundle, balance, commission and airtime-left menus on their phone faster.</p>
 
   <div class="summary">
     <strong>The short version</strong>
@@ -71,6 +71,8 @@
   <h2>1. What the app does</h2>
   <p>You choose a transaction type and enter a customer's phone number and an amount. PayBuddy then dials the mobile money USSD code (for example <strong>*171#</strong>, or <strong>*138#</strong> for data bundles, or <strong>*124#</strong> to check the airtime left on your SIM) on the SIM you chose and fills in the menu steps for you. It stops when the network shows the customer's name, so you can check that the name is right. You then type your PIN in the phone's own USSD box and finish the transaction yourself. Afterwards, PayBuddy reads the network's reply and saves a record of the transaction on your phone.</p>
   <p>For data bundles paid by Mobile Money, PayBuddy stops once the network accepts the request. The network then sends its own Mobile Money prompt, where you type your PIN; PayBuddy does not touch that prompt. Later the app asks you whether the payment went through, so your balance stays correct.</p>
+  <p>For data bundles paid by airtime, PayBuddy chooses Airtime at the network's payment step, so the bundle is paid from your SIM's airtime and no PIN is asked.</p>
+  <p>If you use Top up airtime, PayBuddy buys airtime for your own phone number from your mobile money, with the same airtime code used to sell airtime to customers. You type your PIN yourself, as for any other transaction.</p>
 
   <h2>2. Information the app handles</h2>
   <div class="table-box">
@@ -82,6 +84,7 @@
       <tr><td>Date, time, type and status of each transaction, and any note you add</td><td>Transaction history and day totals</td><td>On your phone only</td></tr>
       <tr><td>The list of SIM cards in your phone and their carrier names</td><td>So you can choose which SIM to dial from</td><td>The SIM you chose is saved in the app's settings on your phone</td></tr>
       <tr><td>One contact's phone number, if you use the contact picker</td><td>To fill in the customer number for you</td><td>The app only gets the single number you pick. It cannot see the rest of your contacts.</td></tr>
+      <tr><td>Your own phone number and your usual top-up amount, if you save them</td><td>So Top up airtime can buy airtime for your own number</td><td>In the app's settings on your phone only. You can change them any time.</td></tr>
       <tr><td>App settings (theme, timeout, number prefixes)</td><td>So the app works the way you set it up</td><td>On your phone only</td></tr>
     </tbody>
   </table>
