@@ -83,12 +83,12 @@ void main() {
 
     await set(2001);
     expect(shown(), 'GH₵ 20.01');
-    expect(find.text('Airtime left'), findsOneWidget);
+    expect(find.text('Airtime balance'), findsOneWidget);
     // Check commission is no longer on the card (Ben, 1 Jan: it is in More).
     expect(find.byKey(const Key('home-commission')), findsNothing);
     expect(find.text('Check commission'), findsNothing);
     await set(2000);
-    expect(find.text('Airtime low'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
 
     // Another SIM has its own airtime.
     app.chooseSim(app.sims.last);

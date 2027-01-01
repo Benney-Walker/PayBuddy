@@ -103,6 +103,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The SIM's airtime as last read, or null before the first check.
   int? get airtimeLeft => settings.airtimeLeft;
+  DateTime? get airtimeLeftAt => settings.airtimeLeftAt;
   bool get airtimeIsLow => airtimeLeft != null && airtimeLeft! <= kAirtimeLow;
   List<String> get mtnPrefixes => settings.mtnPrefixes;
   ThemeMode get themeMode => settings.themeMode;
@@ -198,8 +199,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void chooseSim(SimCard sim) {
-    // The airtime belongs to the other SIM.
-    if (settings.simSlot != sim.slot) settings.clearAirtimeLeft();
+    // The airtime and the number belong to the other SIM.
+    if (settings.simSlot != sim.slot) {
+      settings.clearAirtimeLeft();
+      settings.ownNumber = null;
+      settings.topUpAskSnoozedUntil = null;
+    }
     settings.simSlot = sim.slot;
     settings.simLabel = sim.label;
     notifyListeners();
@@ -239,6 +244,42 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   void setMoneyLimit(int? pesewas) {
     settings.moneyLimit = pesewas;
+    notifyListeners();
+  }
+
+  /// Top up airtime (Ben, 1 Jan) buys a regular amount for the agent's own
+  /// number. Both are asked for once and can be changed in Settings.
+  String? get ownNumber => settings.ownNumber;
+  int? get topUpAmount => settings.topUpAmount;
+  bool get topUpReady => ownNumber != null && topUpAmount != null;
+
+  /// What the phone knows as the agent SIM's number, to fill in the form.
+  /// Many SIMs don't carry it.
+  String? get simNumber {
+    for (final s in sims) {
+      if (s.slot == simSlot && s.number != null && checkNumber(s.number!, mtnPrefixes) != NumberCheck.invalid) {
+        return normalizeNumber(s.number!);
+      }
+    }
+    return null;
+  }
+
+  void setTopUp(String number, int amount) {
+    settings.ownNumber = normalizeNumber(number);
+    settings.topUpAmount = amount;
+    notifyListeners();
+  }
+
+  /// Ask for the number and amount over Home: until they are saved, a day
+  /// after each "Later", and never on top of another question.
+  bool get askTopUp {
+    if (topUpReady || !showHome || needsLimits || missingPermission || bundleToAsk != null) return false;
+    final until = settings.topUpAskSnoozedUntil;
+    return until == null || now().isAfter(until);
+  }
+
+  void snoozeTopUpAsk() {
+    settings.topUpAskSnoozedUntil = now().add(const Duration(days: 1));
     notifyListeners();
   }
 
@@ -305,7 +346,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       settings.setAirtimeLeft(r.amount!, r.createdAt);
     }
     // MTN confirmed it at once; one saved as Needs check comes off in settle.
-    if (r.status == TxnStatus.done) _takeOffAirtime(r);
+    if (r.status == TxnStatus.done) _moveAirtime(r);
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
       _forgetWrongFloat(r);
@@ -360,19 +401,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (wasOpen && wentThrough) _forgetWrongFloat(r);
     await repo.update(updated);
     if (after != null) settings.setFloat(after, now());
-    if (wasOpen && wentThrough) _takeOffAirtime(r);
+    if (wasOpen && wentThrough) _moveAirtime(r);
     await refresh();
     return updated;
   }
 
-  /// A bundle paid by airtime went through: take it off the airtime left,
-  /// unless the airtime was checked after the bundle and already shows it.
-  void _takeOffAirtime(TxnRecord r) {
+  /// A bundle paid by airtime went through: take it off the airtime left. A
+  /// top up of the agent's own number adds to it. Neither counts when the
+  /// airtime was checked afterwards and already shows it.
+  void _moveAirtime(TxnRecord r) {
     final left = airtimeLeft, at = settings.airtimeLeftAt;
-    if (!r.type.paidByAirtime || r.amount == null || left == null || at == null) return;
+    final topUp = r.type == TxnType.airtime && ownNumber != null && normalizeNumber(r.number) == ownNumber;
+    if (!(r.type.paidByAirtime || topUp) || r.amount == null || left == null || at == null) return;
     if (at.isAfter(r.createdAt)) return;
     // Keep the check's own time, so a second bundle is taken off too.
-    settings.setAirtimeLeft(left > r.amount! ? left - r.amount! : 0, at);
+    final after = topUp ? left + r.amount! : left - r.amount!;
+    settings.setAirtimeLeft(after > 0 ? after : 0, at);
   }
 
   /// Numbers used before that start with what the agent typed.

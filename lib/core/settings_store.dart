@@ -71,6 +71,21 @@ class SettingsStore {
     _p.remove('airtime_left_at');
   }
 
+  /// The agent's own number and regular amount (pesewas) for Top up airtime.
+  String? get ownNumber => _p.getString('own_number');
+  set ownNumber(String? v) => v == null ? _p.remove('own_number') : _p.setString('own_number', v);
+  int? get topUpAmount => _p.getInt('top_up_amount');
+  set topUpAmount(int? v) => v == null ? _p.remove('top_up_amount') : _p.setInt('top_up_amount', v);
+
+  /// The question for them is not asked again until then ("Later").
+  DateTime? get topUpAskSnoozedUntil {
+    final ms = _p.getInt('top_up_ask_until');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  set topUpAskSnoozedUntil(DateTime? v) =>
+      v == null ? _p.remove('top_up_ask_until') : _p.setInt('top_up_ask_until', v.millisecondsSinceEpoch);
+
   /// Deleting or exporting history asks for the phone's fingerprint, face
   /// or screen-lock PIN.
   bool get historyLock => _p.getBool('history_lock') ?? false;

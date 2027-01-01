@@ -11,6 +11,7 @@ import '../opening_intro.dart';
 import '../run/run_page.dart';
 import '../settings/limits_page.dart';
 import '../settings/security.dart';
+import '../top_up.dart';
 import '../widgets.dart';
 import 'more_page.dart';
 
@@ -206,7 +207,9 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            _FloatCard(app: app, onCheck: balance),
+            TopUpWatcher(
+              child: _FloatCard(app: app, onCheck: balance),
+            ),
             // One reminder at a time: limits first.
             if (app.showLimitsReminder) ...[
               const SizedBox(height: 10),
@@ -291,59 +294,88 @@ class HomePage extends StatelessWidget {
   static String _today(int n) => '$n today';
 }
 
+/// The yellow card (option C, Ben 1 Jan): money on top, airtime below, each
+/// with its own check, and Top up airtime beside the airtime check.
 class _FloatCard extends StatelessWidget {
   const _FloatCard({required this.app, required this.onCheck});
   final AppState app;
   final VoidCallback onCheck;
 
+  String? _when(DateTime? at) {
+    if (at == null) return null;
+    final n = app.now();
+    final sameDay = at.year == n.year && at.month == n.month && at.day == n.day;
+    return DateFormat(sameDay ? 'HH:mm' : 'd MMM, HH:mm').format(at);
+  }
+
+  Widget _label(String text, {String? when, bool low = false}) => Wrap(
+    spacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        text,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kOnYellow),
+      ),
+      if (low)
+        Container(
+          key: const Key('airtime-low'),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+          child: const Text(
+            'Low',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFB3261E)),
+          ),
+        )
+      else if (when != null)
+        Text(
+          when,
+          semanticsLabel: 'Updated $when',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00)),
+        ),
+    ],
+  );
+
+  Widget _amount(int? pesewas, double size, {Key? key}) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      pesewas == null ? 'GH₵ —' : formatCedis(pesewas),
+      key: key,
+      style: TextStyle(fontSize: size, height: 1.15, fontWeight: FontWeight.w700, color: kOnYellow),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final f = app.float;
-    final at = app.floatUpdatedAt;
-    final left = app.airtimeLeft;
-    String? updated;
-    if (at != null) {
-      final n = app.now();
-      final sameDay = at.year == n.year && at.month == n.month && at.day == n.day;
-      updated = DateFormat(sameDay ? 'HH:mm' : 'd MMM, HH:mm').format(at);
-    }
+    final dark = FilledButton.styleFrom(
+      backgroundColor: kOnYellow,
+      foregroundColor: kYellow,
+      minimumSize: const Size(0, 40),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: const StadiumBorder(),
+      textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 11),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
       key: balanceCardKey, // the opening animation lands here
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text(
+            'Balances',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kOnYellow),
+          ),
+          const SizedBox(height: 2),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        const Text(
-                          'Current balance',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kOnYellow),
-                        ),
-                        if (updated != null)
-                          Text(
-                            updated,
-                            semanticsLabel: 'Updated $updated',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF4A3B00)),
-                          ),
-                      ],
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        f == null ? 'GH₵ —' : formatCedis(f),
-                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kOnYellow),
-                      ),
-                    ),
+                    _label('Money balance', when: _when(app.floatUpdatedAt)),
+                    _amount(app.float, 24),
                   ],
                 ),
               ),
@@ -351,77 +383,45 @@ class _FloatCard extends StatelessWidget {
               FilledButton.icon(
                 key: const Key('home-balance'),
                 onPressed: onCheck,
-                style: FilledButton.styleFrom(
-                  backgroundColor: kOnYellow,
-                  foregroundColor: kYellow,
-                  minimumSize: const Size(0, 40),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  shape: const StadiumBorder(),
-                  textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
-                ),
+                style: dark,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Check'),
               ),
             ],
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Container(height: 1, color: kOnYellow.withValues(alpha: 0.25)),
+          ),
+          _label('Airtime balance', when: _when(app.airtimeLeftAt), low: app.airtimeIsLow),
+          _amount(app.airtimeLeft, 19, key: const Key('airtime-left')),
           const SizedBox(height: 6),
-          // Airtime left (option C, Ben 30 Dec). Check commission used to sit
-          // beside it; since 1 Jan it is a ready-made code in More.
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        app.airtimeIsLow
-                            ? Container(
-                                key: const Key('airtime-low'),
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-                                child: const Text(
-                                  'Airtime low',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFB3261E)),
-                                ),
-                              )
-                            : const Text(
-                                'Airtime left',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kOnYellow),
-                              ),
-                        Text(
-                          left == null ? 'GH₵ —' : formatCedis(left),
-                          key: const Key('airtime-left'),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kOnYellow),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.outlined(
-                      key: const Key('home-airtime-left'),
-                      tooltip: 'Check airtime left',
-                      onPressed: () => runTransaction(context, TxnType.airtimeLeft),
-                      style: IconButton.styleFrom(
-                        foregroundColor: kOnYellow,
-                        side: const BorderSide(color: kOnYellow, width: 1.5),
-                        fixedSize: const Size(40, 40),
-                        minimumSize: const Size(40, 40),
-                        padding: EdgeInsets.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.refresh, size: 18),
-                    ),
-                  ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('home-airtime-left'),
+                  onPressed: () => runTransaction(context, TxnType.airtimeLeft),
+                  style: dark.copyWith(
+                    backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+                    foregroundColor: const WidgetStatePropertyAll(kOnYellow),
+                    side: const WidgetStatePropertyAll(BorderSide(color: kOnYellow, width: 1.5)),
+                  ),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check airtime')),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('home-top-up'),
+                  onPressed: () => topUpAirtime(context),
+                  style: dark,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Top up airtime')),
+                ),
+              ),
+            ],
           ),
         ],
       ),

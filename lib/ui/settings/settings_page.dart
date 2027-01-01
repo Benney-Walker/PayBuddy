@@ -6,6 +6,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
+import '../top_up.dart';
 import 'flow_pages.dart';
 import 'limits_page.dart';
 import 'security.dart';
@@ -79,6 +80,11 @@ class SettingsPage extends StatelessWidget {
               ),
               _Item('MTN prefixes', '${app.mtnPrefixes.length}', onTap: () => _editPrefixes(context, app)),
               _Item('Limits', _limitsSummary(app), onTap: () => push(const LimitsPage())),
+              _Item(
+                'Airtime top up',
+                app.topUpReady ? '${formatNumber(app.ownNumber!)} · ${formatCedisShort(app.topUpAmount!)}' : 'Not set',
+                onTap: () => push(const TopUpPage()),
+              ),
             ]),
             section('Data', [
               _Item(
