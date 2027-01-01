@@ -10,7 +10,7 @@ final GlobalKey balanceCardKey = GlobalKey(debugLabel: 'balance-card');
 const Color kSplashLight = Colors.white;
 const Color kSplashDark = Color(0xFF121212);
 
-/// Plays once when the app opens (Ben chose option A, 31 Dec).
+/// Plays once when the app opens (Ben chose option A, 31 Dec; slower, 1 Jan).
 ///
 /// The first frame repeats the phone's splash screen: the launcher icon in a
 /// 160dp circle in the middle of the screen. Then the yellow screen of the
@@ -24,21 +24,30 @@ class OpeningIntro extends StatefulWidget {
   /// Tests turn this off so they start on a still page.
   static bool enabled = true;
 
+  /// The icon stays still this long before it moves (Ben, 1 Jan: the first
+  /// version was too quick to notice).
+  static const hold = Duration(milliseconds: 400);
+
+  /// The movement plays this much slower than the first version's 0.78s.
+  static const slower = 1.6;
+
   @override
   State<OpeningIntro> createState() => _OpeningIntroState();
 }
 
 class _OpeningIntroState extends State<OpeningIntro> with SingleTickerProviderStateMixin {
-  static const _toCard = Duration(milliseconds: 780);
-  static const _fade = Duration(milliseconds: 520);
+  // The timeline is written in the first version's milliseconds ("design ms").
+  static const _toCard = 780.0;
+  static const _fade = 520.0;
 
-  late final AnimationController _c = AnimationController(vsync: this);
+  late final AnimationController _c;
   bool _done = !OpeningIntro.enabled;
   Rect? _card; // where the balance card is, in this widget's coordinates
 
   @override
   void initState() {
     super.initState();
+    _c = AnimationController(vsync: this);
     if (_done) return;
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed && mounted) setState(() => _done = true);
@@ -60,8 +69,17 @@ class _OpeningIntroState extends State<OpeningIntro> with SingleTickerProviderSt
       // Home is drawn 16px low while it waits to slide up: aim for where it ends.
       _card = (topLeft & card.size).shift(const Offset(0, -16));
     }
-    _c.duration = _card == null ? _fade : _toCard;
+    // The hold is part of the same animation, so nothing waits on a timer.
+    final moveMs = (_card == null ? _fade : _toCard) * OpeningIntro.slower;
+    _c.duration = OpeningIntro.hold + Duration(milliseconds: moveMs.round());
     _c.forward();
+  }
+
+  /// Where the movement is, in design ms (0 during the hold).
+  double get _ms {
+    final total = _c.duration?.inMilliseconds ?? 0;
+    final elapsed = _c.value * total - OpeningIntro.hold.inMilliseconds;
+    return (elapsed / OpeningIntro.slower).clamp(0.0, _card == null ? _fade : _toCard);
   }
 
   @override
@@ -81,15 +99,14 @@ class _OpeningIntroState extends State<OpeningIntro> with SingleTickerProviderSt
         AnimatedBuilder(
           animation: _c,
           // Home slides up into place as it appears.
-          builder: (context, child) =>
-              Transform.translate(offset: Offset(0, 16 * (1 - _homeIn(_c.value))), child: child),
+          builder: (context, child) => Transform.translate(offset: Offset(0, 16 * (1 - _homeIn(_ms))), child: child),
           child: widget.child,
         ),
         IgnorePointer(
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) => CustomPaint(
-              painter: _IntroPainter(t: _c.value, card: _card, bg: bg),
+              painter: _IntroPainter(ms: _ms, card: _card, bg: bg),
             ),
           ),
         ),
@@ -98,19 +115,17 @@ class _OpeningIntroState extends State<OpeningIntro> with SingleTickerProviderSt
   }
 
   /// 0 -> 1 as Home comes in.
-  double _homeIn(double t) {
-    if (_card == null) return Curves.easeOut.transform(_seg(t, 0.25, 0.9));
-    return Curves.easeOut.transform(_seg(t, 200 / 780, 550 / 780));
-  }
+  double _homeIn(double ms) => Curves.easeOut.transform(_card == null ? _seg(ms, 130, 470) : _seg(ms, 200, 550));
 }
 
 double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 
 /// Draws the splash copy and the moving screen over Home.
 class _IntroPainter extends CustomPainter {
-  _IntroPainter({required this.t, required this.card, required this.bg});
+  _IntroPainter({required this.ms, required this.card, required this.bg});
 
-  final double t;
+  /// Design ms, see [_OpeningIntroState._ms].
+  final double ms;
   final Rect? card;
   final Color bg;
 
@@ -127,7 +142,6 @@ class _IntroPainter extends CustomPainter {
     final screenRadius = 2 * s;
 
     final toCard = card != null;
-    final ms = t * (toCard ? 780 : 520);
 
     // 1. Page background over Home, fading out as Home comes in.
     final homeIn = toCard ? _seg(ms, 200, 550) : _seg(ms, 130, 470);
@@ -221,5 +235,5 @@ class _IntroPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_IntroPainter old) => old.t != t || old.card != card || old.bg != bg;
+  bool shouldRepaint(_IntroPainter old) => old.ms != ms || old.card != card || old.bg != bg;
 }

@@ -18,14 +18,44 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMixin {
   int _tab = 0;
+  double _from = 0; // which side the new tab comes from: 1 right, -1 left
+  late final AnimationController _slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    value: 1,
+  );
 
-  void _select(int i) => setState(() => _tab = i);
+  void _select(int i) {
+    if (i == _tab) return;
+    setState(() {
+      _from = i > _tab ? 1 : -1;
+      _tab = i;
+    });
+    // The new tab slides in from its side of the bar (Ben, 1 Jan).
+    if (!MediaQuery.of(context).disableAnimations) _slide.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(index: _tab, children: const [HomePage(), HistoryPage(), ReportsPage(), SettingsPage()]),
+    body: AnimatedBuilder(
+      animation: _slide,
+      builder: (context, child) {
+        final t = Curves.easeOutCubic.transform(_slide.value);
+        return FractionalTranslation(
+          translation: Offset(_from * 0.2 * (1 - t), 0),
+          child: Opacity(opacity: 0.4 + 0.6 * t, child: child),
+        );
+      },
+      child: IndexedStack(index: _tab, children: const [HomePage(), HistoryPage(), ReportsPage(), SettingsPage()]),
+    ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: _select,

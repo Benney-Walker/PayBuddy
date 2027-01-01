@@ -17,10 +17,14 @@ void main() {
     expect(introShowing(), isTrue);
     expect(balanceCardKey.currentContext, isNotNull); // it has a card to land on
 
-    // Landing on the card takes longer than the plain fade used before setup.
-    await t.pump(const Duration(milliseconds: 600));
+    // The icon holds for 0.4s, then glides for about 1.25s: landing on the card
+    // takes longer than the plain fade used before setup.
+    await t.pump(const Duration(milliseconds: 1400));
     await t.pump();
     expect(introShowing(), isTrue);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump();
+    expect(introShowing(), isFalse);
 
     await t.pumpAndSettle();
     expect(introShowing(), isFalse);
@@ -33,7 +37,10 @@ void main() {
     expect(introShowing(), isTrue);
     expect(balanceCardKey.currentContext, isNull);
 
-    await t.pump(const Duration(milliseconds: 600));
+    // 0.4s still, then about 0.8s of movement (Ben, 1 Jan: slower).
+    await t.pump(const Duration(milliseconds: 1100));
+    expect(introShowing(), isTrue);
+    await t.pump(const Duration(milliseconds: 200));
     await t.pump();
     expect(introShowing(), isFalse);
     expect(find.text('Get started'), findsOneWidget);

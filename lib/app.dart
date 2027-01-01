@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'theme/page_transitions.dart';
 import 'ui/bundle_check.dart';
 import 'ui/home/shell.dart';
 import 'ui/opening_intro.dart';
@@ -46,9 +47,27 @@ class _Gate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    if (!app.welcomeSeen) return const WelcomePage();
-    if (!app.showHome) return const SetupPage();
-    if (app.needsLimits) return const LimitsSetupPage();
-    return const PermissionWatcher(child: BundleCheckWatcher(child: HomeShell()));
+    final Widget page;
+    if (!app.welcomeSeen) {
+      page = const WelcomePage(key: ValueKey('welcome'));
+    } else if (!app.showHome) {
+      page = const SetupPage(key: ValueKey('setup'));
+    } else if (app.needsLimits) {
+      page = const LimitsSetupPage(key: ValueKey('limits'));
+    } else {
+      page = const PermissionWatcher(
+        key: ValueKey('home'),
+        child: BundleCheckWatcher(child: HomeShell()),
+      );
+    }
+    // Each step slides in from the right, like the other pages (Ben, 1 Jan).
+    final still = MediaQuery.of(context).disableAnimations;
+    return AnimatedSwitcher(
+      duration: still ? Duration.zero : const Duration(milliseconds: 300),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => slideSwitch(child, animation, page.key),
+      child: page,
+    );
   }
 }

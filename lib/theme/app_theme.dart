@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'page_transitions.dart';
+
 /// Brand yellow. Always used as a fill with dark text on it.
 const Color kYellow = Color(0xFFFFCB05);
 const Color kOnYellow = Color(0xFF1A1A1A);
@@ -214,6 +216,17 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: bg,
     fontFamily: 'Inter',
     extensions: [c],
+    // Ben, 1 Jan: pages slide in from the right; Back slides them away.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: SlidePageTransitionsBuilder(),
+        TargetPlatform.iOS: SlidePageTransitionsBuilder(),
+        TargetPlatform.linux: SlidePageTransitionsBuilder(),
+        TargetPlatform.macOS: SlidePageTransitionsBuilder(),
+        TargetPlatform.windows: SlidePageTransitionsBuilder(),
+        TargetPlatform.fuchsia: SlidePageTransitionsBuilder(),
+      },
+    ),
   );
 
   const shape = StadiumBorder();
