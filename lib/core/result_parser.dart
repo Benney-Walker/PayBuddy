@@ -19,16 +19,12 @@ class ParsedResult {
   final String? reason;
 }
 
-/// Reads the final USSD (or SMS) message. It is deliberately cautious: when
-/// it can't tell success from failure it answers [TxnStatus.needsCheck], so
-/// the agent checks before serving the customer twice.
+/// Reads the final USSD message. It is deliberately cautious: a transaction
+/// is done only when MTN's own success words for that flow are in the
+/// message; anything else is [TxnStatus.needsCheck], so the agent checks
+/// before serving the customer twice (Ben, 30 Dec).
 class ResultParser {
   const ResultParser();
-
-  static final _successWords = RegExp(
-    r'\b(successful(ly)?|success|completed|approved|you have (sent|received|cashed)|has been (sent|received|credited|debited))\b',
-    caseSensitive: false,
-  );
 
   static final _failureReasons = <RegExp, String>{
     RegExp(r'(wrong|invalid|incorrect)\s+(pin|mm pin|password)', caseSensitive: false): 'wrong PIN',
@@ -111,37 +107,38 @@ class ResultParser {
     final amounts = _amount.allMatches(text).map((m) => parseNetworkAmount(m.group(1)!)).whereType<int>().toList();
     final amount = amounts.isEmpty ? null : amounts.first;
 
-    // A failure word wins over a success word ("not successful").
-    for (final e in _failureReasons.entries) {
-      if (e.key.hasMatch(text)) {
-        return ParsedResult(status: TxnStatus.failed, reason: e.value, balance: balance);
+    // Balance and commission checks move no money: a check that MTN refused
+    // (wrong PIN, timed out...) is shown as failed so the agent can retry.
+    if (type.isCheck) {
+      for (final e in _failureReasons.entries) {
+        if (e.key.hasMatch(text)) {
+          return ParsedResult(status: TxnStatus.failed, reason: e.value, balance: balance);
+        }
       }
-    }
-
-    // Commission first, and with no balance: it must never change the float.
-    if (type == TxnType.commission) {
-      final commission = _matchAmount(_commission, text) ?? _matchAmount(_availableCommission, text);
-      return commission != null
-          ? ParsedResult(status: TxnStatus.done, amount: commission)
-          : const ParsedResult(status: TxnStatus.needsCheck);
-    }
-
-    if (type == TxnType.balance) {
+      // Commission: never a balance, so it can't change the float.
+      if (type == TxnType.commission) {
+        final commission = _matchAmount(_commission, text) ?? _matchAmount(_availableCommission, text);
+        return commission != null
+            ? ParsedResult(status: TxnStatus.done, amount: commission)
+            : const ParsedResult(status: TxnStatus.needsCheck);
+      }
       return balance != null
           ? ParsedResult(status: TxnStatus.done, balance: balance, amount: balance)
           : const ParsedResult(status: TxnStatus.needsCheck);
     }
 
+    // A transaction after the PIN (Ben, 30 Dec): ONLY MTN's exact success
+    // wording for that flow means it went through. Anything else, a failure
+    // word included, is Needs check: the agent checks the SMS and marks it.
+    // A flow with no confirmed wording (cash-out, bundles) is always checked.
     final n = normalizeScreen(text);
-    if (_successWords.hasMatch(text) || success.any((w) => n.contains(normalizeScreen(w)))) {
-      return ParsedResult(status: TxnStatus.done, txnId: txnId, amount: amount, balance: balance);
-    }
-    // A transaction ID together with a new balance is as good as a success
-    // word: networks only send both after money moved.
-    if (txnId != null && balance != null) {
-      return ParsedResult(status: TxnStatus.done, txnId: txnId, amount: amount, balance: balance);
-    }
-    return ParsedResult(status: TxnStatus.needsCheck, txnId: txnId, amount: amount, balance: balance);
+    final ok = success.isNotEmpty && success.any((w) => n.contains(normalizeScreen(w)));
+    return ParsedResult(
+      status: ok ? TxnStatus.done : TxnStatus.needsCheck,
+      txnId: txnId,
+      amount: amount,
+      balance: balance,
+    );
   }
 
   String? _findTxnId(String text) {
