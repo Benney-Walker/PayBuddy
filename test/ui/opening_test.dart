@@ -24,7 +24,7 @@ void main() {
 
     await t.pumpAndSettle();
     expect(introShowing(), isFalse);
-    expect(find.text('Current balance'), findsOneWidget);
+    expect(find.text('Money balance'), findsOneWidget);
   });
 
   testWidgets('opening animation before setup: no card yet, so the icon fades and the page comes in', (t) async {

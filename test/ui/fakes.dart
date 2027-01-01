@@ -146,6 +146,9 @@ const readyPrefs = <String, Object>{
   'sim_slot': 0,
   'sim_label': 'SIM 1 · MTN',
   'float': 425000,
+  // Saved, so the question for them doesn't cover Home in other tests.
+  'own_number': '0241114521',
+  'top_up_amount': 2000,
 };
 
 FakePhone readyPhone() => FakePhone()

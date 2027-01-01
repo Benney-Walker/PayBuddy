@@ -79,7 +79,7 @@ void main() {
     expect(find.text('7412369852'), findsOneWidget);
     expect(find.text('GH₵ 4,050.00'), findsOneWidget);
     await tapOn(t, find.text('Done'));
-    expect(find.text('Current balance'), findsOneWidget); // back on Home
+    expect(find.text('Money balance'), findsOneWidget); // back on Home
   });
 
   Future<void> finishWith(WidgetTester t, FakeUssd d, String last) async {
@@ -360,8 +360,8 @@ void main() {
     expect(d.replies, isEmpty);
     expect(app.airtimeLeft, 348);
     expect(app.float, floatBefore);
-    expect(find.text('Airtime low'), findsOneWidget);
-    expect(find.text('Airtime left: GH₵ 3.48'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
+    expect(find.text('Airtime balance: GH₵ 3.48'), findsOneWidget);
     expect(await t.runAsync(() => app.repo.list(const TxnQuery())), isEmpty); // not in History
     expect(find.byKey(const Key('home-cashin')), findsOneWidget);
   });
@@ -438,7 +438,7 @@ void main() {
     expect(d.ended, isTrue);
     // Back to normal straight away (Ben, 29 Dec); Home asks later.
     expect(find.text('Request sent. Approve the Mobile Money prompt with your PIN.'), findsOneWidget);
-    expect(find.text('Current balance'), findsOneWidget);
+    expect(find.text('Money balance'), findsOneWidget);
     expect(find.byKey(const Key('bundle-check')), findsNothing); // not while the agent is on MTN's prompt
     final saved = (await t.runAsync(() => app.repo.list(const TxnQuery())))!.first;
     expect(saved.type, TxnType.dataBundle);

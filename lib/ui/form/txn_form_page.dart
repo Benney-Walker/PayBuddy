@@ -317,7 +317,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       onSubmitted: (_) => _amountFocus.requestFocus(),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), const _MaxDigits(10)],
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), const MaxDigits(10)],
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
                       decoration: _fieldDecoration(c, numBorder).copyWith(
                         hintText: '024 123 4567',
@@ -453,19 +453,6 @@ class _TxnFormPageState extends State<TxnFormPage> {
         borderSide: BorderSide(color: border ?? c.selBorder, width: 2),
       ),
     );
-  }
-}
-
-/// Keeps the number field to [max] digits (spaces don't count, so the
-/// formatted "024 123 4567" still fits).
-class _MaxDigits extends TextInputFormatter {
-  const _MaxDigits(this.max);
-  final int max;
-
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').length;
-    return digits > max ? oldValue : newValue;
   }
 }
 
