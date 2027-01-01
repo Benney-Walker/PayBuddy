@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/rules.dart';
@@ -382,4 +383,17 @@ class BrandMark extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Keeps the number field to [max] digits (spaces don't count, so the
+/// formatted "024 123 4567" still fits).
+class MaxDigits extends TextInputFormatter {
+  const MaxDigits(this.max);
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').length;
+    return digits > max ? oldValue : newValue;
+  }
 }

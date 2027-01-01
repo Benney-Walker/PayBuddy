@@ -72,7 +72,7 @@ class _RunPageState extends State<RunPage> {
         // Nothing for the agent to do: Home shows the airtime left.
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
-        messenger.showSnackBar(SnackBar(content: Text('Airtime left: ${formatCedis(r.amount!)}')));
+        messenger.showSnackBar(SnackBar(content: Text('Airtime balance: ${formatCedis(r.amount!)}')));
         return;
       }
       if (r.note == kMomoPromptNote) {

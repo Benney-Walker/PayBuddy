@@ -58,7 +58,7 @@ void main() {
     expect(app.settings.moneyLimit, 2000000);
     expect(find.text('Set your limits'), findsNothing);
     expect(find.text('How PayBuddy works'), findsNothing);
-    expect(find.text('Current balance'), findsOneWidget); // Home
+    expect(find.text('Money balance'), findsOneWidget); // Home
   });
 
   testWidgets('an agent updating from an older version sets the limits once before Home', (t) async {
@@ -76,7 +76,7 @@ void main() {
     await t.enterText(find.byKey(const Key('setup-limit-money')), '5000');
     await t.pump();
     await tapOn(t, find.text('Continue'));
-    expect(find.text('Current balance'), findsOneWidget);
+    expect(find.text('Money balance'), findsOneWidget);
   });
 
   testWidgets('limits are not required: Skip for now goes to Home and stays skipped (Ben, 30 Dec)', (t) async {
@@ -87,7 +87,7 @@ void main() {
     await pumpApp(t, app!);
     expect(find.text('Set your limits'), findsOneWidget);
     await tapOn(t, find.byKey(const Key('setup-limits-skip')));
-    expect(find.text('Current balance'), findsOneWidget); // Home, usable
+    expect(find.text('Money balance'), findsOneWidget); // Home, usable
     expect(app.settings.limitsSkipped, isTrue);
     expect(app.limitsMissing, isTrue);
     expect(app.needsLimits, isFalse);
