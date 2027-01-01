@@ -271,7 +271,9 @@ void main() {
     expect(inside('data_bundle_airtime', 'Data'), findsOneWidget);
     expect(inside('data_bundle_airtime', 'Airtime'), findsOneWidget);
     await tapOn(t, find.byKey(const Key('shortcut-data_bundle_airtime')));
-    expect(find.text('Data bundle (airtime)'), findsOneWidget);
+    // The form's box for it carries the same tag.
+    final box = find.byKey(const Key('type-data_bundle_airtime'));
+    expect(find.descendant(of: box, matching: find.text('Airtime')), findsOneWidget);
   });
 
   testWidgets('home fits a small phone with large text', (t) async {
