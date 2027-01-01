@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Splash before Android 12: drawn like the Android 12+ system splash (the launcher
+     icon shown through a 160dp circle in the middle), so the opening animation in
+     lib/ui/opening_intro.dart starts from the same picture on every phone. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item android:drawable="@color/splash_background" />
+    <item android:width="160dp" android:height="160dp" android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/ic_launcher_background" />
+        </shape>
+    </item>
+    <item android:width="240dp" android:height="240dp" android:gravity="center"
+        android:drawable="@drawable/ic_launcher_foreground" />
 </layer-list>

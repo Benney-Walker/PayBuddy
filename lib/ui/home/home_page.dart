@@ -7,6 +7,7 @@ import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
+import '../opening_intro.dart';
 import '../run/run_page.dart';
 import '../settings/security.dart';
 import '../widgets.dart';
@@ -298,6 +299,7 @@ class _FloatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+      key: balanceCardKey, // the opening animation lands here
       child: Column(
         children: [
           Row(
