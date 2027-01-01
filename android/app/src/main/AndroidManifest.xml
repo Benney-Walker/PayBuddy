@@ -4,7 +4,7 @@
     <!-- List the SIMs so the agent can pick one. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
-    <!-- Fingerprint / face for the optional history lock. -->
+    <!-- Fingerprint / face for the optional history lock and for changing the top up number or amount. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-feature android:name="android.hardware.telephony" android:required="true" />
 
