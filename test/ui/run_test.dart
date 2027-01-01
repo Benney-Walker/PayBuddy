@@ -300,10 +300,15 @@ void main() {
 
   testWidgets('commission check: real MTN screens, PIN hand-off, float untouched', (t) async {
     final phone = readyPhone();
-    final app = (await t.runAsync(() => makeApp(phone, prefs: readyPrefs)))!;
+    // Added from More (Ben, 1 Jan: no longer on the balance card).
+    final prefs = {
+      ...readyPrefs,
+      'shortcuts': ['commission'],
+    };
+    final app = (await t.runAsync(() => makeApp(phone, prefs: prefs)))!;
     await pumpApp(t, app);
     final floatBefore = app.float;
-    await tapOn(t, find.byKey(const Key('home-commission')));
+    await tapOn(t, find.byKey(const Key('shortcut-commission')));
     final d = phone.lastDriver!;
     // Screens as in Ben's photos, 29 Dec.
     await show(

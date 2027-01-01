@@ -112,6 +112,8 @@ class HomePage extends StatelessWidget {
           ),
         );
 
+    String capitalise(String w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}';
+
     // Ben's pick, 30 Dec: a coloured tag says how a bundle is paid.
     Widget payTag(TxnType t) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -131,11 +133,15 @@ class HomePage extends StatelessWidget {
       for (final r in app.shortcuts)
         cell(
           Key('shortcut-${r.id}'),
-          // The tag takes the second line: "Data", "Midnight".
-          r.type!.isBundle ? r.name.replaceFirst(' bundle', '') : r.name,
+          // The tag takes the second line: "Data", "Midnight". A check is just
+          // its subject: "Commission".
+          r.type!.isBundle
+              ? r.name.replaceFirst(' bundle', '')
+              : (r.type!.isCheck ? capitalise(r.name.replaceFirst('Check ', '')) : r.name),
           typeLook(context, r.type!).icon,
           typeLook(context, r.type!).fg,
-          () => openForm(r.type!),
+          // A check has no form: it runs straight away, as it did on the card.
+          () => r.type!.isCheck ? runTransaction(context, r.type!) : openForm(r.type!),
           tag: r.type!.isBundle ? payTag(r.type!) : null,
         ),
     ];
@@ -292,9 +298,6 @@ class _FloatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Many phones are 360 wide: there the commission button drops its icon, so
-    // it still fits beside the airtime left.
-    final narrow = MediaQuery.sizeOf(context).width < 385;
     final f = app.float;
     final at = app.floatUpdatedAt;
     final left = app.airtimeLeft;
@@ -363,8 +366,8 @@ class _FloatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          // Wraps on small phones or with large text. Option C (Ben, 30 Dec):
-          // airtime left beside Check commission, so the card stays short.
+          // Airtime left (option C, Ben 30 Dec). Check commission used to sit
+          // beside it; since 1 Jan it is a ready-made code in More.
           SizedBox(
             width: double.infinity,
             child: Wrap(
@@ -416,20 +419,6 @@ class _FloatCard extends StatelessWidget {
                       icon: const Icon(Icons.refresh, size: 18),
                     ),
                   ],
-                ),
-                OutlinedButton.icon(
-                  key: const Key('home-commission'),
-                  onPressed: () => runTransaction(context, TxnType.commission),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kOnYellow,
-                    side: const BorderSide(color: kOnYellow, width: 1.5),
-                    minimumSize: const Size(0, 40),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 12),
-                    textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                  icon: narrow ? null : const Icon(Icons.monetization_on_outlined, size: 18),
-                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check commission')),
                 ),
               ],
             ),
