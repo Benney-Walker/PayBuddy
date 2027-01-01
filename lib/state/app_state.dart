@@ -300,6 +300,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (r.status == TxnStatus.done) _takeOffAirtime(r);
     if (r.balanceAfter == null && r.status == TxnStatus.done) {
       final after = floatAfter(r);
+      _forgetWrongFloat(r);
       if (after != null) r = r.copyWith(balanceAfter: after);
     }
     final saved = r.type.isCheck ? r : await repo.insert(r);
@@ -310,8 +311,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The float once [r] went through: cash-in, airtime and agent-to-agent
   /// are paid from the float, cash-out adds to it. Null when the float isn't known yet
-  /// (no balance check so far) or [r] doesn't move it.
+  /// (no balance check so far), was too low to be right, or [r] doesn't move it.
   int? floatAfter(TxnRecord r) {
+    final after = _moved(r);
+    return after == null || after < 0 ? null : after;
+  }
+
+  /// [r] went through. If it cost more than the float, the float was out of
+  /// date and what is left is unknown: Home asks for a balance check again.
+  void _forgetWrongFloat(TxnRecord r) {
+    if (r.balanceAfter == null && (_moved(r) ?? 0) < 0) settings.clearFloat();
+  }
+
+  int? _moved(TxnRecord r) {
     final f = float;
     final amount = r.amount;
     if (f == null || amount == null) return null;
@@ -337,6 +349,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     );
     final after = wasOpen && wentThrough && r.balanceAfter == null ? floatAfter(r) : null;
     if (after != null) updated = updated.copyWith(balanceAfter: after);
+    if (wasOpen && wentThrough) _forgetWrongFloat(r);
     await repo.update(updated);
     if (after != null) settings.setFloat(after, now());
     if (wasOpen && wentThrough) _takeOffAirtime(r);

@@ -23,6 +23,23 @@ void main() {
     expect(app.float, 410000);
   });
 
+  test('a payment above the balance that went through: the balance was wrong, so it is unknown again', () async {
+    final app = await makeApp(readyPhone(), prefs: readyPrefs); // float GH₵ 4,250.00
+    final a = await app.record(txn(TxnType.cashIn, TxnStatus.done, 500000));
+    expect(a.balanceAfter, isNull);
+    expect(app.float, isNull); // never a negative balance
+
+    final other = await makeApp(readyPhone(), prefs: readyPrefs);
+    final open = await other.record(txn(TxnType.dataBundle, TxnStatus.needsCheck, 500000));
+    expect(other.float, 425000);
+    await other.settle(open, wentThrough: true);
+    expect(other.float, isNull);
+
+    final failed = await makeApp(readyPhone(), prefs: readyPrefs);
+    await failed.record(txn(TxnType.cashIn, TxnStatus.failed, 500000));
+    expect(failed.float, 425000);
+  });
+
   test('failed and not-yet-confirmed ones leave the float alone', () async {
     final app = await makeApp(readyPhone(), prefs: readyPrefs);
     await app.record(txn(TxnType.cashIn, TxnStatus.failed, 20000));

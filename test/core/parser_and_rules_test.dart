@@ -129,15 +129,15 @@ void main() {
       expect(formatCedisShort(320000), '₵3,200');
     });
 
-    test('agent payment reference: typed, tidied, else 00', () {
-      expect(referenceForUssd(null), '00');
-      expect(referenceForUssd('   '), '00');
-      expect(referenceForUssd(' INV  204 '), 'INV 204');
+    test('agent payment reference: typed and tidied, or nothing', () {
+      expect(cleanReference(null), isNull);
+      expect(cleanReference('   '), isNull);
+      expect(cleanReference(' INV  204 '), 'INV 204');
       expect(cleanReference(''), isNull);
       expect(cleanReference('Kofi shop'), 'Kofi shop');
     });
 
-    test('cash-in over float is blocked', () {
+    test('an amount over the float is noticed', () {
       expect(cashInExceedsFloat(500000, 425000), isTrue);
       expect(cashInExceedsFloat(20000, 425000), isFalse);
       expect(cashInExceedsFloat(20000, null), isFalse);

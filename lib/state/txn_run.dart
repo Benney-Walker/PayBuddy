@@ -45,7 +45,8 @@ class TxnRun extends ChangeNotifier {
   final String number;
   final int? amount;
 
-  /// The agent's reference for an agent payment; null or empty sends 00.
+  /// The agent's reference, always there for an agent payment (the form
+  /// requires it) and null for everything else.
   final String? reference;
 
   late final UssdEngine _engine;
@@ -68,7 +69,7 @@ class TxnRun extends ChangeNotifier {
       values: {
         'number': number,
         if (amount != null) 'amount': amountForUssd(amount!),
-        'reference': referenceForUssd(reference),
+        'reference': ?cleanReference(reference),
       },
       stepTimeout: Duration(seconds: app.settings.stepTimeoutSeconds),
     );

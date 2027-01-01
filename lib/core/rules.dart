@@ -86,10 +86,6 @@ String? cleanReference(String? typed) {
   return s.isEmpty ? null : s;
 }
 
-/// What to type at MTN's "Enter Reference": the agent's own, else 00 (what
-/// agents type when they don't track one).
-String referenceForUssd(String? typed) => cleanReference(typed) ?? '00';
-
 /// Parses an amount the network wrote, e.g. "GHS 4,050.00" -> 405000.
 int? parseNetworkAmount(String s) {
   final m = RegExp(r'(\d[\d,]*)(?:\.(\d{1,2}))?').firstMatch(s);
@@ -100,9 +96,10 @@ int? parseNetworkAmount(String s) {
   return cedis * 100 + pes;
 }
 
-/// Rule from the mockups: a cash-in above the current float is blocked
-/// (the agent's e-float pays for it). Cash-out adds to the float, so it is
-/// never blocked here. An unknown float blocks nothing.
+/// An amount paid from the float that is above the last one PayBuddy saw.
+/// Never blocked (Ben, 31 Dec), since that float can be out of date: the
+/// agent is warned and offered a balance check. An unknown float warns of
+/// nothing.
 bool cashInExceedsFloat(int amount, int? float) => float != null && amount > float;
 
 /// Agent-set limits (Ben, 29 Dec): an amount AT or above the limit gets an

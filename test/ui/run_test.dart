@@ -758,7 +758,7 @@ void main() {
     await t.enterText(find.byKey(const Key('number')), '0248704080');
     await t.enterText(find.byKey(const Key('amount')), '5.50');
     await t.pump();
-    expect(find.text('Airtime is sent in whole cedis, like 5 or 10.'), findsOneWidget);
+    expect(find.text('5.50'), findsNothing); // refused: no decimals for airtime
     await t.enterText(find.byKey(const Key('amount')), '5');
     await t.pump();
     await tapOn(t, find.text('Continue'));
@@ -791,6 +791,7 @@ void main() {
     expect(find.text('Agent number'), findsOneWidget);
     await t.enterText(find.byKey(const Key('number')), '0247371267');
     await t.enterText(find.byKey(const Key('amount')), '100');
+    await t.enterText(find.byKey(const Key('reference')), '00');
     await t.pump();
     await tapOn(t, find.text('Continue'));
     final d = phone.lastDriver!;
@@ -827,7 +828,7 @@ void main() {
     expect(saved.status, TxnStatus.done);
     expect(saved.txnId, '96376401624');
     expect(saved.amount, 10000);
-    expect(saved.reference, isNull); // left empty: the network got 00
+    expect(saved.reference, '00');
     expect(app.float, 437603);
     expect(find.text('Paid to agent 024 737 1267'), findsOneWidget);
   });

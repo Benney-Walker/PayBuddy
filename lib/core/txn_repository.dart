@@ -27,13 +27,17 @@ class TxnRepository {
 
   static const _table = 'transactions';
 
+  /// Holds all that [numbersStartingWith] reads, so it stays fast however
+  /// long the history gets.
+  static const _numberIndex = 'CREATE INDEX IF NOT EXISTS idx_number ON $_table(number, created_at, customer_name)';
+
   static Future<TxnRepository> open({String? path, DatabaseFactory? factory, bool singleInstance = true}) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), 'paybuddy.db');
     final db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         singleInstance: singleInstance,
         onCreate: (db, _) async {
           await db.execute('''
@@ -53,10 +57,13 @@ class TxnRepository {
               reference TEXT
             )''');
           await db.execute('CREATE INDEX idx_created ON $_table(created_at)');
+          await db.execute(_numberIndex);
         },
         // Version 2 (Dec 2026): the agent's reference on agent payments.
+        // Version 3 (Dec 2026): an index for the form's number suggestions.
         onUpgrade: (db, from, _) async {
           if (from < 2) await db.execute('ALTER TABLE $_table ADD COLUMN reference TEXT');
+          if (from < 3) await db.execute(_numberIndex);
         },
       ),
     );
@@ -118,9 +125,9 @@ class TxnRepository {
     return rows.map(TxnRecord.fromMap).toList();
   }
 
-  /// Numbers used before that start with [digits], most recently used
+  /// Every number used before that starts with [digits], most recently used
   /// first, each with the last customer name the network showed for it.
-  Future<List<KnownNumber>> numbersStartingWith(String digits, {int limit = 4}) async {
+  Future<List<KnownNumber>> numbersStartingWith(String digits) async {
     if (digits.isEmpty) return const [];
     final rows = await _db.rawQuery(
       '''
@@ -129,11 +136,11 @@ class TxnRepository {
           WHERE n.number = t.number AND n.customer_name IS NOT NULL AND n.customer_name != ''
           ORDER BY n.created_at DESC LIMIT 1) AS name
       FROM $_table t
-      WHERE t.number LIKE ? AND t.number != ''
+      WHERE t.number >= ? AND t.number < ?
       GROUP BY t.number
-      ORDER BY last DESC
-      LIMIT ?''',
-      ['$digits%', limit],
+      ORDER BY last DESC''',
+      // ':' comes right after '9', so this is every number with that start.
+      [digits, '$digits:'],
     );
     return [for (final r in rows) KnownNumber(r['number'] as String, name: r['name'] as String?)];
   }

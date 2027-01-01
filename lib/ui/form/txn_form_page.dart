@@ -8,8 +8,12 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../run/run_page.dart';
 import '../widgets.dart';
+import 'low_balance_warning.dart';
 
-/// Page 3: cash-in / cash-out form with the confirm sheet.
+/// Page 3: the transaction form. Ben, 30 Dec: it is two separate pages, like
+/// the two groups on Home. Money has Cash-in, Cash-out and To agent at the
+/// top; Airtime & data has Airtime and whatever the agent added from More.
+/// [initialType] decides which one opens.
 class TxnFormPage extends StatefulWidget {
   const TxnFormPage({super.key, required this.initialType, this.number, this.amount, this.reference});
   final TxnType initialType;
@@ -28,8 +32,11 @@ class _TxnFormPageState extends State<TxnFormPage> {
   late final _number = TextEditingController(text: widget.number == null ? '' : formatNumber(widget.number!));
   late final _amount = TextEditingController(text: widget.amount == null ? '' : amountForUssd(widget.amount!));
 
-  /// Only on To agent: the agent's own reference. Empty sends 00.
+  /// Only on To agent: the agent's own reference, required (Ben, 30 Dec).
   late final _reference = TextEditingController(text: widget.reference ?? '');
+
+  /// Continue was tapped without a reference: the field says it is needed.
+  bool _referenceAsked = false;
 
   /// Numbers used before that match what was typed.
   List<KnownNumber> _known = const [];
@@ -55,6 +62,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
       }
     });
     _amount.addListener(() => setState(() {}));
+    _numberFocus.addListener(() => setState(() {}));
+    _reference.addListener(() => setState(() {}));
   }
 
   int _digitCount() => normalizeNumber(_number.text).length;
@@ -70,13 +79,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
     super.dispose();
   }
 
-  /// From 5 typed digits on, look up numbers used before so the agent can
+  /// From 3 typed digits on (Ben, 30 Dec), look up numbers used before so the agent can
   /// tap one instead of typing it all.
   Future<void> _findKnown() async {
     final digits = _number.text.replaceAll(RegExp(r'[^0-9]'), '');
     final ticket = ++_lookup;
     var found = const <KnownNumber>[];
-    if (digits.length >= 5) {
+    if (digits.length >= 3) {
       found = await context.read<AppState>().knownNumbers(digits);
       // Already typed in full: nothing left to pick.
       if (found.length == 1 && found.first.number == digits) found = const [];
@@ -99,11 +108,45 @@ class _TxnFormPageState extends State<TxnFormPage> {
     }
   }
 
+  /// The types on this page, in the order of their tiles.
+  List<TxnType> _pageTypes(AppState app) {
+    if (widget.initialType.isMoney || widget.initialType.isCheck) {
+      return const [TxnType.cashIn, TxnType.cashOut, TxnType.toAgent];
+    }
+    // A Repeat may open a bundle the agent has since taken off Home.
+    return {TxnType.airtime, for (final r in app.shortcuts) r.type!, widget.initialType}.toList();
+  }
+
+  /// Puts the agent in the Reference field, with the keyboard open.
+  void _askReference() {
+    setState(() => _referenceAsked = true);
+    // Always asked for: after the keyboard's tick key the field still counts
+    // as focused, but is about to lose it.
+    final had = _referenceFocus.hasFocus;
+    _referenceFocus.requestFocus();
+    // Focused already, but the keyboard may have been closed.
+    if (had) SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+  }
+
   /// Continue starts the run straight away (agents asked for no second
   /// "Start" tap). The agent still checks the name before the PIN.
   /// An amount at or above the agent's limit asks first (see [kLimitBlocks]).
-  Future<void> _confirm(String number, int amount) async {
-    final limit = context.read<AppState>().limitFor(_type);
+  Future<void> _confirm(String number, int amount, {required bool overFloat}) async {
+    if (_type == TxnType.toAgent && cleanReference(_reference.text) == null) {
+      _askReference();
+      return;
+    }
+    final app = context.read<AppState>();
+    if (overFloat) {
+      final choice = await showLowBalanceWarning(context, float: app.float!);
+      if (!mounted) return;
+      if (choice == LowBalanceChoice.check) {
+        // The form stays underneath, so the agent comes back to it as typed.
+        await runTransaction(context, TxnType.balance);
+      }
+      if (choice != LowBalanceChoice.sendAnyway) return;
+    }
+    final limit = app.limitFor(_type);
     if (reachesLimit(amount, limit) && !await _limitAlert(amount, limit!)) return;
     if (!mounted) return;
     await runTransaction(
@@ -158,13 +201,14 @@ class _TxnFormPageState extends State<TxnFormPage> {
         _type == TxnType.cashIn || _type == TxnType.airtime || toAgent || (_type.isBundle && !_type.paidByAirtime);
     final overFloat = fromFloat && amount != null && cashInExceedsFloat(amount, float);
     // Airtime's amount is part of the USSD code (*171*22*5*…#), which can't hold a decimal point.
-    final notWhole = _type == TxnType.airtime && amount != null && amount % 100 != 0;
+    final airtime = _type == TxnType.airtime;
+    final notWhole = airtime && amount != null && amount % 100 != 0;
     // MTN's Flexi bundles: GH₵ 0.03 to 399; midnight bundles up to GH₵ 3
     // (Ben's photos, 29 Dec).
     final bundle = _type.isBundle;
     final range = bundleRange(_type);
     final outOfRange = bundle && amount != null && (amount < range.min || amount > range.max);
-    final canContinue = numCheck != NumberCheck.invalid && amount != null && !overFloat && !notWhole && !outOfRange;
+    final canContinue = numCheck != NumberCheck.invalid && amount != null && !notWhole && !outOfRange;
 
     Widget? numberNote;
     if (number.length >= 3 && numCheck == NumberCheck.otherPrefix) {
@@ -194,19 +238,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
         style: TextStyle(fontSize: 13, color: c.err),
       );
     } else if (overFloat) {
-      amountNote = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline, size: 16, color: c.err),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'More than your balance of ${formatCedis(float!)}. Top up your balance first.',
-              style: TextStyle(fontSize: 13, height: 1.45, color: c.err),
-            ),
-          ),
-        ],
-      );
+      // Allowed: the warning after Continue says it.
+      amountNote = null;
     } else if (amount != null && reachesLimit(amount, app.limitFor(_type))) {
       amountNote = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,12 +265,19 @@ class _TxnFormPageState extends State<TxnFormPage> {
       amountNote = Text('Balance after this: ${formatCedis(after)}', style: TextStyle(fontSize: 13, color: c.muted));
     }
 
+    final types = _pageTypes(app);
+    final moneyPage = types.contains(TxnType.cashIn);
+    final needsReference = toAgent && _referenceAsked && cleanReference(_reference.text) == null;
+
     final numBorder = numCheck == NumberCheck.otherPrefix ? c.warn : null;
-    final amtBorder = overFloat || notWhole || outOfRange ? c.err : null;
+    final amtBorder = notWhole || outOfRange ? c.err : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New transaction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        title: Text(
+          moneyPage ? 'New transaction' : 'Airtime & data',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
       ),
       // The Column sits above the keyboard (the Scaffold shrinks the body
       // when it opens), so Continue stays visible and tappable while typing.
@@ -251,8 +291,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // A ready-made transaction has its own form, without the four tabs.
-                    if (bundle)
+                    // Nothing to choose between until the agent adds a bundle.
+                    if (types.length == 1)
                       Row(
                         children: [
                           Icon(typeLook(context, _type).icon, color: typeLook(context, _type).fg),
@@ -263,7 +303,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         ],
                       )
                     else
-                      _TypeTabs(selected: _type, onPick: (t) => setState(() => _type = t)),
+                      _TypeTabs(types: types, selected: _type, onPick: (t) => setState(() => _type = t)),
                     const SizedBox(height: 22),
                     Text(
                       _type == TxnType.toAgent ? 'Agent number' : 'Customer number',
@@ -288,7 +328,13 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         ),
                       ),
                     ),
-                    if (_known.isNotEmpty) ...[const SizedBox(height: 8), _KnownList(known: _known, onTap: _useKnown)],
+                    // Only while the number is being typed, so it never stands
+                    // between the agent and the amount.
+                    if (_known.isNotEmpty && _numberFocus.hasFocus) ...[
+                      const SizedBox(height: 8),
+                      // A new list for each search starts at the top.
+                      _KnownList(key: ObjectKey(_known), known: _known, onTap: _useKnown),
+                    ],
                     if (numberNote != null) ...[const SizedBox(height: 6), numberNote],
                     const SizedBox(height: 22),
                     const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
@@ -297,7 +343,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       key: const Key('amount'),
                       controller: _amount,
                       focusNode: _amountFocus,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: TextInputType.numberWithOptions(decimal: !airtime),
                       // The keyboard's tick key works as Continue (on To agent
                       // it moves on to Reference first).
                       textInputAction: toAgent ? TextInputAction.next : TextInputAction.done,
@@ -305,10 +351,12 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         if (toAgent) {
                           _referenceFocus.requestFocus();
                         } else if (canContinue) {
-                          _confirm(number, amount);
+                          _confirm(number, amount, overFloat: overFloat);
                         }
                       },
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                      inputFormatters: [
+                        if (airtime) const _WholeCedis() else FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
                       decoration: _fieldDecoration(c, amtBorder).copyWith(
                         prefixIcon: Padding(
@@ -319,7 +367,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                           ),
                         ),
                         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                        hintText: '0.00',
+                        hintText: airtime ? '0' : '0.00',
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -344,7 +392,7 @@ class _TxnFormPageState extends State<TxnFormPage> {
                     if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
                     if (toAgent) ...[
                       const SizedBox(height: 22),
-                      const Text('Reference (optional)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const Text('Reference', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 6),
                       TextField(
                         key: const Key('reference'),
@@ -354,17 +402,22 @@ class _TxnFormPageState extends State<TxnFormPage> {
                         // are blocked (Ben, 22 Dec).
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) {
-                          if (canContinue) _confirm(number, amount);
+                          if (canContinue) _confirm(number, amount, overFloat: overFloat);
                         },
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 ]')),
                           LengthLimitingTextInputFormatter(kMaxReference),
                         ],
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500),
-                        decoration: _fieldDecoration(c, null).copyWith(hintText: 'e.g. INV 204'),
+                        decoration: _fieldDecoration(
+                          c,
+                          needsReference ? c.err : null,
+                        ).copyWith(hintText: 'e.g. INV 204'),
                       ),
-                      const SizedBox(height: 6),
-                      Text('Leave it empty and PayBuddy sends 00.', style: TextStyle(fontSize: 13, color: c.muted)),
+                      if (needsReference) ...[
+                        const SizedBox(height: 6),
+                        Text('Type a reference to continue.', style: TextStyle(fontSize: 13, color: c.err)),
+                      ],
                     ],
                   ],
                 ),
@@ -376,7 +429,10 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 color: Theme.of(context).scaffoldBackgroundColor,
                 border: Border(top: BorderSide(color: c.line)),
               ),
-              child: BigButton('Continue', onPressed: canContinue ? () => _confirm(number, amount) : null),
+              child: BigButton(
+                'Continue',
+                onPressed: canContinue ? () => _confirm(number, amount, overFloat: overFloat) : null,
+              ),
             ),
           ],
         ),
@@ -413,63 +469,106 @@ class _MaxDigits extends TextInputFormatter {
   }
 }
 
-/// Option B: one row of four tiles, icon above the label, so every label fits.
-class _TypeTabs extends StatelessWidget {
-  const _TypeTabs({required this.selected, required this.onPick});
+/// Airtime is sent in whole cedis: only digits go in. An edit that adds
+/// anything else is refused whole, so a pasted "5.50" never becomes 550.
+/// Deleting always works, for an amount typed before switching to Airtime.
+class _WholeCedis extends TextInputFormatter {
+  const _WholeCedis();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final deleting = newValue.text.length < oldValue.text.length && oldValue.text.contains(RegExp(r'[^0-9]'));
+    return deleting || !newValue.text.contains(RegExp(r'[^0-9]')) ? newValue : oldValue;
+  }
+}
+
+/// The page's types as tabs with a line under the chosen one (Ben chose this
+/// look, 30 Dec). They share the width, and scroll sideways once the agent
+/// has added more than fit.
+class _TypeTabs extends StatefulWidget {
+  const _TypeTabs({required this.types, required this.selected, required this.onPick});
+  final List<TxnType> types;
   final TxnType selected;
   final ValueChanged<TxnType> onPick;
 
-  static const _types = [TxnType.cashIn, TxnType.cashOut, TxnType.airtime, TxnType.toAgent];
+  @override
+  State<_TypeTabs> createState() => _TypeTabsState();
+}
+
+class _TypeTabsState extends State<_TypeTabs> {
+  final _selectedTab = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _showSelected();
+  }
+
+  @override
+  void didUpdateWidget(_TypeTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _showSelected();
+  }
+
+  /// Scrolls the chosen tab into view, sideways only: the page itself stays.
+  void _showSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final tab = _selectedTab.currentContext;
+    if (!mounted || tab == null) return;
+    Scrollable.of(tab).position.ensureVisible(tab.findRenderObject()!, alignment: 0.5);
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Row(
-      children: [
-        for (final t in _types) ...[
-          if (t != _types.first) const SizedBox(width: 6),
-          Expanded(child: _tile(context, c, t)),
-        ],
-      ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          key: const Key('type-tabs'),
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [for (final t in widget.types) _tab(context, c, t)],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _tile(BuildContext context, AppColors c, TxnType t) {
-    final on = t == selected;
+  Widget _tab(BuildContext context, AppColors c, TxnType t) {
+    final on = t == widget.selected;
     final look = typeLook(context, t);
     return Semantics(
+      key: on ? _selectedTab : null,
       selected: on,
       button: true,
-      child: Material(
+      child: InkWell(
         key: Key('type-${t.id}'),
-        color: on ? c.tint : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: on ? c.selBorder : c.outline, width: on ? 2 : 1),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onPick(t),
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(look.icon, size: 22, color: look.fg),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      t.label,
-                      maxLines: 1,
-                      style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: c.text),
-                    ),
-                  ),
+        onTap: () => widget.onPick(t),
+        child: Container(
+          height: 50,
+          padding: EdgeInsets.symmetric(horizontal: widget.types.length > 3 ? 12 : 6),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: on ? c.selBorder : Colors.transparent, width: 3)),
+          ),
+          child: Row(
+            children: [
+              Icon(look.icon, size: 18, color: look.fg),
+              const SizedBox(width: 5),
+              Text(
+                t.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                  color: on ? c.text : c.muted,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -502,10 +601,26 @@ class _Note extends StatelessWidget {
 }
 
 /// Numbers used before that match what was typed; tap one to use it.
-class _KnownList extends StatelessWidget {
-  const _KnownList({required this.known, required this.onTap});
+/// Three digits can match very many, so the box stays two and a half rows
+/// high (the half row shows there is more) and scrolls to all of them.
+class _KnownList extends StatefulWidget {
+  const _KnownList({super.key, required this.known, required this.onTap});
   final List<KnownNumber> known;
   final ValueChanged<KnownNumber> onTap;
+
+  @override
+  State<_KnownList> createState() => _KnownListState();
+}
+
+class _KnownListState extends State<_KnownList> {
+  static const _maxHeight = 146.0;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -517,46 +632,51 @@ class _KnownList extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final k in known) ...[
-            if (k != known.first) Divider(height: 1, color: c.line),
-            InkWell(
-              onTap: () => onTap(k),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.history, size: 20, color: c.muted),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              formatNumber(k.number),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                            ),
-                            if (k.name != null)
-                              Text(
-                                k.name!,
-                                style: TextStyle(fontSize: 13, color: c.muted),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.north_west, size: 18, color: c.muted),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+      constraints: const BoxConstraints(maxHeight: _maxHeight),
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: ListView.separated(
+          controller: _scroll,
+          // The page around it already leaves room for the system bars.
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          itemCount: widget.known.length,
+          separatorBuilder: (_, _) => Divider(height: 1, color: c.line),
+          itemBuilder: (_, i) => _row(c, widget.known[i]),
+        ),
       ),
     );
   }
+
+  Widget _row(AppColors c, KnownNumber k) => InkWell(
+    onTap: () => widget.onTap(k),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            Icon(Icons.history, size: 20, color: c.muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(formatNumber(k.number), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  if (k.name != null)
+                    Text(
+                      k.name!,
+                      style: TextStyle(fontSize: 13, color: c.muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.north_west, size: 18, color: c.muted),
+          ],
+        ),
+      ),
+    ),
+  );
 }
