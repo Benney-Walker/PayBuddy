@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/ready_made.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../guide/guide.dart';
 import '../widgets.dart';
 
 /// Icon shared by every data bundle, here and on Home.
@@ -34,17 +35,29 @@ class MorePage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // Ben's pick, 30 Dec: two sections in one list.
-            const _GroupTitle(
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'Paid by MoMo',
-              about: 'You approve with your MoMo PIN',
+            const GuideTarget(
+              id: 'paid-momo',
+              child: _GroupTitle(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'Paid by MoMo',
+                about: 'You approve with your MoMo PIN',
+              ),
             ),
-            for (final r in app.readyMade.where((r) => !byAirtime(r) && !isCheck(r))) ...[
+            for (final (i, r) in app.readyMade.where((r) => !byAirtime(r) && !isCheck(r)).indexed) ...[
               const SizedBox(height: 8),
-              _ReadyMadeRow(r, app: app),
+              // The guide lights up the first one to show Add.
+              i == 0
+                  ? GuideTarget(
+                      id: 'add',
+                      child: _ReadyMadeRow(r, app: app),
+                    )
+                  : _ReadyMadeRow(r, app: app),
             ],
             const SizedBox(height: 22),
-            const _GroupTitle(icon: Icons.phone_android, title: 'Paid by airtime', about: "Uses this SIM's airtime"),
+            const GuideTarget(
+              id: 'paid-airtime',
+              child: _GroupTitle(icon: Icons.phone_android, title: 'Paid by airtime', about: "Uses this SIM's airtime"),
+            ),
             for (final r in app.readyMade.where(byAirtime)) ...[const SizedBox(height: 8), _ReadyMadeRow(r, app: app)],
             const SizedBox(height: 22),
             // Ben, 1 Jan: Check commission moved here from the balance card.

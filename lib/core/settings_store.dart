@@ -109,6 +109,33 @@ class SettingsStore {
   set limitsReminderSnoozedUntil(DateTime? v) =>
       v == null ? _p.remove('limits_reminder_until') : _p.setInt('limits_reminder_until', v.millisecondsSinceEpoch);
 
+  DateTime? _time(String key) {
+    final ms = _p.getInt(key);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  void _setTime(String key, DateTime? v) => v == null ? _p.remove(key) : _p.setInt(key, v.millisecondsSinceEpoch);
+
+  /// The first-install guide (Ben, 2 Jan): the step it is on, 0 when it is
+  /// not running. Unset only before setup was ever finished.
+  int? get guideStep => _p.getInt('guide_step');
+  set guideStep(int? v) => v == null ? _p.remove('guide_step') : _p.setInt('guide_step', v);
+
+  /// When the guide was last finished or skipped.
+  DateTime? get guideDoneAt => _time('guide_done_at');
+  set guideDoneAt(DateTime? v) => _setTime('guide_done_at', v);
+
+  /// Last time the agent checked each balance with Check (a transaction
+  /// that moves the balance doesn't count).
+  DateTime? get moneyCheckedAt => _time('money_checked_at');
+  set moneyCheckedAt(DateTime? v) => _setTime('money_checked_at', v);
+  DateTime? get airtimeCheckedAt => _time('airtime_checked_at');
+  set airtimeCheckedAt(DateTime? v) => _setTime('airtime_checked_at', v);
+
+  /// The morning reminder is put off until then ("Later").
+  DateTime? get morningSnoozedUntil => _time('morning_until');
+  set morningSnoozedUntil(DateTime? v) => _setTime('morning_until', v);
+
   /// Ids of the ready-made transactions on Home, in the order added.
   List<String> get shortcuts => _p.getStringList('shortcuts') ?? const [];
   set shortcuts(List<String> v) => _p.setStringList('shortcuts', v);

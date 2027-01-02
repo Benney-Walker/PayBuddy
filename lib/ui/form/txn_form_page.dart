@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../guide/guide.dart';
 import '../run/run_page.dart';
 import '../widgets.dart';
 import 'low_balance_warning.dart';
@@ -138,6 +139,8 @@ class _TxnFormPageState extends State<TxnFormPage> {
   /// "Start" tap). The agent still checks the name before the PIN.
   /// An amount at or above the agent's limit asks first (see [kLimitBlocks]).
   Future<void> _confirm(String number, int amount, {required bool overFloat}) async {
+    // The guide's cash-in is practice: nothing is ever dialled.
+    if (context.read<AppState>().guidePractice) return;
     if (_type == TxnType.toAgent && cleanReference(_reference.text) == null) {
       _askReference();
       return;
@@ -297,6 +300,21 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (app.guidePractice) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          key: const Key('practice'),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(10)),
+                          child: const Text(
+                            'Practice: nothing is sent',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     // Nothing to choose between until the agent adds a bundle.
                     if (types.length == 1)
                       Row(
@@ -316,21 +334,24 @@ class _TxnFormPageState extends State<TxnFormPage> {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      key: const Key('number'),
-                      controller: _number,
-                      focusNode: _numberFocus,
-                      keyboardType: TextInputType.phone,
-                      textInputAction: TextInputAction.next,
-                      onSubmitted: (_) => _amountFocus.requestFocus(),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), const MaxDigits(10)],
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
-                      decoration: _fieldDecoration(c, numBorder).copyWith(
-                        hintText: '024 123 4567',
-                        suffixIcon: IconButton(
-                          tooltip: 'Pick from contacts',
-                          onPressed: _pickContact,
-                          icon: const Icon(Icons.contacts_outlined),
+                    GuideTarget(
+                      id: 'number',
+                      child: TextField(
+                        key: const Key('number'),
+                        controller: _number,
+                        focusNode: _numberFocus,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => _amountFocus.requestFocus(),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), const MaxDigits(10)],
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 1),
+                        decoration: _fieldDecoration(c, numBorder).copyWith(
+                          hintText: '024 123 4567',
+                          suffixIcon: IconButton(
+                            tooltip: 'Pick from contacts',
+                            onPressed: _pickContact,
+                            icon: const Icon(Icons.contacts_outlined),
+                          ),
                         ),
                       ),
                     ),
@@ -345,55 +366,61 @@ class _TxnFormPageState extends State<TxnFormPage> {
                     const SizedBox(height: 22),
                     const Text('Amount', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    TextField(
-                      key: const Key('amount'),
-                      controller: _amount,
-                      focusNode: _amountFocus,
-                      keyboardType: TextInputType.numberWithOptions(decimal: !airtime),
-                      // The keyboard's tick key works as Continue (on To agent
-                      // it moves on to Reference first).
-                      textInputAction: toAgent ? TextInputAction.next : TextInputAction.done,
-                      onSubmitted: (_) {
-                        if (toAgent) {
-                          _referenceFocus.requestFocus();
-                        } else if (canContinue) {
-                          _confirm(number, amount, overFloat: overFloat);
-                        }
-                      },
-                      inputFormatters: [
-                        if (airtime) const _WholeCedis() else FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-                      decoration: _fieldDecoration(c, amtBorder).copyWith(
-                        prefixIcon: Padding(
-                          padding: const EdgeInsets.only(left: 16, right: 8),
-                          child: Text(
-                            'GH₵',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.muted),
+                    GuideTarget(
+                      id: 'amount',
+                      child: TextField(
+                        key: const Key('amount'),
+                        controller: _amount,
+                        focusNode: _amountFocus,
+                        keyboardType: TextInputType.numberWithOptions(decimal: !airtime),
+                        // The keyboard's tick key works as Continue (on To agent
+                        // it moves on to Reference first).
+                        textInputAction: toAgent ? TextInputAction.next : TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (toAgent) {
+                            _referenceFocus.requestFocus();
+                          } else if (canContinue) {
+                            _confirm(number, amount, overFloat: overFloat);
+                          }
+                        },
+                        inputFormatters: [
+                          if (airtime) const _WholeCedis() else FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        ],
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                        decoration: _fieldDecoration(c, amtBorder).copyWith(
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.only(left: 16, right: 8),
+                            child: Text(
+                              'GH₵',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.muted),
+                            ),
                           ),
+                          prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                          hintText: airtime ? '0' : '0.00',
                         ),
-                        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                        hintText: airtime ? '0' : '0.00',
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final chip in const [50, 100, 200, 500]) ...[
-                          if (chip != 50) const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => _amount.text = '$chip',
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    GuideTarget(
+                      id: 'chips',
+                      child: Row(
+                        children: [
+                          for (final chip in const [50, 100, 200, 500]) ...[
+                            if (chip != 50) const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _amount.text = '$chip',
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 44),
+                                  padding: EdgeInsets.zero,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                child: Text('$chip'),
                               ),
-                              child: Text('$chip'),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                     if (amountNote != null) ...[const SizedBox(height: 8), amountNote],
                     if (toAgent) ...[
@@ -435,9 +462,12 @@ class _TxnFormPageState extends State<TxnFormPage> {
                 color: Theme.of(context).scaffoldBackgroundColor,
                 border: Border(top: BorderSide(color: c.line)),
               ),
-              child: BigButton(
-                'Continue',
-                onPressed: canContinue ? () => _confirm(number, amount, overFloat: overFloat) : null,
+              child: GuideTarget(
+                id: 'continue',
+                child: BigButton(
+                  'Continue',
+                  onPressed: canContinue ? () => _confirm(number, amount, overFloat: overFloat) : null,
+                ),
               ),
             ),
           ],
