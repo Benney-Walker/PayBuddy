@@ -149,6 +149,8 @@ const readyPrefs = <String, Object>{
   // Saved, so the question for them doesn't cover Home in other tests.
   'own_number': '0241114521',
   'top_up_amount': 2000,
+  // The morning reminder to check both balances is put off, for the same reason.
+  'morning_until': 4102444800000, // 2100
 };
 
 FakePhone readyPhone() => FakePhone()

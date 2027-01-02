@@ -123,12 +123,12 @@ void main() {
     expect(app.showLimitsReminder, isFalse);
   });
 
-  testWidgets('Settings has no guide and no Help section', (t) async {
+  testWidgets('Settings has no guide pages: Help only replays the guide on Home (Ben, 2 Jan)', (t) async {
     final app = await t.runAsync(() => makeApp(readyPhone(), prefs: readyPrefs));
     await pumpApp(t, app!);
     await tapOn(t, find.text('Settings'));
     expect(find.text('How PayBuddy works'), findsNothing);
-    expect(find.text('Help'), findsNothing);
+    expect(find.text('Show the guide again'), findsOneWidget);
   });
 
   testWidgets('a permission turned off later brings a pop-up over Home, not the checklist', (t) async {

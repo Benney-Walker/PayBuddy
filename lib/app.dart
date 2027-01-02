@@ -6,7 +6,9 @@ import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'theme/page_transitions.dart';
 import 'ui/bundle_check.dart';
+import 'ui/guide/guide.dart';
 import 'ui/home/shell.dart';
+import 'ui/morning_check.dart';
 import 'ui/opening_intro.dart';
 import 'ui/permission_prompt.dart';
 import 'ui/onboarding/limits_setup_page.dart';
@@ -27,11 +29,13 @@ class PayBuddyApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: app.themeMode,
+        navigatorKey: guideNavigatorKey,
+        navigatorObservers: [appRoutes],
         // Pages without an app bar get the same see-through bars.
         // The opening animation plays over whichever page comes first.
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: systemBarsStyle(Theme.of(context).brightness),
-          child: OpeningIntro(child: child!),
+          child: OpeningIntro(child: GuideLayer(child: child!)),
         ),
         home: const _Gate(),
       ),

@@ -71,7 +71,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     required this.phone,
     this.readyMade = kReadyMade,
     DateTime Function()? clock,
-  }) : now = clock ?? DateTime.now;
+  }) : now = clock ?? DateTime.now {
+    // Agents who set up an older version already know the app: no guide.
+    if (settings.guideStep == null && settings.setupConfirmed) settings.guideStep = 0;
+    // Left halfway on another page: start that part again from Home.
+    final step = settings.guideStep ?? 0;
+    if (step >= 6 && step <= 8) settings.guideStep = 5;
+    if (step >= 11 && step <= 12) settings.guideStep = 10;
+  }
 
   final SettingsStore settings;
   final TxnRepository repo;
@@ -142,6 +149,64 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   void confirmSetup() {
     settings.setupConfirmed = true;
+    // A new agent gets the guide once Home opens (Ben, 2 Jan).
+    settings.guideStep ??= 1;
+    notifyListeners();
+  }
+
+  // ---- First-install guide (Ben, 2 Jan) ----
+
+  /// The step the guide is on: 1 to [kGuideSteps], then the "You're ready"
+  /// card; 0 when it isn't running.
+  int get guideStep => settings.guideStep ?? 0;
+
+  /// The guide shows over Home, after setup and never over a question that
+  /// comes first: a permission that is off, the top up question, a bundle.
+  bool get guideOn =>
+      guideStep > 0 && showHome && !needsLimits && !missingPermission && !askTopUp && bundleToAsk == null;
+
+  /// The cash-in part of the guide is practice: the form never dials.
+  bool get guidePractice => guideOn && guideStep >= 6 && guideStep <= 8;
+
+  void guideGo(int step) {
+    settings.guideStep = step;
+    notifyListeners();
+  }
+
+  /// Finished or skipped. Settings can start it again.
+  void finishGuide() {
+    settings.guideStep = 0;
+    settings.guideDoneAt = now();
+    notifyListeners();
+  }
+
+  void startGuide() => guideGo(1);
+
+  // ---- Morning reminder (Ben, 2 Jan) ----
+
+  bool _today(DateTime? at) {
+    final t = now();
+    return at != null && !at.isBefore(DateTime(t.year, t.month, t.day));
+  }
+
+  bool get moneyCheckedToday => _today(settings.moneyCheckedAt);
+  bool get airtimeCheckedToday => _today(settings.airtimeCheckedAt);
+
+  /// The pop-up asking to check both balances: the first time the app opens
+  /// each day, until both were checked with Check, or Later until tomorrow.
+  /// It waits for the questions that come first, and the guide covers it on
+  /// the day the guide runs.
+  bool get showMorning {
+    if (!showHome || needsLimits || missingPermission || askTopUp || bundleToAsk != null) return false;
+    if (guideStep > 0 || _today(settings.guideDoneAt)) return false;
+    if (moneyCheckedToday && airtimeCheckedToday) return false;
+    final until = settings.morningSnoozedUntil;
+    return until == null || now().isAfter(until);
+  }
+
+  void snoozeMorning() {
+    final t = now();
+    settings.morningSnoozedUntil = DateTime(t.year, t.month, t.day + 1);
     notifyListeners();
   }
 
@@ -357,6 +422,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<TxnRecord> record(TxnRecord r) async {
     if (r.type == TxnType.airtimeLeft && r.status == TxnStatus.done && r.amount != null) {
       settings.setAirtimeLeft(r.amount!, r.createdAt);
+      settings.airtimeCheckedAt = r.createdAt;
+    }
+    if (r.type == TxnType.balance && r.status == TxnStatus.done && r.balanceAfter != null) {
+      settings.moneyCheckedAt = r.createdAt;
     }
     // MTN confirmed it at once; one saved as Needs check comes off in settle.
     if (r.status == TxnStatus.done) _moveAirtime(r);
@@ -441,7 +510,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// The Home reminder to protect history: after setup, until it's on,
   /// back a day after each "Later".
   bool get showLockReminder {
-    if (historyLock || !showHome) return false;
+    if (historyLock || !showHome || showMorning || guideOn) return false;
     final until = settings.lockReminderSnoozedUntil;
     return until == null || now().isAfter(until);
   }
@@ -449,7 +518,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// The Home card asking to set limits (Ben chose option A, 30 Dec): while
   /// a limit is missing, back a day after each "Later".
   bool get showLimitsReminder {
-    if (!limitsMissing || !showHome) return false;
+    if (!limitsMissing || !showHome || showMorning || guideOn) return false;
     final until = settings.limitsReminderSnoozedUntil;
     return until == null || now().isAfter(until);
   }

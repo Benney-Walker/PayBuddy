@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../home/shell.dart';
 import '../onboarding/sim_page.dart';
 import 'export_sheet.dart';
 import '../top_up.dart';
@@ -105,6 +106,17 @@ class SettingsPage extends StatelessWidget {
               ),
             ]),
             section('Look', [_Item('Theme', themeLabel, onTap: () => _pickTheme(context, app))]),
+            // Ben, 2 Jan: the first-install guide can be replayed from here.
+            section('Help', [
+              _Item(
+                'Show the guide again',
+                '',
+                onTap: () {
+                  app.startGuide();
+                  HomeShell.goTo(context, HomeShell.home);
+                },
+              ),
+            ]),
             const SizedBox(height: 4),
             Text(
               app.version.isEmpty

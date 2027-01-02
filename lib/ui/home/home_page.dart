@@ -7,6 +7,8 @@ import '../../core/rules.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../form/txn_form_page.dart';
+import '../guide/guide.dart';
+import '../morning_check.dart';
 import '../opening_intro.dart';
 import '../run/run_page.dart';
 import '../settings/limits_page.dart';
@@ -60,21 +62,25 @@ class HomePage extends StatelessWidget {
       ),
     );
 
-    Widget main(Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) => Expanded(
-      child: FilledButton.icon(
-        key: key,
-        onPressed: onTap,
-        icon: Icon(icon, color: fg, size: 24),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-        style: FilledButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: c.text,
-          minimumSize: const Size(0, 64),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        ),
-      ),
-    );
+    Widget main(String guideId, Key key, String label, IconData icon, Color bg, Color fg, VoidCallback onTap) =>
+        Expanded(
+          child: GuideTarget(
+            id: guideId,
+            child: FilledButton.icon(
+              key: key,
+              onPressed: onTap,
+              icon: Icon(icon, color: fg, size: 24),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+              style: FilledButton.styleFrom(
+                backgroundColor: bg,
+                foregroundColor: c.text,
+                minimumSize: const Size(0, 64),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+            ),
+          ),
+        );
 
     final outlined = OutlinedButton.styleFrom(
       foregroundColor: c.text,
@@ -146,147 +152,167 @@ class HomePage extends StatelessWidget {
           tag: r.type!.isBundle ? payTag(r.type!) : null,
         ),
     ];
-    final more = cell(
-      const Key('home-more'),
-      'More',
-      Icons.grid_view_rounded,
-      c.text,
-      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
-      bg: c.surface,
+    final more = GuideTarget(
+      id: 'more',
+      child: cell(
+        const Key('home-more'),
+        'More',
+        Icons.grid_view_rounded,
+        c.text,
+        () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MorePage())),
+        bg: c.surface,
+      ),
     );
 
     return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: app.refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-          children: [
-            SizedBox(
-              height: 44,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        greeting(app.now()),
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              app.simLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TopUpWatcher(
-              child: _FloatCard(app: app, onCheck: balance),
-            ),
-            // One reminder at a time: limits first.
-            if (app.showLimitsReminder) ...[
-              const SizedBox(height: 10),
-              _LimitsReminder(app: app),
-            ] else if (app.showLockReminder) ...[
-              const SizedBox(height: 10),
-              _LockReminder(app: app),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                tile('Cash-in', formatCedisShort(s.cashIn), _today(s.cashInCount)),
-                const SizedBox(width: 8),
-                tile('Cash-out', formatCedisShort(s.cashOut), _today(s.cashOutCount)),
-                const SizedBox(width: 8),
-                tile('Airtime', formatCedisShort(s.airtime), _today(s.airtimeCount)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const SectionLabel('Money'),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                main(const Key('home-cashin'), 'Cash-in', Icons.south, c.inBg, c.inFg, () => openForm(TxnType.cashIn)),
-                const SizedBox(width: 10),
-                main(
-                  const Key('home-cashout'),
-                  'Cash-out',
-                  Icons.north,
-                  c.outBg,
-                  c.outFg,
-                  () => openForm(TxnType.cashOut),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('home-toagent'),
-              onPressed: () => openForm(TxnType.toAgent),
-              icon: Icon(Icons.swap_horiz, color: c.agFg, size: 22),
-              label: const Text('To agent'),
-              style: outlined.copyWith(minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 56))),
-            ),
-            const SizedBox(height: 14),
-            // Ben, 1 Jan: it also holds checks like Commission now, not only airtime and data.
-            const SectionLabel('Custom operations'),
-            const SizedBox(height: 8),
-            LayoutBuilder(
-              builder: (context, box) {
-                const gap = 8.0;
-                final one = (box.maxWidth - gap * (kHomeRowSize - 1)) / kHomeRowSize;
-                return Column(
+      child: GuideTarget(
+        id: 'home',
+        child: RefreshIndicator(
+          onRefresh: app.refresh,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            children: [
+              SizedBox(
+                height: 44,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    for (var i = 0; i <= items.length; i += kHomeRowSize) ...[
-                      if (i > 0) const SizedBox(height: gap),
-                      IntrinsicHeight(
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          greeting(app.now()),
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16)),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            for (final (n, item) in items.skip(i).take(kHomeRowSize).indexed) ...[
-                              if (n > 0) const SizedBox(width: gap),
-                              SizedBox(width: one, child: item),
-                            ],
-                            if (items.length - i < kHomeRowSize) ...[
-                              if (items.length > i) const SizedBox(width: gap),
-                              Expanded(child: more),
-                            ],
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                app.simLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ],
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              TopUpWatcher(
+                child: MorningWatcher(
+                  child: _FloatCard(app: app, onCheck: balance),
+                ),
+              ),
+              // One reminder at a time: limits first.
+              if (app.showLimitsReminder) ...[
+                const SizedBox(height: 10),
+                _LimitsReminder(app: app),
+              ] else if (app.showLockReminder) ...[
+                const SizedBox(height: 10),
+                _LockReminder(app: app),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  tile('Cash-in', formatCedisShort(s.cashIn), _today(s.cashInCount)),
+                  const SizedBox(width: 8),
+                  tile('Cash-out', formatCedisShort(s.cashOut), _today(s.cashOutCount)),
+                  const SizedBox(width: 8),
+                  tile('Airtime', formatCedisShort(s.airtime), _today(s.airtimeCount)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const SectionLabel('Money'),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  main(
+                    'cash-in',
+                    const Key('home-cashin'),
+                    'Cash-in',
+                    Icons.south,
+                    c.inBg,
+                    c.inFg,
+                    () => openForm(TxnType.cashIn),
+                  ),
+                  const SizedBox(width: 10),
+                  main(
+                    'cash-out',
+                    const Key('home-cashout'),
+                    'Cash-out',
+                    Icons.north,
+                    c.outBg,
+                    c.outFg,
+                    () => openForm(TxnType.cashOut),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GuideTarget(
+                id: 'to-agent',
+                child: OutlinedButton.icon(
+                  key: const Key('home-toagent'),
+                  onPressed: () => openForm(TxnType.toAgent),
+                  icon: Icon(Icons.swap_horiz, color: c.agFg, size: 22),
+                  label: const Text('To agent'),
+                  style: outlined.copyWith(minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 56))),
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Ben, 1 Jan: it also holds checks like Commission now, not only airtime and data.
+              const SectionLabel('Custom operations'),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, box) {
+                  const gap = 8.0;
+                  final one = (box.maxWidth - gap * (kHomeRowSize - 1)) / kHomeRowSize;
+                  return Column(
+                    children: [
+                      for (var i = 0; i <= items.length; i += kHomeRowSize) ...[
+                        if (i > 0) const SizedBox(height: gap),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (n, item) in items.skip(i).take(kHomeRowSize).indexed) ...[
+                                if (n > 0) const SizedBox(width: gap),
+                                SizedBox(width: one, child: item),
+                              ],
+                              if (items.length - i < kHomeRowSize) ...[
+                                if (items.length > i) const SizedBox(width: gap),
+                                Expanded(child: more),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -375,18 +401,29 @@ class _FloatCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('Money balance', when: _when(app.floatUpdatedAt)),
-                    _amount(app.float, 24),
+                    GuideTarget(
+                      id: 'money',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _label('Money balance', when: _when(app.floatUpdatedAt)),
+                          _amount(app.float, 24),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 10),
-              FilledButton.icon(
-                key: const Key('home-balance'),
-                onPressed: onCheck,
-                style: dark,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Check'),
+              GuideTarget(
+                id: 'money-check',
+                child: FilledButton.icon(
+                  key: const Key('home-balance'),
+                  onPressed: onCheck,
+                  style: dark,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Check'),
+                ),
               ),
             ],
           ),
@@ -400,26 +437,32 @@ class _FloatCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('home-airtime-left'),
-                  onPressed: () => runTransaction(context, TxnType.airtimeLeft),
-                  style: dark.copyWith(
-                    backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-                    foregroundColor: const WidgetStatePropertyAll(kOnYellow),
-                    side: const WidgetStatePropertyAll(BorderSide(color: kOnYellow, width: 1.5)),
+                child: GuideTarget(
+                  id: 'airtime-check',
+                  child: OutlinedButton.icon(
+                    key: const Key('home-airtime-left'),
+                    onPressed: () => runTransaction(context, TxnType.airtimeLeft),
+                    style: dark.copyWith(
+                      backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+                      foregroundColor: const WidgetStatePropertyAll(kOnYellow),
+                      side: const WidgetStatePropertyAll(BorderSide(color: kOnYellow, width: 1.5)),
+                    ),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check airtime')),
                   ),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Check airtime')),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FilledButton.icon(
-                  key: const Key('home-top-up'),
-                  onPressed: () => topUpAirtime(context),
-                  style: dark,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Top up airtime')),
+                child: GuideTarget(
+                  id: 'top-up',
+                  child: FilledButton.icon(
+                    key: const Key('home-top-up'),
+                    onPressed: () => topUpAirtime(context),
+                    style: dark,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Top up airtime')),
+                  ),
                 ),
               ),
             ],
